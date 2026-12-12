@@ -45,3 +45,11 @@ Every CDC initial/corrective prompt must apply the complete detailed notes and c
 No remote push or package release is authorized. Preserve concurrent language documentation work. Use a pinned toolchain/guidance snapshot and record subsequent drift, rather than building against a changing sibling checkout.
 
 - 2026-12-12 v1.1 — Operator authorized Arc01 Autonomous Mode and the two selected role configurations. Mandatory detailed-notes use is now standing prompt-authoring policy; toolchain/design readiness is being resolved before the initial assignment.
+
+## Current dispatch and explicit partial-module ownership
+
+2026-12-12 CDC `/root/lykn_arc01_cdc` completed first-slice author readiness against current source and the full detailed notes. Slice01 open set: `slice01-spelled-pitch-and-sound/`; active initial assignment cc-prompt.md, awaiting Root planning commit before selected CC dispatch. Source baseline bf1b464; stable toolchain99a09c7f and Deno2.9.6. Binding design appendix resolves current interface choices; source/test loader custody passes CC -> CDC sequentially.
+
+Slice01 supplies basic Note/Pitch values/parsers. To preserve every source capability without premature dependency cycles, Slice02 owns interval-dependent Pitch operations; Slice03 owns generic Notes formatting/output plus shared raw JSON entry-preserving reader and Pitch/Note/Interval/Chord adapters; Slice04 owns mode/direction contextual Pitch, KeySignature and Scale adapters. This is explicit sequencing, not a capability reduction. Remaining proposed slice sizes will be checked before opening. Arc ledger A01–A06 remains open; final independent Sol6.1/high review gates CDC composition assembly.
+
+- 2026-12-12 v1.2 — First open set prepared; resolved interfaces/pinned SDK and explicit shared helper/wire ownership replace earlier readiness holds. No delivery accepted yet.
