@@ -34,3 +34,7 @@ Durable artifacts default to artifacts/: execution.md records concise intake, ac
 - Initial cc-prompt.md, 2026-12-12, predecessor none, current assignment; prepared pending Root planning commit and dispatch. Refinement count0of5. Preserve issued prompt. CC return is proposed-done until independent review.
 
 2026-12-12 dispatch: initial cc-prompt.md at planning21ec55d757fbdd8fc2edfc9184bd1aac7860dae2 issued to actual CC /root/lykn_arc01_cdc02/interval_cc, OpenAI gpt-6-luna/high fresh context. Assignment ACTIVE. CC exclusively owns source/build/test/loaders until explicit return; CDC retains planning, Root all Git/index/setup.
+
+## Author read-extent correction — 2026-12-12
+
+CDC found a precise timing limitation in its own initial SDK-skill reading: the first combined output clipped the Bindings/Mutation middle, and the pre-issue recovery started at200; the remaining160–199 boundary was visibly reloaded only after21ec55d dispatch. Current160–210 read completes that gap, but does not retroactively establish complete required-full reading before authoring. Core/anti/value/type/function guide sections covering the same binding/cell/ownership rules were fully read before issue; issued behavior/recipe is unchanged. This procedural limitation belongs to CDC, not CC. Independent source review must still inspect actual use, and closing retrospective must evaluate the repeated truncation-boundary mechanism without inventing source rework. Earlier readiness wording is qualified by this correction.

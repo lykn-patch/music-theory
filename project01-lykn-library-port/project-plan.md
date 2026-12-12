@@ -104,3 +104,5 @@ Fresh CDC /root/lykn_arc01_cdc02, OpenAI gpt-6.1-sol/high, acknowledges planning
 Slice decomposition update: Arc01 now sequences03Chord/output/errors,04Scale/context/errors,05complete shared core wires. This source-backed sizing change preserves full original03/04 wire obligations and all parent criteria, which remain open pending05; details and actual serde visitor fixtures are in current arc-plan. No later arc execution or new feature is introduced.
 
 - 2026-12-12 v1.5 — Arc01 sizing split preserves complete wire delivery as05 after public Chord/Scale factories. Historical02–04 continuation text remains provenance; current capability sequence is02–05.
+
+Bounded staffing: Root acknowledged a fresh selected OpenAI gpt-6.1-sol/high coordinating04author for complete source/guidance intake headroom; CDC02 retains design/plan/whole-arc assembly. Exact read/loader/prompt-issue bounds are in Arc01's staffing section. No extra concurrent source writer or model substitution.
