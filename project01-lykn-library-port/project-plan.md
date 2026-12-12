@@ -1,0 +1,68 @@
+---
+project: project01-lykn-library-port
+status: draft
+version: 1.0
+planned-release: 0.1.0
+depends-on: []
+blocks: []
+related: [mt-rs-0.7.0, lykn-0.6.0, lykn-bitwig, bitwig-oth]
+---
+
+# Full music-theory library port to Lykn
+
+Deliver the full capabilities of music-comp-mt 0.7.0 as an idiomatic Lykn library, with a portable musical core suitable for downstream JavaScript hosts. Bitwig controller extensions are an intended consumer. The initial assignment is local repository setup, language/source reading, notes and planning; implementation starts after the consequential design choices and first assignment are ready.
+
+Duncan explicitly selected **full library capabilities**, rather than a controller subset, on 2026-12-12. [Design](design.md) separates proposed API representation from the source's actual semantics. [Porting notes](artifacts/porting-notes.md) preserve reading extents, compiler observations and unresolved choices; [source-map.csv](artifacts/source-map.csv) assigns all 154 tracked library-member inputs to a capability owner. A file inventory is not a line-by-line review or a completed port.
+
+## Definition of done
+
+All 14 public Rust module capabilities have an explicit Lykn equivalent or an Operator-approved, documented API adaptation. Private algorithms, re-exports, enum vocabularies, formatting, finite MIDI conversions and serialized models remain accounted for. Preserve the source's actual limitations, tie rules and failure order; do not silently substitute a more ambitious theory. The reference is released source `b5fc62a80ecf242abe8596e52b31655f44e3589a`, not a moving Main tip.
+
+Each useful increment includes public exports, documentation, meaningful ported regressions and integration through the accepted package. Differential checks use the pinned Rust behavior plus independent finite fixtures/oracles where available. Musical identity, error variants/fields, deterministic ordering, mutations and wire behavior are checked separately. Mandatory invariants must survive production assertion stripping. Source ownership and numeric precision must be explicit across the Rust/JS boundary.
+
+A separate clean consumer can build/import/use the staged library through the Lykn workflow. Tests and test-only dependencies do not ship in the core. Documentation teaches use, representations and maintenance; original MIT attribution accompanies derived code/data. Any published Bitwig compatibility claim requires a versioned real-host witness through the owning integration project. No mock or reconstructed engine result stands in for that witness. Whether that external gate is required for the first library release is an open Operator decision, not a waived requirement.
+
+The project closes only after independently accepted slices/arcs, current-scale composition, reconciled ledgers/findings/required retrospectives, and explicit Operator acceptance. Publication is a distinct future action.
+
+## Boundaries and dependencies
+
+The port includes default-library behavior and capabilities behind Rust `midi`/`serde`, adapted to Lykn's packaging model. Cargo feature syntax, Rust borrowing and trait syntax are not interfaces to mechanically copy. Preserve their useful behavior and name any intentional differences before implementation. The `Notes` formatting/output capability needs an explicit environment adapter; it is not silently omitted because Bitwig lacks Rust stdout.
+
+The standalone Rust CLI, process flags/exit codes and all seven Rust example source files are inventoried but **not automatically selected as Lykn applications**. Their library behavior, fixture data and musical demonstrations remain acceptance inputs; CLI/SMF application parity needs a separate scope decision. General Bitwig lifecycle/wrappers, Rust visualisation/CLAP, MCP server and book authorship stay in their owning repositories. No new music-theory features, compiler changes or runtime polyfills are assumed.
+
+Lykn 0.6.0 is pending book/docs review. Another workstream owns the unfinished guide merges into `release/0.6.x`; leave that checkout's guides untouched until Duncan reports completion. Then revalidate affected conclusions before issuing implementation work. Guide fixes remain authorized when evidence warrants them, under that repository's branch and review rules, without turning this into a whole-language audit.
+
+## Proposed capability roadmap
+
+The sequence is a design proposal. Stable arc IDs name ownership, not a requirement to wait for unrelated work. Detail later arcs when near; no future slice trees or success records are pre-created.
+
+| Arc | Useful capability and destination | Required accepted inputs | State |
+| --- | --- | --- | --- |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | First arc drafted; no CC assignment |
+| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
+| 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
+| 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
+| 05 assignment-and-harmonization | Exact generic voice assignment, finite ranked OTH melody progressions and functional views, figured bass and bounded counterpoint | Arc01 symbolic notes; Arc02 physical voices; bounded Arc04 graph/orbit/region inputs for harmonization | Roadmap only |
+| 06 portable-distribution | Whole-library public composition, explicit wire/output adapters, complete manuals/examples and clean staged-consumer delivery; Bitwig seam evidence where available | Accepted earlier capabilities; distribution/numeric/wire decisions; external host route for any host claim | Roadmap only |
+
+Every arc delivers usable exports and its own tests/docs, including its owned serialization behavior; Arc06 composes and verifies them rather than deferring all validation or wire work until the end. Shared quintal/quartal algorithms remain shared. Arc05's generic assignment and figured-bass/counterpoint increments need only their bounded symbolic inputs; harmonization separately consumes the OTH dependencies.
+
+The first usable increment is a compiled/importable package that preserves spelled Pitch/Note, signed sound and finite MIDI boundaries with Result-style errors and consumer tests. Subsequent Arc01 slices add intervals and real chord/scale tasks. The full library remains the 0.1.0 goal; this first increment is not a substitute for it.
+
+## Current status and next decisions
+
+Local Main and release/0.1.x share bootstrap `2486b74`; planning starts independently. Both requested worktrees exist. Core idioms and anti-patterns were read completely from language Main, then relevant release/0.6.x changes were compared. All production Rust files received a declaration/module survey; selected foundational implementations were read, with later owner-specific deep reading explicitly outstanding.
+
+Before issuing the first implementation packet, reconcile the guide merge, settle API value/error ownership, UTF-8 versus UTF-16 prefix ranges, exact large totals and raw JSON policies, and select the initial package identity. Prepare the first slice's complete open set only then. The draft [Arc01 plan](arc01-core-theory/arc-plan.md) carries the concrete next capability choices; all delivery ledger rows remain open.
+
+## Workflow and authority
+
+Duncan is Operator. Sofie/this chat prepares reading notes and the proposed project/arc design. Default future workflow is CDC + CC; no CC, independent verifier or autonomous implementation assignment has been dispatched. Earlier mt-rs contributor settings remain historical context and preferences; they do not authorize execution of this new project. Record actual role/context assignments and the authorized execution endpoint before dispatch. Do not fabricate a review verdict from these self-checks.
+
+Use `cdc-verification.md` for actual two-contributor independent reviews, with authorship and revision explicit, and independent composition at higher scales. If Autonomous Mode is selected for execution, retain its required selected roles, expedited mechanics and per-scale CDC retrospectives. Existing Operator design and project-acceptance gates remain separate.
+
+Root owns this setup's Git/index/worktree operations. Initial authority includes local commits for reviewable planning; no push, tag, package publication, release or mutation of sibling product repositories follows from it. Source goes to `.worktrees/release-0.1.x`; planning is never merged into source. Preserve the concurrent language workstream and all existing sibling worktrees.
+
+## Version history
+
+- 2026-12-12 v1.0 — Initial draft from Duncan's full-library direction, Lykn idiom/anti-pattern reading, pinned 0.7.0 source survey and supplied Bitwig planning context. Six capability arcs proposed; first core arc drafted. Guide merges and consequential API/host/distribution choices remain explicit; implementation and independent acceptance have not occurred.

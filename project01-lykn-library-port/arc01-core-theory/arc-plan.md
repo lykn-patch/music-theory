@@ -1,0 +1,37 @@
+---
+arc: arc01-core-theory
+status: draft
+version: 1.0
+depends-on: []
+---
+
+# Core notation, realization and parsing
+
+## Capability
+
+A consumer imports a real Lykn library and can retain written pitch identity, compute signed sound and checked MIDI, name intervals, construct/realize chords and scales and parse the source grammar. The outputs preserve spelling/register/ordering/error distinctions. This is the first useful musical capability in Project01, not a toolchain-only or evidence-only arc.
+
+Destination: `release/0.1.x`, with package source proposed under `packages/music-theory/`. Consume pinned mt-rs 0.7.0 note/interval/chord/scale and their public tests; consult [design](../design.md) and the post-merge Lykn 0.6 guides/compiler. The roadmap intentionally keeps later detailed slice plans and prompts uncreated until ready.
+
+## Proposed slices
+
+| Slice | Usable result | Prerequisite and proof spine |
+| --- | --- | --- |
+| 01 spelled-pitch-and-sound | Actual package/build/test entry plus Pitch/Note constructors, explicit equality, signed sound, whole-token pitch/MIDI parsing and finite conversion | Resolve Result/wrong-primitive/ownership and parser-coordinate design; preserve Cb4/B3 distinct identity at sound59, B#4/C5 at72, C4=60 and C-1 MIDI0; accidental/octave boundaries, full-token rejection, production-stripped invariant controls; clean import consumer |
+| 02 intervals-and-spelling | Interval vocabularies, compound/simple/invert and upward/downward note production with source spelling and errors | Accepted slice01; complete 0..24 table, augmented4/diminished5 letter distinction, compound cases, zero-step identity and written-octave failure; no partial successful sequences |
+| 03 chord-realization | Chord kind/root/inversion, ordered PCs, notes, recognition, supported updates and validated wire/formatting | Accepted01/02; C-major first inversion E4/G4/C5, root recipe versus physical gaps, bounded spelling, default/fallback kinds, cache rebuild and forged-wire rejection; consumer imports public facade |
+| 04 scales-and-recognizers | Scale/mode/key-signature vocabulary, both directions, ordered realization, atomic changes and prefix recognizers | Accepted01/02 and Chord inputs used by key-signature helper; all 9 ScaleTypes/14 Mode variants and compatible patterns, descending melodic minor, high symbolic registers, origin-aware Unicode prefix ranges, stale wire cache and failed-update immutability; compose complete musical task |
+
+Sizing remains provisional. Check actual implementation/test/read scope against contributor context headroom before opening each slice. Shared circular source references (Pitch contextual spelling, Scale recognition, KeySignature/Chord policy) need one resolved module dependency plan: pure constants/enum tables should not import higher-level realization at module initialization. Later helpers can be completed with their owning capability; list any temporarily missing entry explicitly, never claim full Arc01 at Slice01.
+
+Every opened slice gets slice-plan.md, ledger.md and cc-prompt.md before CC starts. Prompts must contain source-inspected recipes, reading manifest, concrete error/ordering rules and discriminating expected results. None is issued here. The first slice remains held for the guide merge and design readiness, while source reading/planning continues.
+
+## Composition and exit
+
+Demonstrate a public consumer parsing/constructing spelled material, generating registered notes, naming intervals and deriving PCs/MIDI without collapsing those views. Preserve source policy examples such as first inversion recipe [4,3] versus realized E4/G4/C5 sounds [64,67,72], the C# Ionian terminal B# crossing, and a failed incompatible Scale update leaving the old value usable. Standalone docs and public exports must work from generated package output, not only private functions.
+
+Reconcile all core source/test/map entries and any explicit API adaptations, both build modes, numeric/alias controls, validated versus passive wire records and output adapter errors. Independent review is required before row closure. New language guide findings stay in the existing project notes with their observed revision and post-merge recheck; no concurrent guide editing.
+
+## Version history
+
+- 2026-12-12 v1.0 — Four proposed usable core slices from the actual note/interval implementations, complete source declaration survey and library manual. This is a design draft; no slice open set or implementation is dispatched and no acceptance is claimed.

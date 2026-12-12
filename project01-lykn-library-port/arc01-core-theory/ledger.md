@@ -1,0 +1,10 @@
+# Arc01 composition ledger
+
+| ID | Criterion | Verify | Significance | Origin | Status | Evidence | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A01 | Spelled-note package capability is independently accepted | Public import, exact identity/sound/MIDI/parser boundaries in normal and stripped output | serious | Proposed slice01 | open | None yet | Slice not opened |
+| A02 | Interval and note-production capability is independently accepted | Complete interval tables and written-versus-chromatic, compound, down/up and failure controls | serious | Proposed slice02 | open | None yet | Preserve bounded source spelling |
+| A03 | Chord capability is independently accepted | Public construction/recognition/inversion/update/wire examples and negative tests | serious | Proposed slice03 | open | None yet | Full source policies, not only major/minor triads |
+| A04 | Scale and contextual spelling capability is independently accepted | All patterns/modes/directions, atomic changes, prefixes, ownership and wire controls | serious | Proposed slice04 | open | None yet | Module cycles resolved deliberately |
+| A05 | Core slices compose into useful public musical operations | Independent complete consumer from staged build across parsing, spelling, realization, intervals and checked output | serious | Arc capability | open | None yet | Passing child tests alone insufficient |
+| A06 | Every core source capability, failure and plan change is reconciled | Map-to-export/test walk, actual review records, open findings and bubble-up to project | serious | Framework | open | None yet | Guide merge and API decisions remain held |

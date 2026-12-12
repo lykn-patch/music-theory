@@ -1,0 +1,57 @@
+{
+  "language_revision": "82f1b65b92529979afd6c624183912ca31453927",
+  "compiler_version": "lykn 0.6.0",
+  "compiler_sha256": "da31cf997c687ff1a39a5f56ec5207e50a067abbe804a29691ed9d03021252ce",
+  "build": "cargo build --locked --offline --manifest-path <lang-release-0.6.x>/Cargo.toml -p lykn-cli --target-dir /tmp/lykn-music-theory-toolchain-20261212",
+  "scope": "Compiler investigation only. No emitted JS execution, Deno test or Bitwig witness. All inputs/outputs are retained; unused-binding warnings are not suppressed. No guide edits.",
+  "observations": [
+    {
+      "name": "bind-mutation",
+      "source": "(bind items #a(1 2))\n(items:push 3)\n(console:log items)\n",
+      "stripped": false,
+      "status": 0,
+      "stdout": "const items = [1, 2];\nitems.push(3);\nconsole.log(items);\n",
+      "stderr": ""
+    },
+    {
+      "name": "early-return",
+      "source": "(func process-user :args (:any user) :returns :any :body\n (if (not user) (throw (new Error \"user is required\")))\n (if (not user:active) null)\n (if (not user:email) null)\n (bind normalized (user:email:to-lower-case))\n (send-welcome normalized))\n",
+      "stripped": false,
+      "status": 0,
+      "stdout": "function processUser(user) {\n  if (!user) {\n    throw new Error(\"user is required\");\n  }\n  if (!user.active) {\n    null;\n  }\n  if (!user.email) {\n    null;\n  }\n  const normalized = user.email.toLowerCase();\n  return sendWelcome(normalized);\n}\n",
+      "stderr": "1:7: warning: unused binding 'process-user'\n  suggestion: prefix with underscore: _process-user\n"
+    },
+    {
+      "name": "number-check",
+      "source": "(func accept :args (:number value) :returns :number :pre (>= value 0) :body value)\n",
+      "stripped": false,
+      "status": 0,
+      "stdout": "const lyknIntrinsicNumberIsNaN0 = Number.isNaN;\nconst lyknIntrinsicTypeError0 = TypeError;\nconst lyknIntrinsicError0 = Error;\nfunction accept(value) {\n  if (typeof value !== \"number\" || lyknIntrinsicNumberIsNaN0(value)) {\n    throw new lyknIntrinsicTypeError0(\"accept: arg 'value' expected number, got \" + typeof value);\n  }\n  if (!(value >= 0)) {\n    throw new lyknIntrinsicError0(\"accept: pre-condition failed: (>= value 0) — caller blame\");\n  }\n  const result__gensym0 = value;\n  if (typeof result__gensym0 !== \"number\" || lyknIntrinsicNumberIsNaN0(result__gensym0)) {\n    throw new lyknIntrinsicTypeError0(\"accept: return value expected number, got \" + typeof result__gensym0);\n  }\n  return result__gensym0;\n}\n",
+      "stderr": "1:7: warning: unused binding 'accept'\n  suggestion: prefix with underscore: _accept\n"
+    },
+    {
+      "name": "number-check",
+      "source": "(func accept :args (:number value) :returns :number :pre (>= value 0) :body value)\n",
+      "stripped": true,
+      "status": 0,
+      "stdout": "function accept(value) {\n  return value;\n}\n",
+      "stderr": "1:7: warning: unused binding 'accept'\n  suggestion: prefix with underscore: _accept\n"
+    },
+    {
+      "name": "book-prelude",
+      "source": "(console:log (Ok 42))\n",
+      "stripped": false,
+      "status": 0,
+      "stdout": "console.log(Ok(42));\n",
+      "stderr": ""
+    },
+    {
+      "name": "result-explicit",
+      "source": "(type Result (Ok :any value) (Err :string message))\n(console:log (Ok 42))\n",
+      "stripped": false,
+      "status": 0,
+      "stdout": "const lyknIntrinsicTypeError0 = TypeError;\nfunction Ok(value) {\n  return { tag: \"Ok\", value: value };\n}\nfunction Err(message) {\n  if (typeof message !== \"string\") {\n    throw new lyknIntrinsicTypeError0(\"Err: field 'message' expected string, got \" + typeof message);\n  }\n  return { tag: \"Err\", message: message };\n}\nconsole.log(Ok(42));\n",
+      "stderr": "1:7: warning: unused binding 'Result'\n  suggestion: prefix with underscore: _Result\n"
+    }
+  ]
+}
