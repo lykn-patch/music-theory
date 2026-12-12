@@ -16,3 +16,15 @@ Assistant-authored commits include:
 
 Co-authored-by: Codex <noreply@openai.com>
 Co-authored-by: Billo AI <ai-engineering@billo.systems>
+
+## Arc01 Autonomous Mode — Operator instruction 2026-12-12
+
+This supersedes the initial reading-only execution limit for **Arc01 core-theory only**. Duncan authorized the whole first arc, including implementation, refinement, local commits, independent verification, composition and required retrospectives. Stop at Arc01 close; no Arc02 execution, Main code integration, push, publication or release follows automatically. CDC is OpenAI gpt-6.1-sol, reasoning high; CC is OpenAI gpt-6-luna, reasoning high. Root handles this run's Git/index operations and toolchain setup; contributors request scoped commits rather than racing indexes.
+
+### Standing instruction for every CDC prompt author
+
+Before writing **any initial or corrective CC prompt**, CDC must read the complete `project01-lykn-library-port/artifacts/porting-notes.md` on planning, its applicable `design.md`, the full owning project/arc/slice plans and ledger, relevant source-map entries, current source/tests and required language guides. The notes live at `.worktrees/planning/project01-lykn-library-port/artifacts/porting-notes.md` relative to the source repository root. Treat the notes as a mandatory detailed starting point, not as a substitute for inspecting the current implementation.
+
+Every prompt must name the notes sections and G/D decisions it uses; carry forward applicable musical contracts, ownership/numeric/wire/ordering/error rules, precise implementation shapes and discriminating expected results; account explicitly for changes or superseded observations; and include complete-reading/intake instructions for CC. Cite stable source revisions. Do not issue a generic acceptance list or ask CC to rediscover design already recorded. Preserve issued prompts and use numbered iteration siblings for corrections. Independent review must verify actual use of the notes and contracts, not merely the existence of links.
+
+The concurrent language-guide merge remains separately owned. Read/pin the current source and guides and preserve their cutoff; do not edit those guides or consume a moving compiler build. Reconcile later notified changes before relying on them. Routine Arc01 engineering choices may be resolved by selected CDC under this authorization, recording rationale and source-backed API adaptations. Unresolved material scope/architecture choices still return to Duncan.
