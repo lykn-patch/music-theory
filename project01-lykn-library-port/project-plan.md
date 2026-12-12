@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.3
+version: 1.5
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01 independently accepted cda02037, remaining02–04 and arc gates open |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01 independently accepted cda02037, remaining02–05 and arc gates open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -100,3 +100,7 @@ The child surfaced Unicode scalar negative-control and SDK/docs setup gaps. Sour
 Fresh CDC /root/lykn_arc01_cdc02, OpenAI gpt-6.1-sol/high, acknowledges planning custody from ac5cf063eedfdec672c5e6910ec0a1e5a3b9e203 and clean accepted source cda02037. Root retains all Git/index/toolchain setup. Complete current notes/design/plans/ledgers and relevant actual source/tests loaded before Slice02 prompt; scoped guide extents and recovered truncations documented in that open set. Fresh selected CC per slice preserves headroom and one source writer. Remaining02–04 and fresh separate Sol6.1/high arc gate stay mandatory.
 
 - 2026-12-12 v1.4 — Same-setting CDC continuation acknowledged; Slice02 complete open set prepared from current source, no delivery or scope acceptance inferred.
+
+Slice decomposition update: Arc01 now sequences03Chord/output/errors,04Scale/context/errors,05complete shared core wires. This source-backed sizing change preserves full original03/04 wire obligations and all parent criteria, which remain open pending05; details and actual serde visitor fixtures are in current arc-plan. No later arc execution or new feature is introduced.
+
+- 2026-12-12 v1.5 — Arc01 sizing split preserves complete wire delivery as05 after public Chord/Scale factories. Historical02–04 continuation text remains provenance; current capability sequence is02–05.

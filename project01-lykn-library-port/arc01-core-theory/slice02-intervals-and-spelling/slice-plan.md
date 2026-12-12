@@ -32,3 +32,5 @@ Durable artifacts default to artifacts/: execution.md records concise intake, ac
 ## Assignment history
 
 - Initial cc-prompt.md, 2026-12-12, predecessor none, current assignment; prepared pending Root planning commit and dispatch. Refinement count0of5. Preserve issued prompt. CC return is proposed-done until independent review.
+
+2026-12-12 dispatch: initial cc-prompt.md at planning21ec55d757fbdd8fc2edfc9184bd1aac7860dae2 issued to actual CC /root/lykn_arc01_cdc02/interval_cc, OpenAI gpt-6-luna/high fresh context. Assignment ACTIVE. CC exclusively owns source/build/test/loaders until explicit return; CDC retains planning, Root all Git/index/setup.
