@@ -1,0 +1,38 @@
+(import
+  "music-theory"
+  (make-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    format-note
+    midi-pitch
+    parse-midi-pitch))
+
+(bind cb4 (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+
+(bind b3 (get (make-note (get (make-pitch "B" 0) "value") 3) "value"))
+
+(bind midi-zero (parse-midi-pitch "C-1"))
+
+(bind
+  too-high
+  (midi-pitch (get (make-note (get (make-pitch "C" 0) "value") 10) "value")))
+
+(console:log
+  (template
+    (format-note cb4)
+    " and "
+    (format-note b3)
+    " are different spellings: "
+    (not (note-equal? cb4 b3))))
+
+(console:log
+  (template
+    "Their signed sound coordinates are "
+    (absolute-semitones cb4)
+    " and "
+    (absolute-semitones b3)))
+
+(console:log "C-1 parsed as MIDI:" midi-zero)
+
+(console:log "C10 MIDI result (checked error):" too-high)

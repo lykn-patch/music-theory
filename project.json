@@ -1,0 +1,21 @@
+{
+  "workspace": ["./packages/music-theory"],
+  "imports": {
+    "music-theory": "./target/lykn/build/music-theory/mod.js",
+    "music-theory/": "./target/lykn/build/music-theory/",
+    "testing": "jsr:@lykn/testing",
+    "testing/": "jsr:@lykn/testing/",
+    "jsr:@lykn/testing": "jsr:@lykn/testing",
+    "jsr:@lykn/testing/": "jsr:@lykn/testing/",
+    "jsr:@lykn/lang": "jsr:@lykn/lang",
+    "astring": "npm:astring@^1.9.0"
+  },
+  "lint": {
+    "rules": { "exclude": ["no-slow-types"] }
+  },
+  "tasks": {
+    "build": "lykn build",
+    "test": "lykn test test",
+    "lint": "lykn lint packages/music-theory test examples"
+  }
+}

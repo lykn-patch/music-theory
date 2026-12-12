@@ -1,0 +1,256 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (NOTE-LETTERS
+    PITCH-SYMBOLS
+    make-pitch
+    pitch-equal?
+    pitch-enharmonic?
+    pitch-class
+    format-pitch
+    pitch-from-u8
+    note-letter-from-index
+    note-letter-distance
+    pitch-from-symbol
+    format-pitch-symbol
+    parse-pitch
+    parse-pitch-prefix))
+
+(test
+  "public pitch letters, symbol order, and independent symbol table"
+  (is-equal NOTE-LETTERS (array "C" "D" "E" "F" "G" "A" "B"))
+  (is-equal
+    PITCH-SYMBOLS
+    (array
+      "Bs"
+      "C"
+      "Cs"
+      "Db"
+      "D"
+      "Ds"
+      "Eb"
+      "E"
+      "Fb"
+      "Es"
+      "F"
+      "Fs"
+      "Gb"
+      "G"
+      "Gs"
+      "Ab"
+      "A"
+      "As"
+      "Bb"
+      "B"
+      "Cb"))
+  (bind
+    expected
+    (array
+      (array "B" 1 "B♯")
+      (array "C" 0 "C")
+      (array "C" 1 "C♯")
+      (array "D" -1 "D♭")
+      (array "D" 0 "D")
+      (array "D" 1 "D♯")
+      (array "E" -1 "E♭")
+      (array "E" 0 "E")
+      (array "F" -1 "F♭")
+      (array "E" 1 "E♯")
+      (array "F" 0 "F")
+      (array "F" 1 "F♯")
+      (array "G" -1 "G♭")
+      (array "G" 0 "G")
+      (array "G" 1 "G♯")
+      (array "A" -1 "A♭")
+      (array "A" 0 "A")
+      (array "A" 1 "A♯")
+      (array "B" -1 "B♭")
+      (array "B" 0 "B")
+      (array "C" -1 "C♭")))
+  (for-of
+    (array index symbol)
+    (PITCH-SYMBOLS:entries)
+    (bind pitch-result (pitch-from-symbol symbol))
+    (bind text-result (format-pitch-symbol symbol))
+    (is-equal (get pitch-result "tag") "Ok")
+    (is-equal
+      (get (get pitch-result "value") "letter")
+      (get (get expected index) 0))
+    (is-equal
+      (get (get pitch-result "value") "accidental")
+      (get (get expected index) 1))
+    (is-equal (get text-result "value") (get (get expected index) 2))))
+
+(test
+  "pitch factories preserve spelling and distinguish identity from sound"
+  (bind c-flat (get (make-pitch "C" -1) "value"))
+  (bind b (get (make-pitch "B" 0) "value"))
+  (bind c-sharp (get (make-pitch "C" 1) "value"))
+  (bind d-flat (get (make-pitch "D" -1) "value"))
+  (is-equal (format-pitch c-flat) "Cb")
+  (is-equal (pitch-equal? c-flat b) false)
+  (is-equal (pitch-enharmonic? c-flat b) true)
+  (is-equal (pitch-class c-flat) 11)
+  (is-equal (pitch-equal? c-sharp d-flat) false)
+  (is-equal (pitch-enharmonic? c-sharp d-flat) true)
+  (is-equal (format-pitch (get (make-pitch "G" 6) "value")) "G######"))
+
+(test
+  "pitch class agrees with an independent 7 by 256 oracle"
+  (bind naturals (array 0 2 4 5 7 9 11))
+  (bind
+    bytes
+    (Array:from (obj :length 256) (fn (:any ignored :number index) index)))
+  (for-of
+    (array letter-index letter)
+    (NOTE-LETTERS:entries)
+    (for-of
+      byte
+      bytes
+      (bind accidental (- byte 128))
+      (bind pitch (get (make-pitch letter accidental) "value"))
+      (bind raw (+ (get naturals letter-index) accidental))
+      (bind expected (% (+ (% raw 12) 12) 12))
+      (is-equal (pitch-class pitch) expected))))
+
+(test
+  "byte conversions validate before modulo"
+  (is-equal (get (pitch-from-u8 255) "value") (get (make-pitch "D" 1) "value"))
+  (is-equal (get (note-letter-from-index 255) "value") "F")
+  (is-equal (note-letter-distance "B" "D") 2)
+  (is-equal (note-letter-distance "G" "G") 0)
+  (is-equal
+    (get (pitch-from-u8 -1) "error")
+    (obj :tag "InvalidInput" :field "value" :value -1 :expected "integer 0..255"))
+  (is-equal
+    (get (note-letter-from-index 256) "error")
+    (obj :tag "InvalidInput" :field "value" :value 256 :expected "integer 0..255"))
+  (is-thrown (note-letter-distance "c" "C") TypeError))
+
+(test
+  "numeric and spelling input failures are stable and do not coerce"
+  (for-of
+    value
+    (array "c" "H" null 4 false)
+    (is-equal
+      (get (make-pitch value 0) "error")
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "letter"
+        :value
+        value
+        :expected
+        "one of C D E F G A B")))
+  (for-of
+    value
+    (array "1" null false NaN Infinity 1.5 -129 128)
+    (is-equal
+      (get (make-pitch "C" value) "error")
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "accidental"
+        :value
+        value
+        :expected
+        "integer -128..127")))
+  (is-equal
+    (get (make-pitch "H" 1.5) "error")
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "letter"
+      :value
+      "H"
+      :expected
+      "one of C D E F G A B"))
+  (is-equal
+    (get (pitch-from-symbol 4) "error")
+    (obj :tag "InvalidInput" :field "symbol" :value 4 :expected "PitchSymbol"))
+  (for-of
+    text
+    (array "C#b" "Cb#" "B♯b#" "Ca" "Q" "C#minor" "C♯minor" "")
+    (is-equal (get (parse-pitch text) "error") (obj :tag "InvalidPitch"))))
+
+(test
+  "whole pitch parsing scans signs and maximal accidental magnitude"
+  (bind flat-mark "b")
+  (bind sharp-mark "#")
+  (bind double-mark "x")
+  (is-equal
+    (get (parse-pitch "Gs##s𝄪") "value")
+    (get (make-pitch "G" 6) "value"))
+  (is-equal (get (parse-pitch "Gs#♯") "value") (get (make-pitch "G" 3) "value"))
+  (is-equal
+    (get (parse-pitch (template "C" (flat-mark:repeat 128))) "value")
+    (get (make-pitch "C" -128) "value"))
+  (is-equal
+    (get (parse-pitch (template "C" (sharp-mark:repeat 127))) "value")
+    (get (make-pitch "C" 127) "value"))
+  (is-equal
+    (get (parse-pitch (template "C" (flat-mark:repeat 129))) "error")
+    (obj :tag "InvalidPitch"))
+  (is-equal
+    (get (parse-pitch (template "C" (sharp-mark:repeat 128))) "error")
+    (obj :tag "InvalidPitch"))
+  (is-equal
+    (get (parse-pitch (template "C" (double-mark:repeat 64))) "error")
+    (obj :tag "InvalidPitch")))
+
+(test
+  "maximal pitch prefix retains origin and both coordinate systems"
+  (bind sharp-prefix (get (parse-pitch-prefix "C♯minor") "value"))
+  (is-equal
+    sharp-prefix
+    (obj
+      :tag
+      "Prefix"
+      :value
+      (get (make-pitch "C" 1) "value")
+      :origin
+      "C♯minor"
+      :token
+      "C♯"
+      :suffix
+      "minor"
+      :start-utf16
+      0
+      :end-utf16
+      2
+      :start-utf8
+      0
+      :end-utf8
+      4))
+  (bind double-prefix (get (parse-pitch-prefix "C𝄪minor") "value"))
+  (is-equal
+    double-prefix
+    (obj
+      :tag
+      "Prefix"
+      :value
+      (get (make-pitch "C" 2) "value")
+      :origin
+      "C𝄪minor"
+      :token
+      "C𝄪"
+      :suffix
+      "minor"
+      :start-utf16
+      0
+      :end-utf16
+      3
+      :start-utf8
+      0
+      :end-utf8
+      5))
+  (is-equal (get (get (parse-pitch-prefix "Csus2") "value") "token") "Cs")
+  (is-equal (get (get (parse-pitch-prefix "C#b") "error") "tag") "InvalidPitch")
+  (is-equal (get (parse-pitch-prefix " C#") "error") (obj :tag "InvalidPitch"))
+  (is-equal
+    (get (parse-pitch-prefix null) "error")
+    (obj :tag "InvalidInput" :field "text" :value null :expected "string")))

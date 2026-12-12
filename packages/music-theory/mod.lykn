@@ -1,0 +1,30 @@
+(export
+  "./pitch.js"
+  (names
+    NOTE-LETTERS
+    PITCH-SYMBOLS
+    make-pitch
+    pitch-equal?
+    pitch-enharmonic?
+    pitch-class
+    format-pitch
+    pitch-from-u8
+    note-letter-from-index
+    note-letter-distance
+    pitch-from-symbol
+    format-pitch-symbol
+    parse-pitch
+    parse-pitch-prefix))
+
+(export
+  "./note.js"
+  (names
+    make-note
+    note-equal?
+    absolute-semitones
+    format-note
+    midi-pitch
+    note-from-spelling-and-absolute
+    parse-midi-pitch))
+
+(export "./result.js" (names Ok Err))

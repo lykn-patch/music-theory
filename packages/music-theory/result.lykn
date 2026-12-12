@@ -1,0 +1,3 @@
+(exports Ok Err)
+
+(type Result (Ok :any value) (Err :any error))

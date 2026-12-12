@@ -1,0 +1,449 @@
+(import "./result.js" (Ok Err))
+
+(exports
+  NOTE-LETTERS
+  PITCH-SYMBOLS
+  make-pitch
+  pitch-equal?
+  pitch-enharmonic?
+  pitch-class
+  format-pitch
+  pitch-from-u8
+  note-letter-from-index
+  note-letter-distance
+  pitch-from-symbol
+  format-pitch-symbol
+  parse-pitch
+  parse-pitch-prefix
+  pitch-shape?
+  copy-validated-pitch)
+
+(type Pitch (Pitch :string letter :number accidental))
+
+(type
+  Prefix
+  (Prefix
+    :any
+    value
+    :string
+    origin
+    :string
+    token
+    :string
+    suffix
+    :number
+    start-utf16
+    :number
+    end-utf16
+    :number
+    start-utf8
+    :number
+    end-utf8))
+
+(bind NOTE-LETTERS (Object:freeze (array "C" "D" "E" "F" "G" "A" "B")))
+
+(bind
+  PITCH-SYMBOLS
+  (Object:freeze
+    (array
+      "Bs"
+      "C"
+      "Cs"
+      "Db"
+      "D"
+      "Ds"
+      "Eb"
+      "E"
+      "Fb"
+      "Es"
+      "F"
+      "Fs"
+      "Gb"
+      "G"
+      "Gs"
+      "Ab"
+      "A"
+      "As"
+      "Bb"
+      "B"
+      "Cb")))
+
+(bind
+  PITCH-LETTERS
+  (Object:freeze
+    (array
+      "B"
+      "C"
+      "C"
+      "D"
+      "D"
+      "D"
+      "E"
+      "E"
+      "F"
+      "E"
+      "F"
+      "F"
+      "G"
+      "G"
+      "G"
+      "A"
+      "A"
+      "A"
+      "B"
+      "B"
+      "C")))
+
+(bind
+  PITCH-ACCIDENTALS
+  (Object:freeze (array 1 0 1 -1 0 1 -1 0 -1 1 0 1 -1 0 1 -1 0 1 -1 0 -1)))
+
+(bind
+  PITCH-SYMBOL-TEXT
+  (Object:freeze
+    (array
+      "B♯"
+      "C"
+      "C♯"
+      "D♭"
+      "D"
+      "D♯"
+      "E♭"
+      "E"
+      "F♭"
+      "E♯"
+      "F"
+      "F♯"
+      "G♭"
+      "G"
+      "G♯"
+      "A♭"
+      "A"
+      "A♯"
+      "B♭"
+      "B"
+      "C♭")))
+
+(bind NATURAL-SEMITONES (Object:freeze (array 0 2 4 5 7 9 11)))
+
+(bind
+  SHARP-PITCH-LETTERS
+  (Object:freeze (array "C" "C" "D" "D" "E" "F" "F" "G" "G" "A" "A" "B")))
+
+(bind SHARP-PITCH-ACCIDENTALS (Object:freeze (array 0 1 0 1 0 0 1 0 1 0 1 0)))
+
+(bind LETTER-PREFIX-REGEX (regex "^[ABCDEFGabcdefg][b♭#sS♯𝄪x]*"))
+
+(func
+  valid-letter?
+  :args
+  (:any letter)
+  :returns
+  :boolean
+  :body
+  (and (= (js:typeof letter) "string") (NOTE-LETTERS:includes letter)))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  pitch-shape?
+  :args
+  (:any pitch)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= pitch null)
+    (= (js:typeof pitch) "object")
+    (not (Array:isArray pitch))
+    (= pitch:tag "Pitch")
+    (valid-letter? pitch:letter)
+    (Number:isInteger pitch:accidental)
+    (>= pitch:accidental -128)
+    (<= pitch:accidental 127)))
+
+(func
+  assert-pitch-shape
+  :args
+  (:object pitch)
+  :returns
+  :void
+  :body
+  (if
+    (not (pitch-shape? pitch))
+    (throw (new TypeError "Expected a valid Pitch value"))))
+
+(func
+  copy-validated-pitch
+  :args
+  (:object pitch)
+  :returns
+  :object
+  :body
+  (assert-pitch-shape pitch)
+  (Object:freeze (Pitch pitch:letter pitch:accidental)))
+
+(func
+  make-pitch
+  :args
+  (:any letter :any accidental)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-letter? letter))
+    (return (Err (invalid-input "letter" letter "one of C D E F G A B"))))
+  (if
+    (or
+      (!= (js:typeof accidental) "number")
+      (not (Number:isInteger accidental))
+      (< accidental -128)
+      (> accidental 127))
+    (return (Err (invalid-input "accidental" accidental "integer -128..127"))))
+  (Ok (Object:freeze (Pitch letter accidental))))
+
+(func
+  pitch-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-pitch-shape a)
+  (assert-pitch-shape b)
+  (and (= a:letter b:letter) (= a:accidental b:accidental)))
+
+(func
+  pitch-class
+  :args
+  (:object pitch)
+  :returns
+  :number
+  :body
+  (assert-pitch-shape pitch)
+  (bind letter-index (NOTE-LETTERS:indexOf pitch:letter))
+  (bind natural (get NATURAL-SEMITONES letter-index))
+  (% (+ (% (+ natural pitch:accidental) 12) 12) 12))
+
+(func
+  pitch-enharmonic?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-pitch-shape a)
+  (assert-pitch-shape b)
+  (= (pitch-class a) (pitch-class b)))
+
+(func
+  format-pitch
+  :args
+  (:object pitch)
+  :returns
+  :string
+  :body
+  (assert-pitch-shape pitch)
+  (bind accidental-mark (if (< pitch:accidental 0) "b" "#"))
+  (template pitch:letter (accidental-mark:repeat (Math:abs pitch:accidental))))
+
+(func
+  pitch-from-u8
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (!= (js:typeof value) "number")
+      (not (Number:isInteger value))
+      (< value 0)
+      (> value 255))
+    (return (Err (invalid-input "value" value "integer 0..255"))))
+  (bind pc (% value 12))
+  (Ok
+    (Object:freeze
+      (Pitch (get SHARP-PITCH-LETTERS pc) (get SHARP-PITCH-ACCIDENTALS pc)))))
+
+(func
+  note-letter-from-index
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (!= (js:typeof value) "number")
+      (not (Number:isInteger value))
+      (< value 0)
+      (> value 255))
+    (return (Err (invalid-input "value" value "integer 0..255"))))
+  (Ok (get NOTE-LETTERS (% value 7))))
+
+(func
+  note-letter-distance
+  :args
+  (:string from :string to)
+  :returns
+  :number
+  :body
+  (if
+    (not (valid-letter? from))
+    (throw (new TypeError "Expected a valid note letter for from")))
+  (if
+    (not (valid-letter? to))
+    (throw (new TypeError "Expected a valid note letter for to")))
+  (% (+ (% (- (NOTE-LETTERS:indexOf to) (NOTE-LETTERS:indexOf from)) 7) 7) 7))
+
+(func
+  pitch-from-symbol
+  :args
+  (:any symbol)
+  :returns
+  :any
+  :body
+  (bind
+    symbol-index
+    (if (= (js:typeof symbol) "string") (PITCH-SYMBOLS:indexOf symbol) -1))
+  (if
+    (< symbol-index 0)
+    (return (Err (invalid-input "symbol" symbol "PitchSymbol"))))
+  (Ok
+    (Object:freeze
+      (Pitch
+        (get PITCH-LETTERS symbol-index)
+        (get PITCH-ACCIDENTALS symbol-index)))))
+
+(func
+  format-pitch-symbol
+  :args
+  (:any symbol)
+  :returns
+  :any
+  :body
+  (bind
+    symbol-index
+    (if (= (js:typeof symbol) "string") (PITCH-SYMBOLS:indexOf symbol) -1))
+  (if
+    (< symbol-index 0)
+    (return (Err (invalid-input "symbol" symbol "PitchSymbol"))))
+  (Ok (get PITCH-SYMBOL-TEXT symbol-index)))
+
+(func
+  parse-pitch
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (if
+    (!= (js:typeof text) "string")
+    (return (Err (invalid-input "text" text "string"))))
+  (if (= text:length 0) (return (Err (Object:freeze (obj :tag "InvalidPitch")))))
+  (bind first-letter (text:substring 0 1))
+  (bind
+    letter
+    (if
+      (NOTE-LETTERS:includes first-letter)
+      first-letter
+      (first-letter:to-upper-case)))
+  (if
+    (not (valid-letter? letter))
+    (return (Err (Object:freeze (obj :tag "InvalidPitch")))))
+  (bind accidental (cell 0))
+  (bind direction (cell 0))
+  (bind invalid? (cell false))
+  (for-of
+    character
+    (text:substring 1)
+    (if (express invalid?) (break))
+    (bind
+      amount
+      (cond
+        ((or (= character "#") (= character "s") (= character "S") (= character "♯"))
+          1)
+        ((or (= character "x") (= character "𝄪")) 2)
+        ((or (= character "b") (= character "♭")) -1)
+        (:else 0)))
+    (if
+      (= amount 0)
+      (reset! invalid? true)
+      (do
+        (bind sign (if (> amount 0) 1 -1))
+        (if
+          (and (!= (express direction) 0) (!= (express direction) sign))
+          (reset! invalid? true)
+          (do
+            (reset! direction sign)
+            (reset! accidental (+ (express accidental) amount))
+            (if
+              (or (< (express accidental) -128) (> (express accidental) 127))
+              (reset! invalid? true)))))))
+  (if
+    (express invalid?)
+    (Err (Object:freeze (obj :tag "InvalidPitch")))
+    (Ok (Object:freeze (Pitch letter (express accidental))))))
+
+(func
+  utf8-length
+  :args
+  (:string text)
+  :returns
+  :number
+  :body
+  (bind total (cell 0))
+  (for-of
+    character
+    text
+    (bind code-point (character:codePointAt 0))
+    (reset!
+      total
+      (+
+        (express total)
+        (cond
+          ((<= code-point 127) 1)
+          ((<= code-point 2047) 2)
+          ((<= code-point 65535) 3)
+          (:else 4)))))
+  (express total))
+
+(func
+  parse-pitch-prefix
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (if
+    (!= (js:typeof text) "string")
+    (return (Err (invalid-input "text" text "string"))))
+  (bind matched (text:match LETTER-PREFIX-REGEX))
+  (if (= matched null) (return (Err (Object:freeze (obj :tag "InvalidPitch")))))
+  (bind token (get matched 0))
+  (bind parsed (parse-pitch token))
+  (match
+    parsed
+    ((Err error) (Err error))
+    ((Ok value)
+      (bind end-utf16 token:length)
+      (Ok
+        (Object:freeze
+          (Prefix
+            value
+            text
+            token
+            (text:substring end-utf16)
+            0
+            end-utf16
+            0
+            (utf8-length token)))))))

@@ -1,4 +1,6 @@
 .worktrees/
 target/
 dist/
+project.local.json
+**/project.local.json
 .DS_Store

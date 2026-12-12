@@ -1,0 +1,26 @@
+(import-macros "testing" (test is-equal))
+
+(import
+  "music-theory"
+  (make-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    format-note
+    midi-pitch
+    parse-midi-pitch))
+
+(test
+  "staged-style public import completes the spelled sound task"
+  (bind cb4 (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+  (bind b3 (get (make-note (get (make-pitch "B" 0) "value") 3) "value"))
+  (is-equal (format-note cb4) "Cb")
+  (is-equal (note-equal? cb4 b3) false)
+  (is-equal (absolute-semitones cb4) 59)
+  (is-equal (absolute-semitones b3) 59)
+  (is-equal (get (parse-midi-pitch "C-1") "value") 0)
+  (is-equal
+    (get
+      (midi-pitch (get (make-note (get (make-pitch "C" 0) "value") 4) "value"))
+      "value")
+    60))

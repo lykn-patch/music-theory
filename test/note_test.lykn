@@ -1,0 +1,207 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    format-note
+    midi-pitch
+    note-from-spelling-and-absolute
+    parse-midi-pitch))
+
+(test
+  "written spelling, octave, signed sound and finite MIDI stay distinct"
+  (bind c-flat (get (make-pitch "C" -1) "value"))
+  (bind b (get (make-pitch "B" 0) "value"))
+  (bind b-sharp (get (make-pitch "B" 1) "value"))
+  (bind c (get (make-pitch "C" 0) "value"))
+  (bind cb4 (get (make-note c-flat 4) "value"))
+  (bind b3 (get (make-note b 3) "value"))
+  (bind b-sharp4 (get (make-note b-sharp 4) "value"))
+  (bind c5 (get (make-note c 5) "value"))
+  (bind c4 (get (make-note c 4) "value"))
+  (is-equal (note-equal? cb4 b3) false)
+  (is-equal (absolute-semitones cb4) 59)
+  (is-equal (absolute-semitones b3) 59)
+  (is-equal (note-equal? b-sharp4 c5) false)
+  (is-equal (absolute-semitones b-sharp4) 72)
+  (is-equal (absolute-semitones c5) 72)
+  (is-equal (absolute-semitones c4) 60)
+  (is-equal (format-note cb4) "Cb")
+  (is-equal
+    (get
+      (midi-pitch (get (make-note (get (make-pitch "C" -12) "value") 0) "value"))
+      "value")
+    0)
+  (is-equal
+    (get
+      (midi-pitch (get (make-note (get (make-pitch "G" 0) "value") 9) "value"))
+      "value")
+    127))
+
+(test
+  "note constructors check pitch before octave and copy mutable caller input"
+  (bind bad-pitch (obj :tag "Pitch" :letter "H" :accidental 0))
+  (is-equal
+    (get (make-note bad-pitch 300) "error")
+    (obj :tag "InvalidInput" :field "pitch" :value bad-pitch :expected "Pitch"))
+  (is-equal
+    (get (make-note (obj :tag "Pitch" :letter "C" :accidental 0) 1.5) "error")
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "octave"
+      :value
+      1.5
+      :expected
+      "integer 0..255"))
+  (for-of
+    value
+    (array "4" null false NaN Infinity 1.5 -1 256)
+    (is-equal
+      (get (make-note (get (make-pitch "C" 0) "value") value) "error")
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "octave"
+        :value
+        value
+        :expected
+        "integer 0..255")))
+  (bind source-pitch (obj :tag "Pitch" :letter "C" :accidental 1))
+  (bind note-result (make-note source-pitch 4))
+  (bind copied-note (get note-result "value"))
+  (is-equal (Object:isFrozen source-pitch) false)
+  (is-equal (Object:isFrozen copied-note) true)
+  (is-equal (Object:isFrozen copied-note:pitch) true)
+  (set! source-pitch:accidental 2)
+  (is-equal copied-note:pitch:accidental 1)
+  (is-equal (Object:isFrozen source-pitch) false))
+
+(test
+  "queries reject forged values and results cannot mutate through aliases"
+  (is-thrown
+    (absolute-semitones (obj :tag "Note" :pitch (obj) :octave 4))
+    TypeError)
+  (is-thrown
+    (format-note
+      (obj
+        :tag
+        "Note"
+        :pitch
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :octave
+        256))
+    TypeError)
+  (is-thrown (note-equal? null (obj)) TypeError)
+  (bind note (get (make-note (get (make-pitch "C" 0) "value") 4) "value"))
+  (is-equal (Object:isFrozen note) true)
+  (is-equal (Object:isFrozen note:pitch) true)
+  (is-thrown (set! note:pitch:letter "D") TypeError)
+  (is-equal note:pitch:letter "C"))
+
+(test
+  "signed sound extrema, exact solver, and checked MIDI failures"
+  (bind c-low (get (make-note (get (make-pitch "C" -128) "value") 0) "value"))
+  (bind b-high (get (make-note (get (make-pitch "B" 127) "value") 255) "value"))
+  (is-equal (absolute-semitones c-low) -116)
+  (is-equal (absolute-semitones b-high) 3210)
+  (is-equal
+    (get
+      (note-from-spelling-and-absolute (get (make-pitch "C" 0) "value") 12)
+      "value")
+    (get (make-note (get (make-pitch "C" 0) "value") 0) "value"))
+  (is-equal
+    (get
+      (note-from-spelling-and-absolute (get (make-pitch "C" 0) "value") 3072)
+      "value")
+    (get (make-note (get (make-pitch "C" 0) "value") 255) "value"))
+  (is-equal
+    (get
+      (note-from-spelling-and-absolute (get (make-pitch "C" -128) "value") -116)
+      "value")
+    c-low)
+  (is-equal
+    (get
+      (note-from-spelling-and-absolute (get (make-pitch "B" 127) "value") 3210)
+      "value")
+    b-high)
+  (for-of
+    target
+    (array 0 3073 -2147483648 2147483647)
+    (is-equal
+      (get
+        (note-from-spelling-and-absolute (get (make-pitch "C" 0) "value") target)
+        "error")
+      (obj
+        :tag
+        "UnrepresentableNote"
+        :pitch
+        (get (make-pitch "C" 0) "value")
+        :absolute-semitones
+        target)))
+  (for-of
+    target
+    (array "12" null false NaN Infinity 1.5 -2147483649 2147483648)
+    (is-equal
+      (get
+        (note-from-spelling-and-absolute (get (make-pitch "C" 0) "value") target)
+        "error")
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "target"
+        :value
+        target
+        :expected
+        "integer -2147483648..2147483647")))
+  (is-equal
+    (get (note-from-spelling-and-absolute null 1) "error")
+    (obj :tag "InvalidInput" :field "pitch" :value null :expected "Pitch"))
+  (is-equal
+    (get (midi-pitch c-low) "error")
+    (obj :tag "MidiPitchOutOfRange" :absolute-semitones -116))
+  (is-equal
+    (get (midi-pitch b-high) "error")
+    (obj :tag "MidiPitchOutOfRange" :absolute-semitones 3210)))
+
+(test
+  "text MIDI parser keeps Rust syntax, whitespace, and error precedence"
+  (for-of
+    (array text expected)
+    (array
+      (array "C-1" 0)
+      (array "C0" 12)
+      (array "C4" 60)
+      (array "G9" 127)
+      (array "Cb4" 59)
+      (array "B#3" 60)
+      (array "B#4" 72))
+    (is-equal (get (parse-midi-pitch text) "value") expected))
+  (for-of
+    (array text coordinate)
+    (array
+      (array "C10" 132)
+      (array "B#9" 132)
+      (array "Cb-1" -1)
+      (array "C32767" 393216)
+      (array "C-32768" -393204))
+    (is-equal
+      (get (parse-midi-pitch text) "error")
+      (obj :tag "MidiPitchOutOfRange" :absolute-semitones coordinate)))
+  (for-of
+    text
+    (array "C32768" "C-32769" "C+4" "C--1" "C" "H4" "C#minor")
+    (is-equal (get (parse-midi-pitch text) "error") (obj :tag "InvalidPitch")))
+  (is-equal (get (parse-midi-pitch (template " C4" "")) "value") 60)
+  (is-equal
+    (get (parse-midi-pitch (template "﻿" "C4")) "error")
+    (obj :tag "InvalidPitch"))
+  (is-equal
+    (get (parse-midi-pitch 42) "error")
+    (obj :tag "InvalidInput" :field "text" :value 42 :expected "string")))

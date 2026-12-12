@@ -1,0 +1,278 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (NOTE-LETTERS parse-pitch format-pitch pitch-shape? copy-validated-pitch))
+
+(exports
+  make-note
+  note-equal?
+  absolute-semitones
+  format-note
+  midi-pitch
+  note-from-spelling-and-absolute
+  parse-midi-pitch)
+
+(type Note (Note :object pitch :number octave))
+
+(bind I32-MIN -2147483648)
+
+(bind I32-MAX 2147483647)
+
+(bind MIDI-MIN 0)
+
+(bind MIDI-MAX 127)
+
+(bind MIDI-OCTAVE-REGEX (regex "^(.*?)(-?[0-9]+)$"))
+
+(bind NATURAL-SEMITONES (Object:freeze (array 0 2 4 5 7 9 11)))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  invalid-pitch
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "InvalidPitch")))
+
+(func
+  note-shape?
+  :args
+  (:any note)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= note null)
+    (= (js:typeof note) "object")
+    (not (Array:isArray note))
+    (= note:tag "Note")
+    (pitch-shape? note:pitch)
+    (Number:isInteger note:octave)
+    (>= note:octave 0)
+    (<= note:octave 255)))
+
+(func
+  assert-note-shape
+  :args
+  (:object note)
+  :returns
+  :void
+  :body
+  (if
+    (not (note-shape? note))
+    (throw (new TypeError "Expected a valid Note value"))))
+
+(func
+  make-note
+  :args
+  (:any pitch :any octave)
+  :returns
+  :any
+  :body
+  (if
+    (not (pitch-shape? pitch))
+    (return (Err (invalid-input "pitch" pitch "Pitch"))))
+  (if
+    (or
+      (!= (js:typeof octave) "number")
+      (not (Number:isInteger octave))
+      (< octave 0)
+      (> octave 255))
+    (return (Err (invalid-input "octave" octave "integer 0..255"))))
+  (Ok (Object:freeze (Note (copy-validated-pitch pitch) octave))))
+
+(func
+  note-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-note-shape a)
+  (assert-note-shape b)
+  (and
+    (= a:octave b:octave)
+    (= a:pitch:letter b:pitch:letter)
+    (= a:pitch:accidental b:pitch:accidental)))
+
+(func
+  absolute-semitones
+  :args
+  (:object note)
+  :returns
+  :number
+  :body
+  (assert-note-shape note)
+  (+
+    (* 12 (+ note:octave 1))
+    (get NATURAL-SEMITONES (NOTE-LETTERS:indexOf note:pitch:letter))
+    note:pitch:accidental))
+
+(func
+  format-note
+  :args
+  (:object note)
+  :returns
+  :string
+  :body
+  (assert-note-shape note)
+  (format-pitch note:pitch))
+
+(func
+  midi-pitch
+  :args
+  (:object note)
+  :returns
+  :any
+  :body
+  (assert-note-shape note)
+  (bind coordinate (absolute-semitones note))
+  (if
+    (or (< coordinate MIDI-MIN) (> coordinate MIDI-MAX))
+    (Err
+      (Object:freeze
+        (obj :tag "MidiPitchOutOfRange" :absolute-semitones coordinate)))
+    (Ok coordinate)))
+
+(func
+  note-from-spelling-and-absolute
+  :args
+  (:any pitch :any target)
+  :returns
+  :any
+  :body
+  (if
+    (not (pitch-shape? pitch))
+    (return (Err (invalid-input "pitch" pitch "Pitch"))))
+  (if
+    (or
+      (!= (js:typeof target) "number")
+      (not (Number:isInteger target))
+      (< target I32-MIN)
+      (> target I32-MAX))
+    (return
+      (Err (invalid-input "target" target "integer -2147483648..2147483647"))))
+  (bind natural (get NATURAL-SEMITONES (NOTE-LETTERS:indexOf pitch:letter)))
+  (bind coordinate (- target (+ natural pitch:accidental)))
+  (if
+    (!= (% (+ (% coordinate 12) 12) 12) 0)
+    (return
+      (Err
+        (Object:freeze
+          (obj
+            :tag
+            "UnrepresentableNote"
+            :pitch
+            (copy-validated-pitch pitch)
+            :absolute-semitones
+            target)))))
+  (bind octave (- (Math:floor (/ coordinate 12)) 1))
+  (if
+    (or (< octave 0) (> octave 255))
+    (return
+      (Err
+        (Object:freeze
+          (obj
+            :tag
+            "UnrepresentableNote"
+            :pitch
+            (copy-validated-pitch pitch)
+            :absolute-semitones
+            target)))))
+  (Ok (Object:freeze (Note (copy-validated-pitch pitch) octave))))
+
+(func
+  rust-whitespace?
+  :args
+  (:string character)
+  :returns
+  :boolean
+  :body
+  (bind point (character:codePointAt 0))
+  (or
+    (and (>= point 9) (<= point 13))
+    (= point 32)
+    (= point 133)
+    (= point 160)
+    (= point 5760)
+    (and (>= point 8192) (<= point 8202))
+    (= point 8232)
+    (= point 8233)
+    (= point 8239)
+    (= point 8287)
+    (= point 12288)))
+
+(func
+  trim-rust-whitespace
+  :args
+  (:string text)
+  :returns
+  :string
+  :body
+  (bind characters (Array:from text))
+  (bind leading? (cell true))
+  (bind start (cell 0))
+  (for-of
+    character
+    characters
+    (if
+      (and (express leading?) (rust-whitespace? character))
+      (reset! start (+ (express start) character:length))
+      (reset! leading? false)))
+  (bind reversed (characters:toReversed))
+  (bind trailing? (cell true))
+  (bind trailing-count (cell 0))
+  (for-of
+    character
+    reversed
+    (if
+      (and (express trailing?) (rust-whitespace? character))
+      (reset! trailing-count (+ (express trailing-count) character:length))
+      (reset! trailing? false)))
+  (text:substring (express start) (- text:length (express trailing-count))))
+
+(func
+  parse-midi-pitch
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (if
+    (!= (js:typeof text) "string")
+    (return (Err (invalid-input "text" text "string"))))
+  (bind trimmed (trim-rust-whitespace text))
+  (if (= trimmed:length 0) (return (Err (invalid-pitch))))
+  (bind matched (trimmed:match MIDI-OCTAVE-REGEX))
+  (if (= matched null) (return (Err (invalid-pitch))))
+  (bind pitch-text (get matched 1))
+  (bind octave-text (get matched 2))
+  (bind parsed-pitch (parse-pitch pitch-text))
+  (match
+    parsed-pitch
+    ((Err error) (Err (invalid-pitch)))
+    ((Ok pitch)
+      (bind octave (Number octave-text))
+      (if
+        (or (not (Number:isInteger octave)) (< octave -32768) (> octave 32767))
+        (return (Err (invalid-pitch))))
+      (bind natural (get NATURAL-SEMITONES (NOTE-LETTERS:indexOf pitch:letter)))
+      (bind coordinate (+ (* (+ octave 1) 12) natural pitch:accidental))
+      (if
+        (or (< coordinate MIDI-MIN) (> coordinate MIDI-MAX))
+        (Err
+          (Object:freeze
+            (obj :tag "MidiPitchOutOfRange" :absolute-semitones coordinate)))
+        (Ok coordinate)))))

@@ -1,0 +1,7 @@
+{
+  "name": "@lykn/music-theory",
+  "version": "0.1.0",
+  "description": "Spelled pitches, written notes, signed sound, and checked MIDI",
+  "exports": "./mod.js",
+  "lykn": { "kind": "runtime" }
+}
