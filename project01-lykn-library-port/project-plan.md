@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.1
+version: 1.3
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -10,7 +10,7 @@ related: [mt-rs-0.7.0, lykn-0.6.0, lykn-bitwig, bitwig-oth]
 
 # Full music-theory library port to Lykn
 
-Deliver the full capabilities of music-comp-mt 0.7.0 as an idiomatic Lykn library, with a portable musical core suitable for downstream JavaScript hosts. Bitwig controller extensions are an intended consumer. The initial assignment is local repository setup, language/source reading, notes and planning; implementation starts after the consequential design choices and first assignment are ready.
+Deliver the full capabilities of music-comp-mt 0.7.0 as an idiomatic Lykn library, with a portable musical core suitable for downstream JavaScript hosts. Bitwig controller extensions are an intended consumer. The initial assignment was local setup/reading/planning; Operator later authorized all Arc01 implementation and independent close in Autonomous Mode. Current status and continuation below supersede the historical seed/preflight passages.
 
 Duncan explicitly selected **full library capabilities**, rather than a controller subset, on 2026-12-12. [Design](design.md) separates proposed API representation from the source's actual semantics. [Porting notes](artifacts/porting-notes.md) preserve reading extents, compiler observations and unresolved choices; [source-map.csv](artifacts/source-map.csv) assigns all 154 tracked library-member inputs to a capability owner. A file inventory is not a line-by-line review or a completed port.
 
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | First arc drafted; no CC assignment |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01 independently accepted cda02037, remaining02–04 and arc gates open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -49,7 +49,7 @@ Every arc delivers usable exports and its own tests/docs, including its owned se
 
 The first usable increment is a compiled/importable package that preserves spelled Pitch/Note, signed sound and finite MIDI boundaries with Result-style errors and consumer tests. Subsequent Arc01 slices add intervals and real chord/scale tasks. The full library remains the 0.1.0 goal; this first increment is not a substitute for it.
 
-## Current status and next decisions
+## Historical seed status and decisions — v1.0
 
 Local Main and release/0.1.x share bootstrap `2486b74`; planning starts independently. Both requested worktrees exist. Core idioms and anti-patterns were read completely from language Main, then relevant release/0.6.x changes were compared. All production Rust files received a declaration/module survey; selected foundational implementations were read, with later owner-specific deep reading explicitly outstanding.
 
@@ -57,7 +57,7 @@ Before issuing the first implementation packet, reconcile the guide merge, settl
 
 ## Workflow and authority
 
-Duncan is Operator. Sofie/this chat prepares reading notes and the proposed project/arc design. Default future workflow is CDC + CC; no CC, independent verifier or autonomous implementation assignment has been dispatched. Earlier mt-rs contributor settings remain historical context and preferences; they do not authorize execution of this new project. Record actual role/context assignments and the authorized execution endpoint before dispatch. Do not fabricate a review verdict from these self-checks.
+Duncan is Operator. Sofie/this chat prepares reading notes and the proposed project/arc design. Historical v1.0 workflow was future CDC + CC with no dispatched assignment; current selected roles and accepted child are recorded below. Earlier mt-rs contributor settings remain historical context and preferences; they do not authorize execution of this new project. Record actual role/context assignments and the authorized execution endpoint before dispatch. Do not fabricate a review verdict from these self-checks.
 
 Use `cdc-verification.md` for actual two-contributor independent reviews, with authorship and revision explicit, and independent composition at higher scales. If Autonomous Mode is selected for execution, retain its required selected roles, expedited mechanics and per-scale CDC retrospectives. Existing Operator design and project-acceptance gates remain separate.
 
@@ -75,7 +75,7 @@ The standing prompt-authoring contract in AGENTS.md is binding on every initial 
 
 - 2026-12-12 v1.1 — Operator activated Arc01 Autonomous Mode and selected CDC Sol6.1/high, CC Luna6/high, with mandatory recurring use of the detailed notes. Endpoint remains Arc01; draft interface decisions are resolved before dependent prompts, without treating the entire project as authorized execution.
 
-## Arc01 current execution preflight — CDC 2026-12-12
+## Historical v1.2 Arc01 execution preflight — CDC 2026-12-12
 
 CDC actual context `/root/lykn_arc01_cdc`, OpenAI gpt-6.1-sol/high; CC selection gpt-6-luna/high remains binding, actual context recorded at dispatch. Root `/root` owns Git/index/commits/toolchain, not implementation acceptance. Stable compiler99a09c7f66f595b3b1135d328475b50b3e6c1a5c and Deno2.9.6 under `/tmp/lykn-music-theory-toolchain-99a09c7f`; design appendix resolves D01/D02/D05 for the local core, D03 exact bounded Arc01 arithmetic with wide domains reserved to later owners. D04 host and D06 application decisions remain later gates. D07 stable guide cutoff retains concurrent-work ownership. Local SDK was built/staged by Root and current test compiler/macro overlay smoke passed; no registry-release claim.
 
@@ -84,3 +84,13 @@ Slice01 open set is `arc01-core-theory/slice01-spelled-pitch-and-sound/`; source
 - 2026-12-12 v1.2 — Selected CDC resolved source-backed core API/ownership/number/prefix policies, pinned current toolchain and opened first useful package slice with exact proof. Full library and Arc01 endpoint unchanged.
 
 2026-12-12 dispatch: CC actual context `/root/lykn_arc01_cdc/lykn_core_cc` (OpenAI gpt-6-luna/high), issued initial Slice01 prompt from planning742977330d46991e0a5aa86c70503b468abe3f5a. Source/loader custody is CC until explicit return; Root retains Git/index ownership.
+
+## Current delivery and continuation — 2026-12-12
+
+Slice01 is independently accepted at source cda02037e9e2c7426da62d1c281e96e67b10467c after c116a1e failed review and one preserved correction. It supplies a real native package, immutable checked Pitch/Note, signed sound/finite MIDI, exact identity/equality and whole/prefix parsers. Independent normal/stripped14-test runs, native docs/example/gates and a fresh staged consumer pass. Six slice rows and arc A01 are done; all9 project rows and arc A02–A06 stay open. Current source is release/0.1.x; no Main product integration/publication. [Slice review](arc01-core-theory/slice01-spelled-pitch-and-sound/cdc-verification.md) and mandatory [retrospective](arc01-core-theory/slice01-spelled-pitch-and-sound/cdc-retrospective.md) preserve exact findings, evidence and limitations.
+
+Root will replace CDC with a fresh OpenAI gpt-6.1-sol/high context for remaining Arc01, preserving the same Operator authority and CC gpt-6-luna/high selection. Reason: accumulated full-source/prompt/review context; not reduced capability or reset iteration history. Current CDC /root/lykn_arc01_cdc and initial CC /root/lykn_arc01_cdc/lykn_core_cc relinquish source/planning/loader mutations after the close handback. Root retains Git/index/setup; arc-plan carries exact next owners/readiness and final fresh selected Sol composition gate. Toolchain remains immutable99a, Deno2.9.6 and the ignored macro/runtime/docs overlays; new notified language-guide changes require reconciliation.
+
+The child surfaced Unicode scalar negative-control and SDK/docs setup gaps. Source-backed wire numeric-token/optional-field/accepted-form policies and error Display ownership were clarified in existing design/notes and assigned03/04, preserving full library scope. Exact wide arithmetic remains later Arc04/05's readiness duty; external Bitwig/CLI/release gates remain Operator-owned, not prerequisites to pure Arc01. No next slice prompt/tree is issued by this close; the replacement must complete actual author readiness before opening02.
+
+- 2026-12-12 v1.3 — Arc01 child Slice01 delivered and independently closed; current roadmap/index/status supersede historical no-dispatch text. Record Unicode/setup learning, explicit wire/error capability owners and fresh same-setting continuation under existing whole-Arc01 authorization. No later arc or external-action authority added.

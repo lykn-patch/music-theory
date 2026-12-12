@@ -1,6 +1,6 @@
 # Project acceptance ledger
 
-All rows are open delivery obligations. Planning observations are attested inputs, not independent implementation acceptance.
+All project rows remain open delivery obligations. Arc01 Slice01 is independently accepted at cda02037; that bounded child acceptance does not close whole-library criteria.
 
 | ID | Criterion | Verify | Significance | Origin | Status | Evidence | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -9,7 +9,7 @@ All rows are open delivery obligations. Planning observations are attested input
 | P03 | Core, set/harmony, geometry/metadata and composition capabilities work together | End-to-end consumer through all six capability arcs, preserving finite-policy limits and deterministic ordering | serious | Full library DoD | open | Proposed roadmap only | Child tests alone do not establish composition |
 | P04 | Numeric, ownership and failure boundaries hold in development and production output | Wrong primitive, nonfinite/fractional/out-of-range, alias-mutation, tie/error-precedence and stripped-build controls | serious | Rust-to-JS domain adaptation | open | artifacts/guide-probes.json demonstrates language boundaries only | Exact wide integers and runtime entry contracts need design |
 | P05 | Wire/output adapters preserve each documented source policy or an explicit approved adaptation | Positive/negative cross-language fixtures; cache forgery, unknown/missing/duplicate keys, large totals, output errors | serious | Full serde/MIDI/Notes capability scope | open | design.md | JSON.parse round trips alone are insufficient |
-| P06 | Portable package and task-oriented documentation are usable from staged bytes | Lykn build/test/lint/fmt/dist plus isolated staged-consumer examples, attribution and dependency/export inspection | serious | Library delivery DoD | open | Proposed packaging design | Registry identity and publication are not yet selected |
+| P06 | Portable package and task-oriented documentation are usable from staged bytes | Lykn build/test/lint/fmt/dist plus isolated staged-consumer examples, attribution and dependency/export inspection | serious | Library delivery DoD | open | Proposed packaging design | Provisional local @lykn/music-theory; staged Slice01 consumer verified, whole-library delivery/publication still open |
 | P07 | Bitwig claims match real host evidence and external ownership | Versioned lifecycle/use witness in lykn/bitwig for any compatibility claim; reconcile release-gate decision | serious | Intended Bitwig consumer and supplied reference | open | Pinned Bitwig working reference in porting notes | No Deno/engine/mock substitution; exact target pending |
-| P08 | Every child gate, composition check, finding and required retrospective is reconciled | Per-scale ledger walks and actual independent review records on final integrated candidate | serious | Framework | open | None yet | No implementation or independent review has occurred |
+| P08 | Every child gate, composition check, finding and required retrospective is reconciled | Per-scale ledger walks and actual independent review records on final integrated candidate | serious | Framework | open | None yet | Slice01 review/retrospective complete; remaining Arc01 and later arcs/composition are open |
 | P09 | Operator accepts the final delivered project | Explicit decision tied to final source and delivered package identities | serious | Framework | open | None yet | Planning request is not acceptance of a future library |

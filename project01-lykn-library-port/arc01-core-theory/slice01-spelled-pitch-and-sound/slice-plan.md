@@ -1,7 +1,7 @@
 ---
 slice: slice01-spelled-pitch-and-sound
-status: active
-version: 1.1
+status: closed
+version: 1.2
 depends-on: []
 ---
 
@@ -33,8 +33,14 @@ Ledger rows S01–S06 stay open until CDC independently inspects source/intake, 
 
 - 2026-12-12 initial `cc-prompt.md`: active on issue; no predecessor. Implements ledger S01–S06. CC actual context `/root/lykn_arc01_cdc/lykn_core_cc`, OpenAI gpt-6-luna/high; dispatched after planning742977330d46991e0a5aa86c70503b468abe3f5a. Returned for review at source candidate c116a1e; source custody released to CDC. Initial review requires iteration01 (Unicode scalar prefix, developer setup documentation, expression conditional idiom).
 
-- 2026-12-12 iteration01 `cc-prompt-iteration01.md`: predecessor cc-prompt.md; prepared after independent c116a1e review R01–R03, pending Root planning commit then dispatch. Same CC/model/settings; iteration count1 of5. No architecture or scope change.
+- 2026-12-12 iteration01 `cc-prompt-iteration01.md`: predecessor cc-prompt.md; prepared after independent c116a1e review R01–R03, issued after Root planning3b37b75288c2f78a9f21c1636e1f9f70bf1eda6e to `/root/lykn_arc01_cdc/lykn_core_cc`; source/loader custody CDC -> CC. Same CC/model/settings; iteration count1 of5. No architecture or scope change.
 
-Current assignment: cc-prompt-iteration01.md (prepared; issue after Root planning commit).
+Current assignment: cc-prompt-iteration01.md, closed after independently accepted candidate cda02037. CC returned source/loader custody; CDC completed review and closure. Issued prompts remain preserved.
 
 Corrective author readiness: complete detailed notes, full current project/design/arc/slice plans and ledgers reread; current c116a1e source/tests read; relevant full11-row note map query repeated. Pinned Rust scalar regex, actual Lykn character-class implementation and public failed witnesses reconciled. Applicable stable skill599/core32, error/numeric/ownership guidance unchanged. R01 has a prescribed one-line Unicode-mode repair and two exact discriminating controls; R02/R03 are bounded documentation/style repairs. Initial oracles remain mandatory, including G01/G02/G03/G04 and D01–D07 resolutions. No fresh investigation or weakened check. Review evidence is cdc-verification.md; every row stays open.
+
+## Closure and version history
+
+- 2026-12-12 v1.0 — Initial open set issued at7429773 with six open rows and exact bounded public capability.
+- 2026-12-12 v1.1 — Initial c116a1e review returned R01–R03; preserved iteration01 issued at3b37b75, same roles/settings and iteration1 of5.
+- 2026-12-12 v1.2 — All6 rows independently accepted at cda02037 after normal/stripped14 tests, exact Unicode/coupled probe, docs/example/native gates and fresh staged consumer. Initial failures and intake timing limitation retained in cdc-verification.md; required cdc-retrospective.md complete. The assigned package increment is delivered on release/0.1.x, no Main integration. Arc A01 closes; remaining02–04 capability/composition rows remain open. Arc-plan current body/continuation and project/index histories reconciled before next slice planning. Root will commit the exact close allowlist and assign a fresh selected CDC for the remaining arc; no source/planning mutations after final handback.
