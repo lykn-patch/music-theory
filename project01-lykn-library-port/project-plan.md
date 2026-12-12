@@ -82,3 +82,5 @@ CDC actual context `/root/lykn_arc01_cdc`, OpenAI gpt-6.1-sol/high; CC selection
 Slice01 open set is `arc01-core-theory/slice01-spelled-pitch-and-sound/`; source baseline bf1b464, current prompt cc-prompt.md. All project/arc/slice delivery rows remain open. Pure-core implementation can now proceed under the Operator authority after Root commits the initial planning packet. No Main code integration or external writes. The original draft statements that no role was dispatched/first slice held describe v1.0; this current preflight and binding design appendix supersede those readiness statements.
 
 - 2026-12-12 v1.2 — Selected CDC resolved source-backed core API/ownership/number/prefix policies, pinned current toolchain and opened first useful package slice with exact proof. Full library and Arc01 endpoint unchanged.
+
+2026-12-12 dispatch: CC actual context `/root/lykn_arc01_cdc/lykn_core_cc` (OpenAI gpt-6-luna/high), issued initial Slice01 prompt from planning742977330d46991e0a5aa86c70503b468abe3f5a. Source/loader custody is CC until explicit return; Root retains Git/index ownership.

@@ -1,7 +1,7 @@
 ---
 slice: slice01-spelled-pitch-and-sound
 status: active
-version: 1.0
+version: 1.1
 depends-on: []
 ---
 
@@ -31,6 +31,10 @@ Ledger rows S01–S06 stay open until CDC independently inspects source/intake, 
 
 ## Assignment history
 
-- 2026-12-12 initial `cc-prompt.md`: active on issue; no predecessor. Implements ledger S01–S06. CC actual context pending dispatch. No corrections issued.
+- 2026-12-12 initial `cc-prompt.md`: active on issue; no predecessor. Implements ledger S01–S06. CC actual context `/root/lykn_arc01_cdc/lykn_core_cc`, OpenAI gpt-6-luna/high; dispatched after planning742977330d46991e0a5aa86c70503b468abe3f5a. Returned for review at source candidate c116a1e; source custody released to CDC. Initial review requires iteration01 (Unicode scalar prefix, developer setup documentation, expression conditional idiom).
 
-Current assignment: cc-prompt.md.
+- 2026-12-12 iteration01 `cc-prompt-iteration01.md`: predecessor cc-prompt.md; prepared after independent c116a1e review R01–R03, pending Root planning commit then dispatch. Same CC/model/settings; iteration count1 of5. No architecture or scope change.
+
+Current assignment: cc-prompt-iteration01.md (prepared; issue after Root planning commit).
+
+Corrective author readiness: complete detailed notes, full current project/design/arc/slice plans and ledgers reread; current c116a1e source/tests read; relevant full11-row note map query repeated. Pinned Rust scalar regex, actual Lykn character-class implementation and public failed witnesses reconciled. Applicable stable skill599/core32, error/numeric/ownership guidance unchanged. R01 has a prescribed one-line Unicode-mode repair and two exact discriminating controls; R02/R03 are bounded documentation/style repairs. Initial oracles remain mandatory, including G01/G02/G03/G04 and D01–D07 resolutions. No fresh investigation or weakened check. Review evidence is cdc-verification.md; every row stays open.

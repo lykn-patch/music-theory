@@ -53,3 +53,5 @@ No remote push or package release is authorized. Preserve concurrent language do
 Slice01 supplies basic Note/Pitch values/parsers. To preserve every source capability without premature dependency cycles, Slice02 owns interval-dependent Pitch operations; Slice03 owns generic Notes formatting/output plus shared raw JSON entry-preserving reader and Pitch/Note/Interval/Chord adapters; Slice04 owns mode/direction contextual Pitch, KeySignature and Scale adapters. This is explicit sequencing, not a capability reduction. Remaining proposed slice sizes will be checked before opening. Arc ledger A01–A06 remains open; final independent Sol6.1/high review gates CDC composition assembly.
 
 - 2026-12-12 v1.2 — First open set prepared; resolved interfaces/pinned SDK and explicit shared helper/wire ownership replace earlier readiness holds. No delivery accepted yet.
+
+2026-12-12 dispatch: CC actual context `/root/lykn_arc01_cdc/lykn_core_cc` (OpenAI gpt-6-luna/high), issued initial Slice01 prompt from planning742977330d46991e0a5aa86c70503b468abe3f5a. Source/loader custody is CC until explicit return; Root retains Git/index ownership.

@@ -1,0 +1,11 @@
+(import "music-theory" (parse-pitch-prefix))
+(bind inputs #a("C𝄞minor" "C𝄪𝄞minor"))
+(for-of text inputs
+  (console:log text (JSON:stringify (parse-pitch-prefix text))))
+(bind first-result (parse-pitch-prefix "C𝄞minor"))
+(if (!= first-result:tag "Ok")
+  (throw (new Error "A non-accidental G clef must terminate the prefix after C")))
+(bind first-prefix first-result:value)
+(if (not (and (= first-prefix:token "C") (= first-prefix:suffix "𝄞minor")
+              (= first-prefix:end-utf16 1) (= first-prefix:end-utf8 1)))
+  (throw (new Error "Prefix token, suffix and coordinate contract failed")))
