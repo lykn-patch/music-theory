@@ -94,3 +94,9 @@ Root will replace CDC with a fresh OpenAI gpt-6.1-sol/high context for remaining
 The child surfaced Unicode scalar negative-control and SDK/docs setup gaps. Source-backed wire numeric-token/optional-field/accepted-form policies and error Display ownership were clarified in existing design/notes and assigned03/04, preserving full library scope. Exact wide arithmetic remains later Arc04/05's readiness duty; external Bitwig/CLI/release gates remain Operator-owned, not prerequisites to pure Arc01. No next slice prompt/tree is issued by this close; the replacement must complete actual author readiness before opening02.
 
 - 2026-12-12 v1.3 — Arc01 child Slice01 delivered and independently closed; current roadmap/index/status supersede historical no-dispatch text. Record Unicode/setup learning, explicit wire/error capability owners and fresh same-setting continuation under existing whole-Arc01 authorization. No later arc or external-action authority added.
+
+## CDC continuation intake — 2026-12-12
+
+Fresh CDC /root/lykn_arc01_cdc02, OpenAI gpt-6.1-sol/high, acknowledges planning custody from ac5cf063eedfdec672c5e6910ec0a1e5a3b9e203 and clean accepted source cda02037. Root retains all Git/index/toolchain setup. Complete current notes/design/plans/ledgers and relevant actual source/tests loaded before Slice02 prompt; scoped guide extents and recovered truncations documented in that open set. Fresh selected CC per slice preserves headroom and one source writer. Remaining02–04 and fresh separate Sol6.1/high arc gate stay mandatory.
+
+- 2026-12-12 v1.4 — Same-setting CDC continuation acknowledged; Slice02 complete open set prepared from current source, no delivery or scope acceptance inferred.
