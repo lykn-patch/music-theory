@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
-status: draft
-version: 1.0
+status: active
+version: 1.1
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -66,3 +66,11 @@ Root owns this setup's Git/index/worktree operations. Initial authority includes
 ## Version history
 
 - 2026-12-12 v1.0 — Initial draft from Duncan's full-library direction, Lykn idiom/anti-pattern reading, pinned 0.7.0 source survey and supplied Bitwig planning context. Six capability arcs proposed; first core arc drafted. Guide merges and consequential API/host/distribution choices remain explicit; implementation and independent acceptance have not occurred.
+
+## Authorized Arc01 execution — 2026-12-12
+
+Operator: “Let start the implementation work, and do the whole first Arc in Autonomous Mode with CDC running 6.1 Sol High and CC running 6 Luna High”. Approved provider OpenAI, CDC `gpt-6.1-sol`/high and CC `gpt-6-luna`/high. This supersedes the initial reading-only limit and authorizes the first capability arc through actual independent close and required CDC retrospectives. Root is transport/Git/toolchain custodian, not a substituted implementation/review model. Source branch release/0.1.x, planning separate; no remote writes or later arc execution.
+
+The standing prompt-authoring contract in AGENTS.md is binding on every initial and refinement assignment. Detailed notes must be read and actively applied, with source/guide revalidation and named applicable sections and decisions. CDC may make ordinary interface decisions needed within the approved core capability; material changes remain Operator-gated. Current Lykn release/0.6.x has advanced to99a09c7f with compiler/test tooling fixes and no docs/guides diff from the original82f cutoff at this readback. Root will provide a stable compiler snapshot; concurrent guide edits remain prohibited. Deno/test setup and first-prompt readiness are current preflight work, not accepted deliverables.
+
+- 2026-12-12 v1.1 — Operator activated Arc01 Autonomous Mode and selected CDC Sol6.1/high, CC Luna6/high, with mandatory recurring use of the detailed notes. Endpoint remains Arc01; draft interface decisions are resolved before dependent prompts, without treating the entire project as authorized execution.

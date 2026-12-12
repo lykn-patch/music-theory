@@ -1,7 +1,7 @@
 ---
 arc: arc01-core-theory
-status: draft
-version: 1.0
+status: active
+version: 1.1
 depends-on: []
 ---
 
@@ -35,3 +35,13 @@ Reconcile all core source/test/map entries and any explicit API adaptations, bot
 ## Version history
 
 - 2026-12-12 v1.0 — Four proposed usable core slices from the actual note/interval implementations, complete source declaration survey and library manual. This is a design draft; no slice open set or implementation is dispatched and no acceptance is claimed.
+
+## Autonomous execution authority and current preflight
+
+2026-12-12 Operator explicitly authorized this whole arc and selected OpenAI CDC gpt-6.1-sol/high and CC gpt-6-luna/high. Root owns Git/index and toolchain custody. Source `.worktrees/release-0.1.x`/release/0.1.x; planning `.worktrees/planning`. The initial draft no-dispatch limit is superseded, while actual first-prompt design/toolchain readiness remains required. Stop after independently gated arc close/retrospective; do not open Arc02 execution.
+
+Every CDC initial/corrective prompt must apply the complete detailed notes and cite the relevant sections/G/D decisions, actual current source/tests and language guidance. This standing instruction is recorded in AGENTS.md. Selected CDC owns concrete prompt design, CC implementation handoff and independent slice review. A fresh selected Sol6.1/high context must gate CDC's final arc composition assembly; Root does not invent independent acceptance.
+
+No remote push or package release is authorized. Preserve concurrent language documentation work. Use a pinned toolchain/guidance snapshot and record subsequent drift, rather than building against a changing sibling checkout.
+
+- 2026-12-12 v1.1 — Operator authorized Arc01 Autonomous Mode and the two selected role configurations. Mandatory detailed-notes use is now standing prompt-authoring policy; toolchain/design readiness is being resolved before the initial assignment.
