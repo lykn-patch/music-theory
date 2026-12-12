@@ -132,7 +132,7 @@
 
 (bind SHARP-PITCH-ACCIDENTALS (Object:freeze (array 0 1 0 1 0 0 1 0 1 0 1 0)))
 
-(bind LETTER-PREFIX-REGEX (regex "^[ABCDEFGabcdefg][b♭#sS♯𝄪x]*"))
+(bind LETTER-PREFIX-REGEX (regex "^[ABCDEFGabcdefg][b♭#sS♯𝄪x]*" "u"))
 
 (func
   valid-letter?
@@ -252,7 +252,7 @@
   :string
   :body
   (assert-pitch-shape pitch)
-  (bind accidental-mark (if (< pitch:accidental 0) "b" "#"))
+  (bind accidental-mark (? (< pitch:accidental 0) "b" "#"))
   (template pitch:letter (accidental-mark:repeat (Math:abs pitch:accidental))))
 
 (func
@@ -314,7 +314,7 @@
   :body
   (bind
     symbol-index
-    (if (= (js:typeof symbol) "string") (PITCH-SYMBOLS:indexOf symbol) -1))
+    (? (= (js:typeof symbol) "string") (PITCH-SYMBOLS:indexOf symbol) -1))
   (if
     (< symbol-index 0)
     (return (Err (invalid-input "symbol" symbol "PitchSymbol"))))
@@ -333,7 +333,7 @@
   :body
   (bind
     symbol-index
-    (if (= (js:typeof symbol) "string") (PITCH-SYMBOLS:indexOf symbol) -1))
+    (? (= (js:typeof symbol) "string") (PITCH-SYMBOLS:indexOf symbol) -1))
   (if
     (< symbol-index 0)
     (return (Err (invalid-input "symbol" symbol "PitchSymbol"))))
@@ -353,7 +353,7 @@
   (bind first-letter (text:substring 0 1))
   (bind
     letter
-    (if
+    (?
       (NOTE-LETTERS:includes first-letter)
       first-letter
       (first-letter:to-upper-case)))
@@ -379,7 +379,7 @@
       (= amount 0)
       (reset! invalid? true)
       (do
-        (bind sign (if (> amount 0) 1 -1))
+        (bind sign (? (> amount 0) 1 -1))
         (if
           (and (!= (express direction) 0) (!= (express direction) sign))
           (reset! invalid? true)
@@ -389,7 +389,7 @@
             (if
               (or (< (express accidental) -128) (> (express accidental) 127))
               (reset! invalid? true)))))))
-  (if
+  (?
     (express invalid?)
     (Err (Object:freeze (obj :tag "InvalidPitch")))
     (Ok (Object:freeze (Pitch letter (express accidental))))))

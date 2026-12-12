@@ -254,3 +254,56 @@
   (is-equal
     (get (parse-pitch-prefix null) "error")
     (obj :tag "InvalidInput" :field "text" :value null :expected "string")))
+
+(test
+  "supplementary non-accidental scalars terminate the maximal pitch prefix"
+  (bind clef-input "C𝄞minor")
+  (bind clef-prefix (get (parse-pitch-prefix clef-input) "value"))
+  (is-equal
+    clef-prefix
+    (obj
+      :tag
+      "Prefix"
+      :value
+      (get (make-pitch "C" 0) "value")
+      :origin
+      clef-input
+      :token
+      "C"
+      :suffix
+      "𝄞minor"
+      :start-utf16
+      0
+      :end-utf16
+      1
+      :start-utf8
+      0
+      :end-utf8
+      1))
+  (is-equal (Object:isFrozen clef-prefix) true)
+  (is-equal (get (parse-pitch clef-input) "error") (obj :tag "InvalidPitch"))
+  (bind double-input "C𝄪𝄞minor")
+  (bind double-prefix (get (parse-pitch-prefix double-input) "value"))
+  (is-equal
+    double-prefix
+    (obj
+      :tag
+      "Prefix"
+      :value
+      (get (make-pitch "C" 2) "value")
+      :origin
+      double-input
+      :token
+      "C𝄪"
+      :suffix
+      "𝄞minor"
+      :start-utf16
+      0
+      :end-utf16
+      3
+      :start-utf8
+      0
+      :end-utf8
+      5))
+  (is-equal (Object:isFrozen double-prefix) true)
+  (is-equal (get (parse-pitch double-input) "error") (obj :tag "InvalidPitch")))

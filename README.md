@@ -16,9 +16,46 @@ have signed sound 59. B-sharp 4 and C 5 similarly have sound 72. `format-note`
 keeps the source library's deliberate display convention and omits octave;
 use the record's `octave` field when register is needed.
 
-## Run the example and checks
+## Development setup and checks
 
-With the Lykn CLI available on `PATH`, run these from the repository root:
+The native build, tests, and README doctest use a locally built and staged
+Lykn 0.6 SDK at revision `99a09c7f66f595b3b1135d328475b50b3e6c1a5c`. The
+`SDK_PATH` below is the absolute path to that SDK checkout; `THIS_CHECKOUT` is
+the absolute path to this repository checkout. First link the testing macros:
+
+```sh
+lykn link jsr:@lykn/testing "$SDK_PATH"
+```
+
+The link supplies the macro sources from the SDK's `target/lykn/dist/testing/`
+directory. Keep the compiler runtime as a file override in the ignored
+`project.local.json`; replace each placeholder with its corresponding absolute
+path:
+
+```json
+{
+  "imports": {
+    "jsr:@lykn/testing": "<SDK_PATH>/target/lykn/dist/testing/",
+    "jsr:@lykn/lang": "<SDK_PATH>/target/lykn/build/lang/mod.js",
+    "<THIS_CHECKOUT>/target/lykn/packages/lang/mod.js": "<SDK_PATH>/target/lykn/build/lang/mod.js"
+  }
+}
+```
+
+The trailing slash on the testing path is significant: it maps to the macro
+source directory. Both Lykn runtime overrides map to the built `mod.js` file.
+The final absolute import key supplies the current docs harness, which resolves
+its runtime under the effective config parent. At this pinned 0.6 cutoff,
+`lykn link jsr:@lykn/lang "$SDK_PATH"` writes a directory and does not provide
+the file expected by tests; the local file mappings above are required. This
+documents the current runner setup, not a compiler fix.
+
+These ignored project-local overrides are developer tooling configuration,
+not dependencies of the pure runtime package. The package source imports no
+Deno, Node, browser, or Lykn SDK APIs. A consumer of the built package does not
+need this checkout's local test macros or compiler-runtime overrides.
+
+After setup, run these native Lykn commands from the repository root:
 
 ```sh
 lykn build

@@ -139,7 +139,7 @@
   :body
   (assert-note-shape note)
   (bind coordinate (absolute-semitones note))
-  (if
+  (?
     (or (< coordinate MIDI-MIN) (> coordinate MIDI-MAX))
     (Err
       (Object:freeze
@@ -270,7 +270,7 @@
         (return (Err (invalid-pitch))))
       (bind natural (get NATURAL-SEMITONES (NOTE-LETTERS:indexOf pitch:letter)))
       (bind coordinate (+ (* (+ octave 1) 12) natural pitch:accidental))
-      (if
+      (?
         (or (< coordinate MIDI-MIN) (> coordinate MIDI-MAX))
         (Err
           (Object:freeze
