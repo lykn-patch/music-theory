@@ -1,7 +1,7 @@
 ---
 slice: slice04-chord-recognition-and-output
-status: active
-version: 1.2
+status: closed
+version: 1.3
 ---
 
 # Chord recognition and checked Notes output
@@ -99,3 +99,9 @@ Reconcile ALL six original rows and R01–R05, including current complete exampl
 All nine package modules and eight tests are unchanged from 930356e; prior independent S01–S04 analysis is retainable only after exact byte/dependency/criteria/method rationale. The reviewer must freshly execute EVERY binding current native gate: full 41/8 files, all 21 static, docs 6 compilation-only/zero skips, all 4 examples, unchanged 202/71 probe and exact final README block, actual-nine strip/post-loader hashes/finally same-nine normal restoration/dist and fresh outside-tree THREE-entry staged consumer. Inspect final committed body/arity/source forms and full result vectors, not merely passed counts or doer attestation. Preserve all former RETURNs, incomplete 56/71 extraction history and separate 260-LF/262-splitlines/NEL measurement distinction.
 
 N01 wrong npm licence/repository despite exact copied MIT and the forwarding-declaration/no-proved-typed-facade limitation remain explicit inherited package limits, with no supported source-config remedy selected. Require bounded S05 disposition and pending final separate Arc01 A06/S05/future P06/Arc06 packaging ownership; no source/SDK/generated workaround, TypeScript behavior, host or publication claim. Final child acceptance/CDC retrospective/current parent close and the NEW separate final arc composition gate remain distinct. A03/A04 remain open through 07, A05/A06 require actual current-scale assembly, all 9 project rows stay open. Continue remaining 05–07 and arc duties under the unchanged authorization; no Arc02/Main integration/remote action follows this review.
+
+## Current child close — 2026-12-13
+
+Independent review 437bc34be922183a18d713b7f6ffb3d4f63d8140 ACCEPTS source 0701c21ac5fee2f57fafbac5bd82afae6a81605d after current refinement 2/5. R01–R05 resolved; all six original criteria independently reproduced/reconciled, current CDC retrospective complete and linked from closing-report.md. Both prior RETURNs, three issued prompts, exact doer history and actual failures remain. All 9 package outputs/dist NORMAL, source clean, CC/reviewer stopped ALL writes/loaders/no subprocess. Root retains all Git/index/setup; CDC04 owns only closing planning/retrospective until the subsequent explicit handoff release. No product repair by CDC/Root/reviewer.
+
+S06 closure means the unchanged CURRENT independent-reconciliation criterion is reproduced; the serious pre-edit framework violation and false/withdrawn complete claim are NOT accepted or made timely by recovery. The dated retrospective and current parents preserve the recurrence and adopt the scoped future read-only CC intake/per-item actual coverage/CDC manifest concordance BEFORE source/loader transfer. Benefits are prospective, no measured method/model inference. S05 closure is bounded native runtime/teaching/staged usability with N01/declaration limits explicitly owned by final Arc01 A06/S05 and future P06/Arc06 packaging. No criterion wording changed. A03/A04 remain open through 07; A05/A06 and all project rows remain open. Remaining 05–07 and actual arc assembly/retrospective/NEW separate gate continue, with a fresh selected coordinating handoff before 05 authoring after Root's exact close commit.
