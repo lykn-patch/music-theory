@@ -205,15 +205,75 @@ a checked byte inversion (`C/+7`) or a maximal spelled bass Pitch prefix
 (`C/G trailing`). Parsing is symbolic and does not require a MIDI-representable
 register.
 
-`format-produced-notes(producer)` calls a zero-argument producer once and
-formats its successful Notes as `Notes:` followed by numbered pitch lines.
-`write-produced-notes(producer, sink)` formats the complete output before
-calling a synchronous sink once. A production error becomes a
-`Production` NotesOutput error without calling the sink; a sink error becomes
-an `Output` NotesOutput error. Both retain their exact cause for the caller.
-`format-notes-output-error(error, format-cause)` delegates cause display to a
-caller-supplied formatter returning a primitive string directly.
+`format-produced-notes(producer)` calls a zero-argument producer once and formats its successful Notes as `Notes:` followed by numbered pitch lines. `write-produced-notes(producer, sink)` uses a synchronous protocol: the producer has shape `() -> Result<Array<Note>>`, and the sink has shape `(string) -> Result<null>`. A successful sink returns `Ok(null)`; a failed sink returns `Err(cause)`. The writer formats the complete output before its one sink call. A production error becomes a `Production` NotesOutput error and skips the sink; a sink error becomes an `Output` NotesOutput error. Both retain their exact cause. For Production, the cause is the producer's original `Err` payload, which may itself be a family-wrapped Chord.Note error; for Output, it is the sink's original error payload. The writer does not freeze or copy either cause. An `Err` cause may be `null` or `undefined`. The phase-matching payload must be an own property (`error` for `Err`); an extra field for the opposite phase is ignored. Malformed Results, invalid Notes, and non-callable callbacks raise persistent `TypeError`s. Exceptions thrown by callbacks pass through unchanged.
 
+`format-notes-output-error(error, format-cause)` validates the phase wrapper, calls the supplied formatter with its cause, and returns that formatter's primitive string directly, with no phase prefix. `notes-output-error-cause(error)` returns the retained payload. NotesOutput has no equality helper for arbitrary causes. The exact source-error calls are `format-note-error(error)`, `format-interval-error(error)`, `format-chord-error(error)`; `note-error-cause(error)`, `interval-error-cause(error)`, `chord-error-cause(error)`; and `note-error-equal?(a, b)`, `interval-error-equal?(a, b)`, `chord-error-equal?(a, b)`.
+
+The quality API is `parse-chord-quality-prefix(text) -> Ok({tag: "ChordQualityRecognition", quality, prefix: Prefix | null})`; unknown quality returns Major with a null prefix. The number API is `parse-chord-number-prefix(text) -> Ok(Prefix)` or `Err({tag: "InvalidRegex", family: "Chord"})` when absent. A returned Prefix is frozen and exposes the Lykn members `value`, `origin`, `token`, `suffix`, `start-utf16`, `end-utf16`, `start-utf8`, and `end-utf8` (the emitted JavaScript keys are `startUtf16`, `endUtf16`, `startUtf8`, `endUtf8`). Prefix coordinates refer to that exact call's origin string. For `parse-chord-quality-prefix(" minor tail")`, the token is `min`, suffix is `or tail`, and the range is UTF-16 `[1, 4)` / UTF-8 `[3, 6)`. For `parse-chord-number-prefix("𝄞seventh")`, the token is `seventh`, suffix is empty, and the range is UTF-16 `[2, 9)` / UTF-8 `[4, 11)`. Quality search skips leading Rust-whitespace characters, trims trailing Rust whitespace for token matching, and defaults to Major with no prefix if unknown. Number matching searches the complete origin in fixed priority: Triad, MajorSeventh, Seventh, Ninth, Eleventh, Thirteenth; absence is an error. In `parse-chord`, quality and number parsing use distinct suffix origins, so their stored origins and coordinates remain separate. Both new text APIs reject unpaired UTF-16 surrogates before matching.
+
+```lykn,run
+(import "music-theory"
+  (Ok Err make-pitch make-chord parse-chord identify-chords chord-notes
+    format-pitch absolute-semitones format-produced-notes write-produced-notes
+    format-chord-error format-notes-output-error notes-output-error-cause))
+(func require :args (:boolean condition :string message) :returns :void :body
+  (if (not condition) (throw (new Error message))))
+(func value-of :args (:any _result) :returns :any :body _result:value)
+(func same-array? :args (:array _actual :array expected) :returns :boolean :body
+  (if (!= _actual:length expected:length) (return false))
+  (for-of (array index value) (_actual:entries)
+    (if (!= value (get expected index)) (return false)))
+  true)
+(bind chord (value-of (parse-chord "C# minor major seventh")))
+(bind notes-result (chord-notes chord))
+(bind _notes notes-result:value)
+(bind spellings (_notes:map (fn (:object note) (format-pitch note:pitch))))
+(require (same-array? spellings (array "C#" "E" "G#" "B#")) "spellings")
+(require (same-array? (_notes:map (fn (:object note) note:octave)) (array 4 4 4 4)) "octaves")
+(require (same-array? (_notes:map absolute-semitones) (array 61 64 68 72)) "sounds")
+(bind text "Notes:\n  1: C#\n  2: E\n  3: G#\n  4: B#\n")
+(require (= (value-of (format-produced-notes (fn () notes-result))) text) "format")
+(bind calls (cell 0))
+(bind _output (write-produced-notes (fn () notes-result)
+  (fn (:string complete-text) (swap! calls (fn (:number count) (+ count 1))) (console:log complete-text) (Ok null))))
+(require (= _output:value null) "sink result")
+(require (= (express calls) 1) "one sink call")
+(bind identified (value-of (identify-chords (array
+  (value-of (make-pitch "E" 0)) (value-of (make-pitch "G" 0))
+  (value-of (make-pitch "C" 0))))))
+(bind candidate (get identified 0))
+(require (= candidate:quality "Major") "identified quality")
+(require (= candidate:number "Triad") "identified number")
+(require (= candidate:inversion 1) "identified inversion")
+(require (same-array? (candidate:intervals:map (fn (:object i) i:semitone-count))
+  (array 4 3)) "identified recipe")
+(bind _identified-notes (value-of (chord-notes candidate)))
+(require (same-array? (_identified-notes:map absolute-semitones)
+  (array 64 67 72)) "identified sounds")
+(bind high (value-of (make-chord (obj :root (value-of (make-pitch "B" 0))
+  :quality "Major" :number "Triad" :octave 255))))
+(bind production-note-result (chord-notes high))
+(bind sink-calls (cell 0))
+(bind _production (write-produced-notes (fn () production-note-result)
+  (fn (:string ignored) (swap! sink-calls (fn (:number count) (+ count 1))) (Ok null))))
+(require (= _production:error:tag "Production") "production phase")
+(require (= _production:error:cause production-note-result:error) "original cause")
+(require (= _production:error:cause:cause:pitch:letter "D") "D-sharp error spelling")
+(require (= _production:error:cause:cause:pitch:accidental 1) "D-sharp accidental")
+(require (= _production:error:cause:cause:absolute-semitones 3087) "absolute sound")
+(require (= (express sink-calls) 0) "no sink after production failure")
+(require (= (format-notes-output-error _production:error format-chord-error)
+  (format-chord-error production-note-result:error)) "delegated display")
+(bind sink-cause (obj :tag "SinkFailure"))
+(bind _output-error (write-produced-notes (fn () notes-result)
+  (fn (:string ignored) (Err sink-cause))))
+(require (= _output-error:error:tag "Output") "output phase")
+(require (= (notes-output-error-cause _output-error:error) sink-cause) "output cause")
+(require (not (Object:isFrozen sink-cause)) "caller-owned cause")
+(require (= sink-cause:tag "SinkFailure") "unchanged cause")
+(require (= (format-notes-output-error _output-error:error
+  (fn (:any cause) "sink display")) "sink display") "caller display")
+```
 `format-note-error`, `format-interval-error`, and `format-chord-error` preserve
 the source Display text. Their matching `*-error-equal?` functions compare
 payloads structurally, while `note-error-cause`, `interval-error-cause`, and

@@ -1,6 +1,7 @@
 (import
   "music-theory"
   (Ok
+    Err
     make-pitch
     make-chord
     parse-chord
@@ -11,73 +12,296 @@
     absolute-semitones
     format-produced-notes
     write-produced-notes
-    format-chord-error))
+    format-chord-error
+    format-notes-output-error
+    notes-output-error-cause))
+
+(func
+  require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func value-of :args (:any _result) :returns :any :body _result:value)
+
+(func
+  same-array?
+  :args
+  (:array _actual :array expected)
+  :returns
+  :boolean
+  :body
+  (if (!= _actual:length expected:length) (return false))
+  (for-of
+    (array index value)
+    (_actual:entries)
+    (if (!= value (get expected index)) (return false)))
+  true)
 
 (bind _parsed (parse-chord "C# minor major seventh"))
 
+(require (= _parsed:tag "Ok") "The spelled chord example should parse")
+
 (bind chord _parsed:value)
 
-(bind _notes (chord-notes chord))
+(require (= chord:quality "Minor") "The quality should be Minor")
 
-(console:log (_notes:value:map (fn (:object note) (format-pitch note:pitch))))
+(require (= chord:number "MajorSeventh") "The extension should be MajorSeventh")
 
-(console:log (_notes:value:map absolute-semitones))
+(require (= chord:root:letter "C") "The root letter should be C")
 
-(console:log (format-produced-notes (fn () (chord-notes chord))))
+(require (= chord:root:accidental 1) "The root accidental should be sharp")
+
+(require (= chord:inversion 0) "The root position should be preserved")
+
+(bind notes-result (chord-notes chord))
+
+(require
+  (= notes-result:tag "Ok")
+  "C# minor major seventh should be representable")
+
+(bind _notes notes-result:value)
+
+(bind spellings (_notes:map (fn (:object note) (format-pitch note:pitch))))
+
+(require
+  (same-array? spellings (array "C#" "E" "G#" "B#"))
+  "Spelled note order is wrong")
+
+(require
+  (same-array? (_notes:map (fn (:object note) note:octave)) (array 4 4 4 4))
+  "Written octaves are wrong")
+
+(require
+  (same-array? (_notes:map absolute-semitones) (array 61 64 68 72))
+  "Signed sounds are wrong")
+
+(bind exact-text "Notes:\n  1: C#\n  2: E\n  3: G#\n  4: B#\n")
+
+(require
+  (= (value-of (format-produced-notes (fn () notes-result))) exact-text)
+  "Notes formatting is not exact")
+
+(console:log spellings)
+
+(console:log (_notes:map (fn (:object note) note:octave)))
+
+(console:log (_notes:map absolute-semitones))
+
+(console:log exact-text)
+
+(bind events (cell (array)))
+
+(bind producer-calls (cell 0))
+
+(bind sink-calls (cell 0))
+
+(bind
+  _written
+  (write-produced-notes
+    (fn
+      ()
+      (swap! producer-calls (fn (:number count) (+ count 1)))
+      (swap! events (fn (:array values) (conj values "producer")))
+      notes-result)
+    (fn
+      (:string text)
+      (swap! sink-calls (fn (:number count) (+ count 1)))
+      (swap! events (fn (:array values) (conj values text)))
+      (Ok null))))
+
+(require (= _written:tag "Ok") "The synchronous sink should succeed")
+
+(require (= _written:value null) "Successful output should be Ok(null)")
+
+(require (= (express producer-calls) 1) "The producer should run exactly once")
+
+(require (= (express sink-calls) 1) "The sink should run exactly once")
+
+(require
+  (same-array? (express events) (array "producer" exact-text))
+  "The producer must finish before the one complete sink call")
 
 (bind
   _identified
   (identify-chords
     (array
-      (get (make-pitch "E" 0) "value")
-      (get (make-pitch "G" 0) "value")
-      (get (make-pitch "C" 0) "value"))))
+      (value-of (make-pitch "E" 0))
+      (value-of (make-pitch "G" 0))
+      (value-of (make-pitch "C" 0)))))
 
-(bind _candidates (_identified:value:map (fn (:object candidate) candidate)))
+(require (= _identified:tag "Ok") "The ordered pitches should identify")
 
-(for-of
-  candidate
-  _candidates
-  (bind candidate-notes (get (chord-notes candidate) "value"))
-  (console:log
-    (obj
-      :root
-      (format-pitch candidate:root)
-      :quality
-      candidate:quality
-      :number
-      candidate:number
-      :inversion
-      candidate:inversion
-      :recipe
-      (candidate:intervals:map (fn (:object interval) interval:semitone-count))
-      :sounds
-      (candidate-notes:map absolute-semitones))))
+(require
+  (= _identified:value:length 1)
+  "Exactly one candidate should be identified")
 
-(bind
-  _unknown
-  (chord-from-intervals (get (make-pitch "C" 0) "value") (array 3 4 3 4)))
+(bind candidate (get _identified:value 0))
 
-(if (= _unknown:tag "Err") (console:log (format-chord-error _unknown:error)))
+(require (= candidate:root:letter "C") "The identified root should be C")
+
+(require (= candidate:quality "Major") "The identified quality should be Major")
+
+(require (= candidate:number "Triad") "The identified chord should be a triad")
+
+(require (= candidate:inversion 1) "E should be the bass of first inversion")
+
+(require
+  (same-array?
+    (candidate:intervals:map (fn (:object interval) interval:semitone-count))
+    (array 4 3))
+  "The ordered recipe should be [4, 3]")
+
+(bind _candidate-notes (value-of (chord-notes candidate)))
+
+(require
+  (same-array?
+    (_candidate-notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "E" "G" "C"))
+  "Identified note spelling/order is wrong")
+
+(require
+  (same-array? (_candidate-notes:map absolute-semitones) (array 64 67 72))
+  "Identified signed sounds are wrong")
+
+(console:log
+  (obj
+    :root
+    (format-pitch candidate:root)
+    :quality
+    candidate:quality
+    :number
+    candidate:number
+    :inversion
+    candidate:inversion
+    :recipe
+    (candidate:intervals:map (fn (:object interval) interval:semitone-count))
+    :sounds
+    (_candidate-notes:map absolute-semitones)))
 
 (bind
   high-chord
-  (get
+  (value-of
     (make-chord
       (obj
         :root
-        (get (make-pitch "B" 0) "value")
+        (value-of (make-pitch "B" 0))
         :quality
         "Major"
         :number
         "Triad"
         :octave
-        255))
-    "value"))
+        255))))
 
-(console:log (chord-notes high-chord))
+(bind high-notes-result (chord-notes high-chord))
 
-(console:log
+(bind high-producer-calls (cell 0))
+
+(bind high-sink-calls (cell 0))
+
+(bind
+  _production
   (write-produced-notes
-    (fn () (chord-notes chord))
-    (fn (:string text) (console:log text) (Ok null))))
+    (fn
+      ()
+      (swap! high-producer-calls (fn (:number count) (+ count 1)))
+      high-notes-result)
+    (fn
+      (:string ignored)
+      (swap! high-sink-calls (fn (:number count) (+ count 1)))
+      (Ok null))))
+
+(require (= _production:tag "Err") "B255 production should fail")
+
+(require (= _production:error:tag "Production") "The phase should be Production")
+
+(require
+  (= _production:error:family "NotesOutput")
+  "The error family should be NotesOutput")
+
+(require
+  (= _production:error:cause high-notes-result:error)
+  "The producer cause must be the original Chord.Note diagnostic")
+
+(require
+  (= _production:error:cause:cause:tag "UnrepresentableNote")
+  "The nested Note error should be UnrepresentableNote")
+
+(require
+  (= _production:error:cause:cause:pitch:letter "D")
+  "The nested spelling should be D#")
+
+(require
+  (= _production:error:cause:cause:pitch:accidental 1)
+  "The nested spelling should be D#")
+
+(require
+  (= _production:error:cause:cause:absolute-semitones 3087)
+  "The absolute sound should be retained")
+
+(require
+  (= (express high-producer-calls) 1)
+  "The failing producer should run once")
+
+(require
+  (= (express high-sink-calls) 0)
+  "Production failure must not call the sink")
+
+(require
+  (=
+    (format-notes-output-error _production:error format-chord-error)
+    (format-chord-error high-notes-result:error))
+  "The caller formatter should supply the exact NotesOutput display")
+
+(bind sink-cause (obj :message "sink sentinel"))
+
+(bind
+  _sink-failure
+  (write-produced-notes
+    (fn () notes-result)
+    (fn (:string ignored) (Err sink-cause))))
+
+(require (= _sink-failure:error:tag "Output") "The sink phase should be Output")
+
+(require
+  (= _sink-failure:error:cause sink-cause)
+  "The exact sink cause should be retained")
+
+(require
+  (= (notes-output-error-cause _sink-failure:error) sink-cause)
+  "The cause accessor should return the original sink payload")
+
+(require
+  (not (Object:isFrozen sink-cause))
+  "The sink cause must remain caller-owned")
+
+(require
+  (= sink-cause:message "sink sentinel")
+  "The sink cause must remain unchanged")
+
+(require
+  (=
+    (format-notes-output-error
+      _sink-failure:error
+      (fn (:any cause) "sink display"))
+    "sink display")
+  "NotesOutput Display should return the caller's primitive string")
+
+(bind
+  _unknown
+  (chord-from-intervals (value-of (make-pitch "C" 0)) (array 3 4 3 4)))
+
+(require (= _unknown:tag "Err") "The unrecognized recipe should remain an error")
+
+(require
+  (= _unknown:error:tag "UnknownIntervalPattern")
+  "The error should identify the _unknown pattern")
+
+(require
+  (same-array? _unknown:error:intervals (array 3 4 3 4))
+  "The full _unknown interval pattern should be retained")
+
+(console:log (format-chord-error _unknown:error))

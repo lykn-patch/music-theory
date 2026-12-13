@@ -91,7 +91,7 @@
   :any
   :body
   (bind matched (text:match pattern))
-  (if (!= matched null) (array quality (get matched 0)) null))
+  (? (!= matched null) (array quality (get matched 0)) null))
 
 (func
   first-quality-token
@@ -246,7 +246,7 @@
   :any
   :body
   (bind matched (text:match pattern))
-  (if
+  (?
     (= matched null)
     null
     (do
@@ -346,7 +346,6 @@
                 (if
                   (and
                     (= pitch:letter bass-result:value:value:letter)
-                    (= pitch:accidental bass-result:value:value:accidental)
-                    (> index 0))
-                  (set! options:inversion index)))))))))
+                    (= pitch:accidental bass-result:value:value:accidental))
+                  (do (if (> index 0) (set! options:inversion index)) (break))))))))))
   (make-chord options))

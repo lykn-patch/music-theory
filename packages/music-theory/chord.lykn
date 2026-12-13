@@ -448,7 +448,7 @@
         (conj
           values
           (?
-            (< pc (express previous-pc))
+            (<= pc (express previous-pc))
             (+ pc 12 (- (express previous-pc)))
             (- pc (express previous-pc))))))
     (reset! previous-pc pc))
