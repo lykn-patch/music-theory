@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.10
+version: 1.11
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -160,3 +160,13 @@ Inherited N01 is separately recorded in current notes/design at 264f366: pinned 
 - 2026-12-12 v1.10 — Record actual 04 RETURN, preserved five-finding correction, complete 71-fixture coverage recovery and inherited SDK packaging limitation. Full capability, original parent criteria and final gate unchanged.
 
 2026-12-12 operational receipt: iteration01 was committed at 3b07bd4d20a8a65e7a4044bf9a218d4ca2360bf0 and actually dispatched to continuing recognition_cc; exact own assignment receipt is planning 951dab969357d4a0cd5704735cf0f41fc5294496. CC now exclusively owns live source/build/test/loaders for refinement 1/5. Reviewer stays stopped, Root owns all Git/setup, and CDC owns parents/design/retrospective. The preceding RETURN describes the last reviewed f14016bc cutoff; it does not describe current loader custody. This operational update and restored historical heading do not change either issued prompt or any binding musical/API/acceptance contract.
+
+## Current Slice04 narrow teaching correction — 2026-12-13 v1.11
+
+Independent correction review at planning a33b205a26567d21e90c492b5349ae42c607dd74 returns source 930356e87bb5c0c071c2d4dee2a9d330985621c3 for the remaining explicit R04 Result-tag-before-payload/identified-octave guards and R05 public adapter return-shape teaching. R01/R02 source-fidelity defects and R03 expression forms are independently resolved; all 71 primary tuples, fresh 41 tests/202 probe checks, native/static/docs/examples, actual nine strip/hash/explicit normal restoration and three-entry staged consumer pass. Runtime success does not discharge the remaining explicit teaching requirements. Current source remains an UNACCEPTED candidate; last independently accepted increment is 03 c82ce1b. All six 04 rows, A03–A06 and all 9 project rows stay open with original first five fields. A01/A02 only are done.
+
+This section supersedes prior operational CC-custody/current-state wording without changing or removing its history. CC and reviewer have released ALL writes/source/build/test/loaders, with no subprocess and all 9 outputs/dist NORMAL. Selected CDC04 retains planning/design/retrospective/whole remaining-arc assembly; Root all Git/index/setup. Preserved cc-prompt-iteration02.md is refinement 2/5, limited to README.md and examples/chord-recognition-output.lykn, to be issued only after the complete open set is committed. The same selected Luna6/high CC implements; the same independent Sol6.1/high reviewer follows a committed candidate and explicit release. Author full-current readiness remains mandatory; CC intake is proportionate to exact affected bodies and truthfully retained unchanged inputs. Every original row and native/package gate remains binding. No new library repair, grammar or architecture change is introduced.
+
+N01 metadata and the inherited declaration-proof limit at a4b7f3b remain explicit: copied MIT correct, npm licence/repository wrong, stage declarations forwarding stubs with no proved typed public entry, no supported configuration remedy selected. No SDK/generated/source-facade fix or publication claim. Final separate Arc01 A06/S05 must expressly reconcile both limits under unchanged criteria; future P06/Arc06 packaging retains external/toolchain ownership. Accepted 04 is still required before fresh 05 authoring; 06 also requires accepted 05; 07 wire decisions and all 6 adapters remain. WHOLE remaining 04–07, actual arc assembly/retrospective and Root-obtained NEW separate Sol6.1/high composition review remain required. No child pointer closes A05/A06; stop before Arc02/Main integration/remote actions.
+
+- 2026-12-13 v1.11 — Record actual iteration01 RETURN with resolved source defects and remaining narrow example/README obligations, preserve every prior attempt and disposition, and carry the inherited declaration-proof limit into final package reconciliation. Full scope/criteria/gates are unchanged.
