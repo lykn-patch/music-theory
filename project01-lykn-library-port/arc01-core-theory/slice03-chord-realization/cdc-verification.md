@@ -73,3 +73,49 @@ The close's delivered-piece account matches the bounded programmatic Chord incre
 Artifact inventory checked: pre-review supporting artifact is `artifacts/execution.md`; first-class closing report is correctly excluded. This review adds ONLY `cdc-verification.md` and one supporting `artifacts/cdc-chord-probe.lykn`, serving the concrete independent checks above. Scratch/generated output remains ignored or under owned `/private/tmp`. No product paths/index/refs were changed by the reviewer.
 
 At return: candidate379ad655 remains clean; package outputs are NORMAL after explicit same-path restoration, dist is normal, no loader is running. Reviewer relinquishes ALL source/build/test/loader custody to CDC/Root for the corrective handoff and stops writes after this report. Root may commit exactly these two reviewer-authored planning paths. Current verdict is RETURN; no slice/arc/project/host/publication acceptance is implied.
+
+---
+
+## Current verdict — iteration01 ACCEPT, 2026-12-12
+
+**ACCEPT corrected source `c82ce1b01c03ed35edeec28cda2b25efb774f4c6` for the bounded Slice03 implementation. R01 is resolved; no open review finding remains.** The preceding75-line record is the preserved initial RETURN at379ad655, not the current verdict. Same independent reviewer `/root/lykn_arc01_cdc03/chord_review`, selected Sol6.1/high; same implementing CC/CDC and Root Git custody. No reviewer product repair or probe change occurred.
+
+Active assignment: preserved `cc-prompt-iteration01.md` at `f05288f8faf04e3e1ef416f4e3d5fc7e65b1aae0`, refinement1/5. Complete current plan/ledger/close and202-line execution record were read against stable doer planning `b1a6afb52fdaadbcf17f073da09fdd1f9b39d0e9`; historical RETURN and initial evidence were reread. Planning `a2f430446d22922b9a34fe50c27ab651b407bb95` adds only the inspected actual correction-review dispatch receipt. That receipt was briefly CDC-owned dirty text during intake, subsequently committed by Root; no product or review-record interference occurred. Source remained clean atc82ce1b throughout checks.
+
+### R01 disposition and evidence retention
+
+The actual committed diff changes only seven annotation lines/eight slots in `chord.lykn`. I independently reconstructed the old632-line file by changing EXACTLY393/430/451/472/493/564/583 to the required lists and required the reconstructed bytes to equal the new file (tool `27d087`). Thus both equality arguments and the six other public existing-Chord arguments are `:object`; raw replacement values/factory ingress/internal helpers remain `:any`, and every body/guard/recipe/import/export is byte-identical. Fresh normal `chord.d.ts` shows object/object equality and object for every other repaired existing-value parameter, with unknown replacements/helpers (`812191`). Staged declaration files remain compiler-generated forwarding stubs; the source/build declaration supplies the actual signature evidence.
+
+Under the correction-review rule, I retain the initial379ad655 complete algorithm/source/fixture inspection and derivation: all48recipes/full canonical metadata,44 distinct enharmonic root-position fixtures represented by45 rows plus two inversions, five literal G-major9 vectors, ownership/ordering/numeric/error policy and current capability ownership. Their source bodies, tests, expected fixtures, reference b5fc, guidance and acceptance criteria are unchanged, and the only delta restores specified parameter annotations. No finding undermines that earlier inspection or oracle. This is retained independent evidence at its original source cutoff, not a claim that Rust/unchanged source were newly reread in full. Every binding current native/output/package gate was nonetheless executed freshly below; earlier doer attestation supplies none of this current execution proof.
+
+### Fresh execution atc82ce1b
+
+Same pinned native environment as initial review: immutable SDK99a09c7f, CLI checksum independently rematched `5e39842d98792c3253566d01edc3840345e2dbf408ca80a28bfbab5ba3ce0c61`, Deno2.9.6 cutoff, required PATH/DENO_DIR and actual unchanged macro-directory/runtime-file/docs-file overlay inspected. No SDK/source repair/raw runtime bypass or host claim.
+
+| Current gate | Fresh observation |
+| --- | --- |
+| Normal build/test/declarations | Build0; five test files/27 tests (6Chord+5Interval+5Note+8Pitch+3public),27passed/0failed. All eight generated declaration slots are object. Tool `812191`. |
+| Native static/docs/examples/probe | All14 individual check and fmt-check commands0; lint14/0findings; README4compilation blocks/0skip/4passed; all three examples0; unchanged public probe0. Tools `e70322`/`488493`. Docs compilation-only meaning retained from inspected unchanged harness. |
+| Actual six-path stripping | Individually native-compiled chord/interval/mod/note/pitch/result with `--strip-assertions` into SAME actual build imports; suite27/0, probe0 and Chord example0. All stripped import hashes remained unchanged after those native loaders. |
+| Explicit normal restoration | `finally` explicitly compiled SAME six sources without strip to SAME output paths; all six hashes exactly matched captured current pre-strip NORMAL hashes. Restored suite27/0 and probe0. `STRIP_FAILURE=None`, `RESTORE_FAILURES=[]`; `27f78b`/`6b4200`. |
+| Native dist/staged inspection | Dist0 after restoration. Actual six staged JS modules have only local-relative edges and no SDK/test/Deno/Node/browser/TextEncoder dependencies. Normal chord.js SHA256 `bbdee24b30b9acebad39ca8b3bcb71e5b2908286b2b3a969f48ad8e01d8969a6`; facade remains `b4ba32a1dd3cc9916624417c7fcb9feab9007783bc609fe693804586cc3ff902`. |
+| Isolated staged consumer | `/private/tmp/lykn-chord-review-iteration01-j9ow1ikj`; one-entry project.json maps ONLY music-theory to actual staged absolute mod.js. Native check/run0 using exact unchanged129-line probe copy, SHA256 `682877e956bb15b398bd3d4611d631d6366783a08c819f286ce9aa068bfd9398`. Only project.json/consumer.lykn/generated run JS exist, no local/effective SDK overlay. Tool `769de6`. |
+
+Corrected stripped chord.js SHA256 is `40098c6b0f1f4070fef57348df7ab8a2e42d45f17dab2c4cba327998c7926571`, identical to initial stripped output as expected for an annotation-only delta. Other five normal/stripped/restored hashes match the initial record's corresponding bytes. Exact current all-six pre/post comparison was performed, not inferred from that historical observation. No correction-review command failed. Existing nonfatal type-shadowing/unused-binding warnings remain disclosed; native source lint is clean. Doer command mistakes/overclaim corrections remain preserved in its execution record and were not promoted into product defects or erased by passing review.
+
+### Current six-row walk and bubble-up
+
+Six unchanged opening criteria and six current doer proposals reconcile; all first-five ledger fields and both issued prompts are preserved. No deferred/no-op or silent-drop disposition was invented.
+
+| Row | Current independent disposition |
+| --- | --- |
+| S01 | Met, reconciled: retained full source/oracle analysis plus fresh27-test recipe/metadata/default/equality suite, public formatter probe and corrected source/declarations. |
+| S02 | Met, reconciled: retained full literal spelling/vector derivation and byte-identical realization, freshly executed normal/stripped/restored fixtures and first-error/public controls. |
+| S03 | Met, reproduced: four updates retain bodies/atomic behavior, corrected existing-value types and fresh public valid/malformed/update-preservation tests. |
+| S04 | Met, reproduced: full-cache/numeric/ownership/mutable/sparse controls freshly pass both actual modes; all six NORMAL outputs explicitly restored. |
+| S05 | Met, reconciled: fresh native/static/docs-compilation/examples/dist and genuinely separate one-map staged consumer; no host/publication inference. |
+| S06 | Met, reconciled: R01 exact eight-slot repair verified against binding notes/D01/G04 and actual source/declarations; current intake/readback/signature map/six-row close/artifact inventory/bubble-up checked. No outstanding review finding. |
+
+The corrected increment delivers precisely programmatic Chord, with no architecture/scope/dependency change required. Original initial failure and test-oracle error remain part of history. Recognition/output/errors04, context/key05, Scale06 and wires07 remain pending; A03/A04 and current-scale arc composition cannot close from this child evidence. CDC owns final ledger/parent updates and required retrospective; Root still owns the separate fresh final arc gate. This implementation acceptance does not claim those closing duties already occurred.
+
+Reviewer-authored change for this correction is ONLY this appended verification section; existing probe bytes and all product/index/ref state are untouched. At final handback sourcec82ce1b is clean, planning basea2f43044 has only this review-record modification, all six package outputs and dist are NORMAL, and no loader is running. I explicitly release ALL source/build/test/loader review custody to CDC/Root and stop writes. Root commit allowlist: `project01-lykn-library-port/arc01-core-theory/slice03-chord-realization/cdc-verification.md` only.
