@@ -1,6 +1,8 @@
 # Slice04 candidate close report
 
-Status: candidate source commit recorded; CC implementer closeout prepared. Independent review, CDC retrospective, and final parent acceptance remain pending. This is contributor evidence, not acceptance or release.
+**Current status:** Iteration01 correction candidate `930356e87bb5c0c071c2d4dee2a9d330985621c3` is committed on `release/0.1.x` and is pending independent correction review. All six ledger rows remain `open`; no acceptance or release is implied.
+
+**Historical status:** The original first-iteration assignment, its initial `f14016bcfec9cbc954ecee1e0965193f6df8ed37` RETURN, initial 40/40 and five-block documentation results, and initial no-review-yet handback are preserved in the sections below as historical evidence. They are superseded for current readiness by the appended Iteration01 evidence. Independent review of the correction, CDC retrospective, and parent acceptance remain pending.
 
 ## Assignment and delivered scope
 
@@ -49,3 +51,35 @@ Supporting artifact inventory at this checkpoint contains only:
 ## Remaining custody transitions
 
 CC has recorded candidate SHA `f14016bcfec9cbc954ecee1e0965193f6df8ed37` in this report and `artifacts/execution.md`. After these authorized planning-only record corrections, CC explicitly releases all source/build/test/loader custody to CDC for the separately assigned independent reviewer. Reviewer verdict, any authorized follow-up, CDC retrospective and final Arc01 composition are distinct pending gates; this report does not preempt them.
+
+## Iteration01 corrective close — 2026-12-13
+
+The active correction is refinement 1/5 from immutable assignment `cc-prompt-iteration01.md` at planning `3b07bd4d20a8a65e7a4044bf9a218d4ca2360bf0`, based on initial unaccepted RETURN `f14016bcfec9cbc954ecee1e0965193f6df8ed37`. Root committed exactly the five authorized source paths as unaccepted iteration01 candidate `930356e87bb5c0c071c2d4dee2a9d330985621c3`: `chord.lykn`, `chord-recognition.lykn`, `test/chord_recognition_test.lykn`, `examples/chord-recognition-output.lykn`, and `README.md`. Root verified clean source scope, whitespace/trailers and final hashes. All six ledger Status values remain `open`; this is a complete CC proposed-done packet pending independent review, not acceptance.
+
+### S01–S06 row-by-row correction disposition
+
+| Row | Iteration01 CC disposition | Current evidence |
+|---|---|---|
+| S01 | Proposed-done. Repeated adjacent pitch classes now yield the source's wrapped 12; ordered note parsing, first invalid token, 24 recognition patterns, and identify order remain intact. All 71 source regex tuples are literal tests. | `artifacts/execution.md`; exact full R01 diagnostics in `test/chord_recognition_test.lykn`; normal/stripped 41/41 suites; unchanged probe 202 checks / 71 tuples / zero failures. |
+| S02 | Proposed-done. Slash matching stops at the first exact spelled tone, including root index zero; quality/number grammar, defaults, priority, own-origin dual coordinates, Unicode scalar validation and prior numeric suffix behavior are preserved. | `artifacts/execution.md`; parser tests including diminished-thirteenth/A and controls; unchanged probe observations. |
+| S03 | Proposed-done. Producer/sink protocol is synchronous, exact causes are retained by identity, Production calls no sink, success calls once after formatting, Output returns caller cause, display delegates the primitive string directly. | `artifacts/execution.md`; `notes_output_test.lykn` and `errors_test.lykn`; guarded shipped example and unchanged reviewer probe in stripped and explicitly restored normal routes; exact README block ran standalone and in the final staged consumer. |
+| S04 | Proposed-done. Existing Note/Interval/Chord diagnostics retain passive payload, family, display, equality and cause behavior; the B255 example asserts the nested Chord.Note to UnrepresentableNote payload without recomputing the source Result. | `artifacts/execution.md`; error tests; normal and stripped suites; unchanged reviewer probe. |
+| S05 | Proposed-done. The facade-only example has live ordinary guards; README contains complete protocol, error arities and Prefix result/field/origin teaching; exact README block, shipped example and unchanged probe each run from an isolated staged consumer. | `artifacts/execution.md`; README docs 6/6 with zero skipped (compile-only), all four examples, final three-entry isolated consumer, staged module/dependency inspection. N01 remains an inherited manifest limitation; no publication or host claim. |
+| S06 | Proposed-done. Required current-context reading/recovery and source-map coverage are recorded; complete changed-function ?/if/return/colon/get/receiver review and exact signature matrix are recorded; all nine actual outputs were stripped, loader-hashed and explicitly restored to exact normal hashes. | `artifacts/execution.md`; full intake and source audit; 21-file check/fmt/lint; 9-row normal/stripped/post-loader/restore hash table; final normal tests, example and probe. |
+
+### Supporting artifacts and open review state
+
+The supporting artifact inventory for this correction is:
+
+1. `artifacts/execution.md` — implementer intake/readback, correction source changes, direct function/signature audit, all attempts/results, native gates, hash-verified restoration, staged metadata and isolated three-entry consumer.
+2. `artifacts/cdc-recognition-probe.lykn` — unchanged reviewer-owned independent probe at actual 260-line SHA-256 `f5a5bd22b9b70ea4f0b9cfb1adae9de49fd5af3e5adfd0986beb4e97624e6660`; supporting provenance only, not a CC-authored artifact or verdict.
+
+`closing-report.md`, `ledger.md`, plans and issued prompts are first-class records, not supporting artifacts. The reviewer probe is the unchanged 260 LF-line file at SHA-256 `f5a5bd22b9b70ea4f0b9cfb1adae9de49fd5af3e5adfd0986beb4e97624e6660`; Python `splitlines()` reports 262 records because two lines contain embedded U+0085 NEL. No bytes or lines are missing. The historical 56-tuple/187-check subset and later 71-tuple/202-check reproduction remain distinct observations. The earlier initial intake completeness claim and all 2026-12-12 observations remain historical, explicitly corrected in `execution.md`; none is overwritten or recast as current proof.
+
+### Iteration01 bubble-up
+
+**Delivered:** R01–R05 were repaired within the existing Slice04 surface and exact five-path subset. The guarded example exercises the real public flow and cause identity; the README block is independently run as copied public consumer content. Full native normal/stripped/restored/staged evidence is recorded.
+
+**Findings and source attribution:** Root's read-only checks found the README contract gaps and source concerns; CDC relayed the findings and reconciled the exact binding assignment; CC made all product changes and performed all native loaders. Initial example syntax/increment-helper errors and the first incorrect B255 expected wrapper were source/test mistakes corrected from emitted/runtime evidence, not compiler defects. N01 remains the pinned SDK's generated package metadata mismatch (Apache-2.0/upstream repository despite copied MIT LICENSE); no SDK/config/generated output repair was made.
+
+**Scope as specified versus delivered:** five in-scope source paths only; no SDK, config, generated JavaScript, sibling guide, source map, reviewer record/probe, or other product path changed. Candidate `930356e87bb5c0c071c2d4dee2a9d330985621c3` is the exact five-path source commit; it remains unaccepted until independent review. Independent review and row acceptance remain pending; the output is not yet an accepted Slice04 or Arc01 close.
