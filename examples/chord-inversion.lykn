@@ -1,0 +1,62 @@
+(import
+  "music-theory"
+  (make-pitch
+    make-chord
+    chord-intervals-for-kind
+    chord-pitch-classes
+    chord-notes
+    format-pitch
+    absolute-semitones
+    with-chord-inversion
+    with-chord-kind))
+
+(bind root (get (make-pitch "C" 0) "value"))
+
+(bind
+  major
+  (get
+    (make-chord (obj :root root :quality "Major" :number "Triad" :inversion 1))
+    "value"))
+
+(bind minor-result (with-chord-kind major "Minor" "Triad"))
+
+(bind minor (get minor-result "value"))
+
+(bind _major-notes (get (chord-notes major) "value"))
+
+(bind _minor-notes (get (chord-notes minor) "value"))
+
+(bind _major-pcs (chord-pitch-classes major))
+
+(bind
+  _major-spellings
+  (_major-notes:map (fn (:object note) (format-pitch note:pitch))))
+
+(bind _major-sounds (_major-notes:map absolute-semitones))
+
+(bind _minor-sounds (_minor-notes:map absolute-semitones))
+
+(if
+  (or
+    (!= (_major-pcs:join ",") "4,7,0")
+    (!= (_major-spellings:join ",") "E,G,C")
+    (!= (_major-sounds:join ",") "64,67,72")
+    (!= (_minor-sounds:join ",") "63,67,72")
+    (!= major:quality "Major"))
+  (throw (new Error "Chord inversion example assertions failed")))
+
+(console:log "Major triad recipe:" (chord-intervals-for-kind "Major" "Triad"))
+
+(console:log "First inversion PCs:" (chord-pitch-classes major))
+
+(console:log "Major spellings:" _major-spellings)
+
+(console:log "Major octaves:" (_major-notes:map (fn (:object note) note:octave)))
+
+(console:log "Major sounds:" _major-sounds)
+
+(console:log "Updated Minor PCs:" (chord-pitch-classes minor))
+
+(console:log "Updated Minor sounds:" _minor-sounds)
+
+(console:log "Original remains Major:" major:quality)

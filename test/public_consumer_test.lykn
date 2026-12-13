@@ -11,7 +11,14 @@
     parse-midi-pitch
     interval-from-semitone
     intervals-to-notes
-    format-interval))
+    interval-between
+    format-interval
+    make-chord
+    chord-pitch-classes
+    chord-notes
+    with-chord-kind
+    chord-equal?
+    parse-pitch-prefix))
 
 (test
   "staged-style public import completes the spelled sound task"
@@ -36,3 +43,35 @@
   (is-equal (format-interval semitone) "m2")
   (is-equal (notes:map format-note) (array "Cb" "C"))
   (is-equal (notes:map absolute-semitones) (array 59 60)))
+
+(test
+  "public Chord updates compose with Pitch, Interval, MIDI, and Unicode prefix APIs"
+  (bind root (get (make-pitch "C" 0) "value"))
+  (bind
+    major
+    (get
+      (make-chord (obj :root root :quality "Major" :number "Triad" :inversion 1))
+      "value"))
+  (bind minor (get (with-chord-kind major "Minor" "Triad") "value"))
+  (bind minor-result (chord-notes minor))
+  (bind minor-notes (get minor-result "value"))
+  (is-equal (chord-pitch-classes major) (array 4 7 0))
+  (is-equal (minor-notes:map absolute-semitones) (array 63 67 72))
+  (is-equal major:quality "Major")
+  (is-equal (chord-equal? major minor) false)
+  (bind cb4 (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+  (bind b3 (get (make-note (get (make-pitch "B" 0) "value") 3) "value"))
+  (is-equal (absolute-semitones cb4) 59)
+  (is-equal (absolute-semitones b3) 59)
+  (is-equal (get (midi-pitch cb4) "value") 59)
+  (is-equal
+    (get (get (interval-between cb4:pitch b3:pitch) "value") "semitoneCount")
+    0)
+  (bind clef (get (parse-pitch-prefix "C𝄞minor") "value"))
+  (is-equal clef:token "C")
+  (is-equal clef:end-utf16 1)
+  (is-equal clef:end-utf8 1)
+  (bind double (get (parse-pitch-prefix "C𝄪𝄞minor") "value"))
+  (is-equal double:token "C𝄪")
+  (is-equal double:end-utf16 3)
+  (is-equal double:end-utf8 5))

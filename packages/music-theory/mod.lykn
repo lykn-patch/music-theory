@@ -55,4 +55,22 @@
     pitch-from-interval
     pitch-from-interval-down))
 
+(export
+  "./chord.js"
+  (names
+    CHORD-QUALITIES
+    CHORD-NUMBERS
+    make-chord
+    default-chord
+    format-chord-quality
+    format-chord-number
+    chord-equal?
+    chord-intervals-for-kind
+    chord-pitch-classes
+    chord-notes
+    with-chord-root
+    with-chord-octave
+    with-chord-kind
+    with-chord-inversion))
+
 (export "./result.js" (names Ok Err))

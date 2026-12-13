@@ -1,0 +1,632 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (NOTE-LETTERS
+    make-pitch
+    pitch-class
+    pitch-from-u8
+    pitch-shape?
+    copy-validated-pitch))
+
+(import
+  "./note.js"
+  (make-note absolute-semitones note-from-spelling-and-absolute))
+
+(import
+  "./interval.js"
+  (interval-from-semitone interval-shape? copy-validated-interval))
+
+(exports
+  CHORD-QUALITIES
+  CHORD-NUMBERS
+  make-chord
+  default-chord
+  format-chord-quality
+  format-chord-number
+  chord-equal?
+  chord-intervals-for-kind
+  chord-pitch-classes
+  chord-notes
+  with-chord-root
+  with-chord-octave
+  with-chord-kind
+  with-chord-inversion
+  chord-shape?
+  copy-validated-chord
+  spelled-chord-tones)
+
+(type
+  Chord
+  (Chord
+    :object
+    root
+    :number
+    octave
+    :array
+    intervals
+    :string
+    quality
+    :string
+    number
+    :number
+    inversion))
+
+(bind
+  CHORD-QUALITIES
+  (Object:freeze
+    (array
+      "Major"
+      "Minor"
+      "Diminished"
+      "Augmented"
+      "HalfDiminished"
+      "Dominant"
+      "Suspended2"
+      "Suspended4")))
+
+(bind
+  CHORD-NUMBERS
+  (Object:freeze
+    (array "Triad" "Seventh" "MajorSeventh" "Ninth" "Eleventh" "Thirteenth")))
+
+(bind NATURAL-SEMITONES (Object:freeze (array 0 2 4 5 7 9 11)))
+
+(bind ORDINARY-LETTER-OFFSETS (Object:freeze (array 0 2 4 6 1 3 5)))
+
+(bind SUSPENDED2-LETTER-OFFSETS (Object:freeze (array 0 1 4 6 1 3 5)))
+
+(bind SUSPENDED4-LETTER-OFFSETS (Object:freeze (array 0 3 4 6 1 3 5)))
+
+(bind
+  CHORD-RECIPE-STEPS
+  (Object:freeze
+    (array
+      (Object:freeze
+        (array
+          (Object:freeze (array 4 3))
+          (Object:freeze (array 4 3 4))
+          (Object:freeze (array 4 3 4))
+          (Object:freeze (array 4 3 4 3))
+          (Object:freeze (array 4 3 4 3 3))
+          (Object:freeze (array 4 3 4 3 3 4))))
+      (Object:freeze
+        (array
+          (Object:freeze (array 3 4))
+          (Object:freeze (array 3 4 3))
+          (Object:freeze (array 3 4 4))
+          (Object:freeze (array 3 4 3 4))
+          (Object:freeze (array 3 4 3 4 3))
+          (Object:freeze (array 3 4 3 4 3 4))))
+      (Object:freeze
+        (array
+          (Object:freeze (array 3 3))
+          (Object:freeze (array 3 3 3))
+          (Object:freeze (array 3 3 5))
+          (Object:freeze (array 3 3 3 5))
+          (Object:freeze (array 3 3 3 5 3))
+          (Object:freeze (array 3 3 3 5 3 4))))
+      (Object:freeze
+        (array
+          (Object:freeze (array 4 4))
+          (Object:freeze (array 4 4 2))
+          (Object:freeze (array 4 4 3))
+          (Object:freeze (array 4 4 2 4))
+          (Object:freeze (array 4 4 2 4 3))
+          (Object:freeze (array 4 4 2 4 3 4))))
+      (Object:freeze
+        (array
+          (Object:freeze (array 3 3))
+          (Object:freeze (array 3 3 4))
+          (Object:freeze (array 3 3 5))
+          (Object:freeze (array 3 3 4 4))
+          (Object:freeze (array 3 3 4 4 3))
+          (Object:freeze (array 3 3 4 4 3 4))))
+      (Object:freeze
+        (array
+          (Object:freeze (array 4 3))
+          (Object:freeze (array 4 3 3))
+          (Object:freeze (array 4 3 4))
+          (Object:freeze (array 4 3 3 4))
+          (Object:freeze (array 4 3 3 4 3))
+          (Object:freeze (array 4 3 3 4 3 4))))
+      (Object:freeze
+        (array
+          (Object:freeze (array 2 5))
+          (Object:freeze (array 2 5 3))
+          (Object:freeze (array 2 5))
+          (Object:freeze (array 2 5))
+          (Object:freeze (array 2 5))
+          (Object:freeze (array 2 5))))
+      (Object:freeze
+        (array
+          (Object:freeze (array 5 2))
+          (Object:freeze (array 5 2 3))
+          (Object:freeze (array 5 2))
+          (Object:freeze (array 5 2))
+          (Object:freeze (array 5 2))
+          (Object:freeze (array 5 2)))))))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  valid-object?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  valid-byte?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  chord-quality-index
+  :args
+  (:string quality)
+  :returns
+  :number
+  :body
+  (CHORD-QUALITIES:indexOf quality))
+
+(func
+  chord-number-index
+  :args
+  (:string number)
+  :returns
+  :number
+  :body
+  (CHORD-NUMBERS:indexOf number))
+
+(func
+  chord-intervals-for-kind
+  :args
+  (:string quality :string number)
+  :returns
+  :array
+  :body
+  (if
+    (not (CHORD-QUALITIES:includes quality))
+    (throw (new TypeError "Expected a valid ChordQuality")))
+  (if
+    (not (CHORD-NUMBERS:includes number))
+    (throw (new TypeError "Expected a valid ChordNumber")))
+  (bind
+    steps
+    (get
+      (get CHORD-RECIPE-STEPS (chord-quality-index quality))
+      (chord-number-index number)))
+  (bind intervals (cell (array)))
+  (for-of
+    step
+    steps
+    (bind result (interval-from-semitone step))
+    (if
+      (= result:tag "Err")
+      (throw
+        (new TypeError "Chord recipe contains an invalid canonical interval")))
+    (swap! intervals (fn (:array values) (conj values result:value))))
+  (Object:freeze (express intervals)))
+
+(func
+  chord-record
+  :args
+  (:object root :number octave :string quality :string number :number inversion)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (Chord
+      (copy-validated-pitch root)
+      octave
+      (chord-intervals-for-kind quality number)
+      quality
+      number
+      inversion)))
+
+(func
+  make-chord
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-object? options))
+    (return (Err (invalid-input "options" options "object"))))
+  (if
+    (or (not (Object:hasOwn options "root")) (not (pitch-shape? options:root)))
+    (return (Err (invalid-input "root" options:root "Pitch"))))
+  (if
+    (or
+      (not (Object:hasOwn options "quality"))
+      (not (CHORD-QUALITIES:includes options:quality)))
+    (return (Err (invalid-input "quality" options:quality "ChordQuality"))))
+  (if
+    (or
+      (not (Object:hasOwn options "number"))
+      (not (CHORD-NUMBERS:includes options:number)))
+    (return (Err (invalid-input "number" options:number "ChordNumber"))))
+  (bind octave (? (= options:octave undefined) 4 options:octave))
+  (if
+    (or
+      (not (Number:isFinite octave))
+      (not (Number:isInteger octave))
+      (< octave 0)
+      (> octave 255))
+    (return (Err (invalid-input "octave" octave "integer 0..255"))))
+  (bind raw-inversion (? (= options:inversion undefined) 0 options:inversion))
+  (if
+    (not (valid-byte? raw-inversion))
+    (return (Err (invalid-input "inversion" raw-inversion "integer 0..255"))))
+  (bind
+    recipe-steps
+    (get
+      (get CHORD-RECIPE-STEPS (chord-quality-index options:quality))
+      (chord-number-index options:number)))
+  (bind tone-count (+ recipe-steps:length 1))
+  (Ok
+    (chord-record
+      options:root
+      octave
+      options:quality
+      options:number
+      (% raw-inversion tone-count))))
+
+(func
+  chord-shape?
+  :args
+  (:any chord)
+  :returns
+  :boolean
+  :body
+  (if (not (valid-object? chord)) (return false))
+  (if (!= chord:tag "Chord") (return false))
+  (if (not (pitch-shape? chord:root)) (return false))
+  (if (not (CHORD-QUALITIES:includes chord:quality)) (return false))
+  (if (not (CHORD-NUMBERS:includes chord:number)) (return false))
+  (if (not (valid-byte? chord:octave)) (return false))
+  (if (not (valid-byte? chord:inversion)) (return false))
+  (if (not (Array:isArray chord:intervals)) (return false))
+  (bind expected (chord-intervals-for-kind chord:quality chord:number))
+  (if (!= chord:intervals:length expected:length) (return false))
+  (bind cache-valid? (cell true))
+  (for-of
+    (array index actual)
+    (chord:intervals:entries)
+    (if
+      (not (interval-shape? actual))
+      (reset! cache-valid? false)
+      (do
+        (bind canonical (get expected index))
+        (if
+          (or
+            (!= actual:semitone-count canonical:semitone-count)
+            (!= actual:quality canonical:quality)
+            (!= actual:number canonical:number)
+            (!= actual:step canonical:step))
+          (reset! cache-valid? false)))))
+  (and (express cache-valid?) (< chord:inversion (+ expected:length 1))))
+
+(func
+  assert-chord-shape
+  :args
+  (:any chord)
+  :returns
+  :void
+  :body
+  (if
+    (not (chord-shape? chord))
+    (throw (new TypeError "Expected a valid Chord value"))))
+
+(func
+  copy-validated-chord
+  :args
+  (:any chord)
+  :returns
+  :object
+  :body
+  (assert-chord-shape chord)
+  (bind intervals (cell (array)))
+  (for-of
+    interval
+    chord:intervals
+    (swap!
+      intervals
+      (fn (:array values) (conj values (copy-validated-interval interval)))))
+  (Object:freeze
+    (Chord
+      (copy-validated-pitch chord:root)
+      chord:octave
+      (Object:freeze (express intervals))
+      chord:quality
+      chord:number
+      chord:inversion)))
+
+(func
+  format-chord-quality
+  :args
+  (:string quality)
+  :returns
+  :string
+  :body
+  (if
+    (not (CHORD-QUALITIES:includes quality))
+    (throw (new TypeError "Expected a valid ChordQuality")))
+  quality)
+
+(func
+  format-chord-number
+  :args
+  (:string number)
+  :returns
+  :string
+  :body
+  (if
+    (not (CHORD-NUMBERS:includes number))
+    (throw (new TypeError "Expected a valid ChordNumber")))
+  number)
+
+(func
+  chord-equal?
+  :args
+  (:any a :any b)
+  :returns
+  :boolean
+  :body
+  (assert-chord-shape a)
+  (assert-chord-shape b)
+  (and
+    (= a:root:letter b:root:letter)
+    (= a:root:accidental b:root:accidental)
+    (= a:octave b:octave)
+    (= a:quality b:quality)
+    (= a:number b:number)
+    (= a:inversion b:inversion)
+    (and
+      (= a:intervals:length b:intervals:length)
+      (a:intervals:every
+        (fn
+          (:object interval :number index)
+          (bind other (get b:intervals index))
+          (and
+            (= interval:semitone-count other:semitone-count)
+            (= interval:quality other:quality)
+            (= interval:number other:number)
+            (= interval:step other:step)))))))
+
+(func
+  default-chord
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (chord-record (get (make-pitch "C" 0) "value") 4 "Major" "Triad" 0))
+
+(func
+  with-chord-root
+  :args
+  (:any chord :any pitch)
+  :returns
+  :any
+  :body
+  (assert-chord-shape chord)
+  (make-chord
+    (obj
+      :root
+      pitch
+      :octave
+      chord:octave
+      :quality
+      chord:quality
+      :number
+      chord:number
+      :inversion
+      chord:inversion)))
+
+(func
+  with-chord-octave
+  :args
+  (:any chord :any octave)
+  :returns
+  :any
+  :body
+  (assert-chord-shape chord)
+  (make-chord
+    (obj
+      :root
+      chord:root
+      :octave
+      octave
+      :quality
+      chord:quality
+      :number
+      chord:number
+      :inversion
+      chord:inversion)))
+
+(func
+  with-chord-kind
+  :args
+  (:any chord :any quality :any number)
+  :returns
+  :any
+  :body
+  (assert-chord-shape chord)
+  (make-chord
+    (obj
+      :root
+      chord:root
+      :octave
+      chord:octave
+      :quality
+      quality
+      :number
+      number
+      :inversion
+      chord:inversion)))
+
+(func
+  with-chord-inversion
+  :args
+  (:any chord :any inversion)
+  :returns
+  :any
+  :body
+  (assert-chord-shape chord)
+  (make-chord
+    (obj
+      :root
+      chord:root
+      :octave
+      chord:octave
+      :quality
+      chord:quality
+      :number
+      chord:number
+      :inversion
+      inversion)))
+
+(func
+  letter-offsets-for-quality
+  :args
+  (:string quality)
+  :returns
+  :array
+  :body
+  (?
+    (= quality "Suspended2")
+    SUSPENDED2-LETTER-OFFSETS
+    (? (= quality "Suspended4") SUSPENDED4-LETTER-OFFSETS ORDINARY-LETTER-OFFSETS)))
+
+(func
+  spelled-chord-tones
+  :args
+  (:any chord)
+  :returns
+  :array
+  :body
+  (assert-chord-shape chord)
+  (bind tones (cell (array (copy-validated-pitch chord:root))))
+  (bind root-pc (pitch-class chord:root))
+  (bind root-letter-index (NOTE-LETTERS:indexOf chord:root:letter))
+  (bind offsets (letter-offsets-for-quality chord:quality))
+  (bind cumulative (cell 0))
+  (for-of
+    (array index interval)
+    (chord:intervals:entries)
+    (reset! cumulative (+ (express cumulative) interval:semitone-count))
+    (bind target-pc (% (+ root-pc (express cumulative)) 12))
+    (bind desired-offset (get offsets (+ index 1)))
+    (bind letter-index (% (+ root-letter-index desired-offset) 7))
+    (bind letter (get NOTE-LETTERS letter-index))
+    (bind natural (get NATURAL-SEMITONES letter-index))
+    (bind difference (- target-pc natural))
+    (bind reduced (cell difference))
+    (if (> (express reduced) 6) (reset! reduced (- (express reduced) 12)))
+    (if (< (express reduced) -6) (reset! reduced (+ (express reduced) 12)))
+    (bind
+      pitch-result
+      (?
+        (<= (Math:abs (express reduced)) 1)
+        (make-pitch letter (express reduced))
+        (pitch-from-u8 target-pc)))
+    (if
+      (= pitch-result:tag "Err")
+      (throw (new TypeError "Chord spelling generated an invalid pitch")))
+    (swap! tones (fn (:array values) (conj values pitch-result:value))))
+  (Object:freeze (express tones)))
+
+(func
+  chord-pitch-classes
+  :args
+  (:any chord)
+  :returns
+  :array
+  :body
+  (assert-chord-shape chord)
+  (bind tones (spelled-chord-tones chord))
+  (bind values (cell (array)))
+  (for-of
+    (array index ignored)
+    (tones:entries)
+    (bind source-index (% (+ index chord:inversion) tones:length))
+    (swap!
+      values
+      (fn (:array current) (conj current (pitch-class (get tones source-index))))))
+  (Object:freeze (express values)))
+
+(func
+  chord-notes
+  :args
+  (:any chord)
+  :returns
+  :any
+  :body
+  (assert-chord-shape chord)
+  (bind tones (spelled-chord-tones chord))
+  (bind root-note-result (make-note chord:root chord:octave))
+  (bind root-sound (absolute-semitones root-note-result:value))
+  (bind root-position (cell (array (array (get tones 0) root-sound))))
+  (bind cumulative (cell 0))
+  (for-of
+    (array index interval)
+    (chord:intervals:entries)
+    (reset! cumulative (+ (express cumulative) interval:semitone-count))
+    (swap!
+      root-position
+      (fn
+        (:array pairs)
+        (conj
+          pairs
+          (array (get tones (+ index 1)) (+ root-sound (express cumulative)))))))
+  (bind pairs (express root-position))
+  (bind first-pair (get pairs chord:inversion))
+  (bind anchor-note-result (make-note (get first-pair 0) chord:octave))
+  (bind
+    translation
+    (- (absolute-semitones anchor-note-result:value) (get first-pair 1)))
+  (bind notes (cell (array)))
+  (bind previous (cell null))
+  (for-of
+    (array index ignored)
+    (pairs:entries)
+    (bind pair (get pairs (% (+ index chord:inversion) pairs:length)))
+    (bind translated-target (+ (get pair 1) translation))
+    (bind target (cell translated-target))
+    (if
+      (!= (express previous) null)
+      (while
+        (<= (express target) (express previous))
+        (reset! target (+ (express target) 12))))
+    (bind result (note-from-spelling-and-absolute (get pair 0) (express target)))
+    (if
+      (= result:tag "Err")
+      (return
+        (Err
+          (Object:freeze (obj :tag "Note" :family "Chord" :cause result:error))))
+      (do
+        (swap! notes (fn (:array values) (conj values result:value)))
+        (reset! previous (express target)))))
+  (Ok (Object:freeze (express notes))))

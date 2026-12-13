@@ -1,0 +1,901 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (CHORD-QUALITIES
+    CHORD-NUMBERS
+    make-pitch
+    make-chord
+    default-chord
+    chord-intervals-for-kind
+    chord-equal?
+    chord-pitch-classes
+    chord-notes
+    with-chord-root
+    with-chord-octave
+    with-chord-kind
+    with-chord-inversion
+    format-pitch
+    format-note
+    absolute-semitones))
+
+(func
+  forged-chord
+  :args
+  (:any original :any root :any octave :any intervals :any inversion)
+  :returns
+  :object
+  :body
+  (obj
+    :tag
+    original:tag
+    :root
+    root
+    :octave
+    octave
+    :intervals
+    intervals
+    :quality
+    original:quality
+    :number
+    original:number
+    :inversion
+    inversion))
+
+(test
+  "all 48 recipes retain canonical full interval metadata"
+  (bind
+    expected
+    (array
+      (array
+        "Major"
+        (array
+          (array "Triad" (array 4 3))
+          (array "Seventh" (array 4 3 4))
+          (array "MajorSeventh" (array 4 3 4))
+          (array "Ninth" (array 4 3 4 3))
+          (array "Eleventh" (array 4 3 4 3 3))
+          (array "Thirteenth" (array 4 3 4 3 3 4))))
+      (array
+        "Minor"
+        (array
+          (array "Triad" (array 3 4))
+          (array "Seventh" (array 3 4 3))
+          (array "MajorSeventh" (array 3 4 4))
+          (array "Ninth" (array 3 4 3 4))
+          (array "Eleventh" (array 3 4 3 4 3))
+          (array "Thirteenth" (array 3 4 3 4 3 4))))
+      (array
+        "Diminished"
+        (array
+          (array "Triad" (array 3 3))
+          (array "Seventh" (array 3 3 3))
+          (array "MajorSeventh" (array 3 3 5))
+          (array "Ninth" (array 3 3 3 5))
+          (array "Eleventh" (array 3 3 3 5 3))
+          (array "Thirteenth" (array 3 3 3 5 3 4))))
+      (array
+        "Augmented"
+        (array
+          (array "Triad" (array 4 4))
+          (array "Seventh" (array 4 4 2))
+          (array "MajorSeventh" (array 4 4 3))
+          (array "Ninth" (array 4 4 2 4))
+          (array "Eleventh" (array 4 4 2 4 3))
+          (array "Thirteenth" (array 4 4 2 4 3 4))))
+      (array
+        "HalfDiminished"
+        (array
+          (array "Triad" (array 3 3))
+          (array "Seventh" (array 3 3 4))
+          (array "MajorSeventh" (array 3 3 5))
+          (array "Ninth" (array 3 3 4 4))
+          (array "Eleventh" (array 3 3 4 4 3))
+          (array "Thirteenth" (array 3 3 4 4 3 4))))
+      (array
+        "Dominant"
+        (array
+          (array "Triad" (array 4 3))
+          (array "Seventh" (array 4 3 3))
+          (array "MajorSeventh" (array 4 3 4))
+          (array "Ninth" (array 4 3 3 4))
+          (array "Eleventh" (array 4 3 3 4 3))
+          (array "Thirteenth" (array 4 3 3 4 3 4))))
+      (array
+        "Suspended2"
+        (array
+          (array "Triad" (array 2 5))
+          (array "Seventh" (array 2 5 3))
+          (array "MajorSeventh" (array 2 5))
+          (array "Ninth" (array 2 5))
+          (array "Eleventh" (array 2 5))
+          (array "Thirteenth" (array 2 5))))
+      (array
+        "Suspended4"
+        (array
+          (array "Triad" (array 5 2))
+          (array "Seventh" (array 5 2 3))
+          (array "MajorSeventh" (array 5 2))
+          (array "Ninth" (array 5 2))
+          (array "Eleventh" (array 5 2))
+          (array "Thirteenth" (array 5 2))))))
+  (is-equal
+    CHORD-QUALITIES
+    (array
+      "Major"
+      "Minor"
+      "Diminished"
+      "Augmented"
+      "HalfDiminished"
+      "Dominant"
+      "Suspended2"
+      "Suspended4"))
+  (is-equal
+    CHORD-NUMBERS
+    (array "Triad" "Seventh" "MajorSeventh" "Ninth" "Eleventh" "Thirteenth"))
+  (is-equal (Object:isFrozen CHORD-QUALITIES) true)
+  (is-equal (Object:isFrozen CHORD-NUMBERS) true)
+  (for-of
+    (array quality columns)
+    expected
+    (for-of
+      (array number steps)
+      columns
+      (bind intervals (chord-intervals-for-kind quality number))
+      (is-equal intervals:length (+ steps:length 0))
+      (for-of
+        (array index step)
+        (steps:entries)
+        (bind interval (get intervals index))
+        (bind
+          metadata
+          (?
+            (= step 2)
+            (array "Major" "Second" "Whole")
+            (?
+              (= step 3)
+              (array "Minor" "Third" null)
+              (?
+                (= step 4)
+                (array "Major" "Third" null)
+                (array "Perfect" "Fourth" null)))))
+        (is-equal interval:semitone-count step)
+        (is-equal interval:quality (get metadata 0))
+        (is-equal interval:number (get metadata 1))
+        (is-equal interval:step (get metadata 2))
+        (is-equal (Object:isFrozen interval) true))
+      (is-equal (Object:isFrozen intervals) true))))
+
+(test
+  "construction copies ownership, validates in order, and reduces only checked bytes"
+  (bind root (obj :tag "Pitch" :letter "C" :accidental 0))
+  (bind options (obj :root root :quality "Major" :number "Triad"))
+  (bind chord (get (make-chord options) "value"))
+  (is-equal chord:octave 4)
+  (is-equal chord:inversion 0)
+  (is-equal (Object:isFrozen options) false)
+  (is-equal (Object:isFrozen root) false)
+  (is-equal (Object:isFrozen chord) true)
+  (is-equal (Object:isFrozen chord:root) true)
+  (is-equal (Object:isFrozen chord:intervals) true)
+  (is-equal (Object:isFrozen (get chord:intervals 0)) true)
+  (set! options:quality "Minor")
+  (set! root:letter "D")
+  (is-equal chord:quality "Major")
+  (is-equal (format-pitch chord:root) "C")
+  (is-equal
+    (get
+      (make-chord
+        (obj
+          :root
+          root
+          :quality
+          "Major"
+          :number
+          "Triad"
+          :octave
+          undefined
+          :inversion
+          undefined))
+      "tag")
+    "Ok")
+  (is-equal
+    (get
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "Major"
+            :number
+            "Triad"
+            :inversion
+            255))
+        "value")
+      "inversion")
+    0)
+  (is-equal
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" 0) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"
+          :inversion
+          256))
+      "error")
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "inversion"
+      :value
+      256
+      :expected
+      "integer 0..255"))
+  (for-of
+    value
+    (array null "4" true NaN Infinity (- Infinity) 1.5 -1 256)
+    (is-equal
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "Major"
+            :number
+            "Triad"
+            :octave
+            value))
+        "tag")
+      "Err")
+    (is-equal
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "Major"
+            :number
+            "Triad"
+            :inversion
+            value))
+        "tag")
+      "Err"))
+  (is-equal
+    (get (make-chord null) "error")
+    (obj :tag "InvalidInput" :field "options" :value null :expected "object"))
+  (is-equal
+    (get (make-chord (array)) "error")
+    (obj :tag "InvalidInput" :field "options" :value (array) :expected "object"))
+  (for-of
+    accidental
+    (array -129 128)
+    (is-equal
+      (get
+        (get
+          (make-chord
+            (obj
+              :root
+              (obj :tag "Pitch" :letter "C" :accidental accidental)
+              :quality
+              "Major"
+              :number
+              "Triad"))
+          "error")
+        "field")
+      "root"))
+  (is-thrown (chord-intervals-for-kind "bad" "bad") TypeError)
+  (is-thrown (chord-intervals-for-kind "Major" "bad") TypeError)
+  (is-equal
+    (default-chord)
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" 0) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (is-equal
+    (get
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "bad"
+            :number
+            "bad"
+            :octave
+            null
+            :inversion
+            null))
+        "error")
+      "field")
+    "quality")
+  (is-equal
+    (get
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "Major"
+            :number
+            "bad"
+            :octave
+            null
+            :inversion
+            null))
+        "error")
+      "field")
+    "number")
+  (is-equal
+    (get
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "Major"
+            :number
+            "Triad"
+            :octave
+            null
+            :inversion
+            null))
+        "error")
+      "field")
+    "octave")
+  (is-equal
+    (get
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "Major"
+            :number
+            "Triad"
+            :octave
+            4
+            :inversion
+            null))
+        "error")
+      "field")
+    "inversion")
+  (is-equal
+    (get
+      (get (make-chord (obj :quality "Major" :number "Triad")) "error")
+      "field")
+    "root")
+  (is-equal
+    (get
+      (get
+        (make-chord (obj :root (get (make-pitch "C" 0) "value") :number "Triad"))
+        "error")
+      "field")
+    "quality")
+  (is-equal
+    (get
+      (get
+        (make-chord (obj :root (get (make-pitch "C" 0) "value") :quality "Major"))
+        "error")
+      "field")
+    "number"))
+
+(test
+  "all pinned enharmonic spelling fixtures retain their key-relative letters"
+  (bind
+    cases
+    (array
+      (array "F" 0 "Major" "Triad" (array "F" "A" "C"))
+      (array "B" -1 "Major" "Triad" (array "Bb" "D" "F"))
+      (array "E" -1 "Major" "Triad" (array "Eb" "G" "Bb"))
+      (array "A" -1 "Major" "Triad" (array "Ab" "C" "Eb"))
+      (array "D" -1 "Major" "Triad" (array "Db" "F" "Ab"))
+      (array "G" -1 "Major" "Triad" (array "Gb" "Bb" "Db"))
+      (array "G" 0 "Major" "Triad" (array "G" "B" "D"))
+      (array "D" 0 "Major" "Triad" (array "D" "F#" "A"))
+      (array "A" 0 "Major" "Triad" (array "A" "C#" "E"))
+      (array "E" 0 "Major" "Triad" (array "E" "G#" "B"))
+      (array "B" 0 "Major" "Triad" (array "B" "D#" "F#"))
+      (array "F" 1 "Major" "Triad" (array "F#" "A#" "C#"))
+      (array "C" 1 "Major" "Triad" (array "C#" "E#" "G#"))
+      (array "F" 0 "Minor" "Triad" (array "F" "Ab" "C"))
+      (array "B" -1 "Minor" "Triad" (array "Bb" "Db" "F"))
+      (array "E" -1 "Minor" "Triad" (array "Eb" "Gb" "Bb"))
+      (array "A" -1 "Minor" "Triad" (array "Ab" "Cb" "Eb"))
+      (array "D" -1 "Minor" "Triad" (array "Db" "Fb" "Ab"))
+      (array "G" -1 "Minor" "Triad" (array "Gb" "A" "Db"))
+      (array "G" 0 "Minor" "Triad" (array "G" "Bb" "D"))
+      (array "D" 0 "Minor" "Triad" (array "D" "F" "A"))
+      (array "A" 0 "Minor" "Triad" (array "A" "C" "E"))
+      (array "E" 0 "Minor" "Triad" (array "E" "G" "B"))
+      (array "B" 0 "Minor" "Triad" (array "B" "D" "F#"))
+      (array "F" 1 "Minor" "Triad" (array "F#" "A" "C#"))
+      (array "C" 1 "Minor" "Triad" (array "C#" "E" "G#"))
+      (array "D" -1 "Major" "MajorSeventh" (array "Db" "F" "Ab" "C"))
+      (array "G" -1 "Major" "MajorSeventh" (array "Gb" "Bb" "Db" "F"))
+      (array "A" -1 "Major" "MajorSeventh" (array "Ab" "C" "Eb" "G"))
+      (array "F" 1 "Major" "MajorSeventh" (array "F#" "A#" "C#" "E#"))
+      (array "C" 1 "Major" "MajorSeventh" (array "C#" "E#" "G#" "B#"))
+      (array "B" 0 "Major" "MajorSeventh" (array "B" "D#" "F#" "A#"))
+      (array "G" -1 "Dominant" "Seventh" (array "Gb" "Bb" "Db" "Fb"))
+      (array "F" 1 "Dominant" "Seventh" (array "F#" "A#" "C#" "E"))
+      (array "G" -1 "Diminished" "Triad" (array "Gb" "A" "C"))
+      (array "F" 1 "Diminished" "Triad" (array "F#" "A" "C"))
+      (array "A" -1 "Diminished" "Triad" (array "Ab" "Cb" "D"))
+      (array "G" -1 "Augmented" "Triad" (array "Gb" "Bb" "D"))
+      (array "F" 1 "Augmented" "Triad" (array "F#" "A#" "D"))
+      (array "D" -1 "Augmented" "Triad" (array "Db" "F" "A"))
+      (array "G" -1 "Major" "Triad" (array "Gb" "Bb" "Db"))
+      (array "D" -1 "Major" "Ninth" (array "Db" "F" "Ab" "C" "Eb"))
+      (array "F" 1 "Major" "Ninth" (array "F#" "A#" "C#" "E#" "G#"))
+      (array "A" -1 "Major" "Eleventh" (array "Ab" "C" "Eb" "G" "Bb" "Db"))
+      (array "B" 0 "Major" "Eleventh" (array "B" "D#" "F#" "A#" "C#" "E"))))
+  (for-of
+    (array letter accidental quality number expected)
+    cases
+    (bind
+      chord
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch letter accidental) "value")
+            :quality
+            quality
+            :number
+            number))
+        "value"))
+    (bind notes (get (chord-notes chord) "value"))
+    (is-equal (notes:map (fn (:object note) (format-pitch note:pitch))) expected))
+  (bind
+    fs
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "F" 1) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (bind
+    gb
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "G" -1) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (is-equal (chord-pitch-classes fs) (chord-pitch-classes gb))
+  (bind gb-first (get (with-chord-inversion gb 1) "value"))
+  (bind gb-second (get (with-chord-inversion gb 2) "value"))
+  (bind gb-first-notes (get (chord-notes gb-first) "value"))
+  (bind gb-second-notes (get (chord-notes gb-second) "value"))
+  (is-equal
+    (gb-first-notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "Bb" "Db" "Gb"))
+  (is-equal
+    (gb-second-notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "Db" "Gb" "Bb")))
+
+(test
+  "spelling preserves roots, octave anchors, inversion registers, and repeated PCs"
+  (bind c (get (make-pitch "C" 0) "value"))
+  (bind
+    first
+    (get
+      (make-chord (obj :root c :quality "Major" :number "Triad" :inversion 1))
+      "value"))
+  (is-equal (chord-pitch-classes first) (array 4 7 0))
+  (bind first-notes (get (chord-notes first) "value"))
+  (is-equal (Object:isFrozen first-notes) true)
+  (bind first-note (get first-notes 0))
+  (is-equal (Object:isFrozen first-note) true)
+  (is-equal (Object:isFrozen first-note:pitch) true)
+  (is-thrown (set! first-note:pitch:letter "D") TypeError)
+  (is-equal
+    (first-notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "E" "G" "C"))
+  (is-equal (first-notes:map (fn (:object note) note:octave)) (array 4 4 5))
+  (is-equal (first-notes:map absolute-semitones) (array 64 67 72))
+  (bind minor (get (with-chord-kind first "Minor" "Triad") "value"))
+  (is-equal (chord-pitch-classes minor) (array 3 7 0))
+  (bind minor-notes (get (chord-notes minor) "value"))
+  (is-equal (minor-notes:map absolute-semitones) (array 63 67 72))
+  (is-equal first:quality "Major")
+  (bind
+    cb
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" -1) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (bind cb-notes (get (chord-notes cb) "value"))
+  (is-equal
+    (cb-notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "Cb" "Eb" "Gb"))
+  (is-equal (cb-notes:map (fn (:object note) note:octave)) (array 4 4 4))
+  (is-equal (cb-notes:map absolute-semitones) (array 59 63 66))
+  (bind
+    ds
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "D" 1) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (bind ds-notes (get (chord-notes ds) "value"))
+  (is-equal
+    (ds-notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "D#" "G" "A#"))
+  (bind
+    csharp
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" 1) "value")
+          :quality
+          "Major"
+          :number
+          "MajorSeventh"))
+      "value"))
+  (bind csharp-notes (get (chord-notes csharp) "value"))
+  (is-equal (csharp-notes:map absolute-semitones) (array 61 65 68 72))
+  (bind
+    ab-minor
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "A" -1) "value")
+          :octave
+          0
+          :quality
+          "Minor"
+          :number
+          "Triad"
+          :inversion
+          1))
+      "value"))
+  (bind ab-notes (get (chord-notes ab-minor) "value"))
+  (is-equal
+    (ab-notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "Cb" "Eb" "Ab"))
+  (is-equal (ab-notes:map (fn (:object note) note:octave)) (array 0 0 0))
+  (is-equal (ab-notes:map absolute-semitones) (array 11 15 20))
+  (bind
+    g
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "G" 0) "value")
+          :quality
+          "Major"
+          :number
+          "Ninth"))
+      "value"))
+  (bind
+    g-vectors
+    (array
+      (array
+        0
+        (array "G" "B" "D" "F#" "A")
+        (array 4 4 5 5 5)
+        (array 67 71 74 78 81))
+      (array
+        1
+        (array "B" "D" "F#" "A" "G")
+        (array 4 5 5 5 6)
+        (array 71 74 78 81 91))
+      (array
+        2
+        (array "D" "F#" "A" "G" "B")
+        (array 4 4 4 5 5)
+        (array 62 66 69 79 83))
+      (array
+        3
+        (array "F#" "A" "G" "B" "D")
+        (array 4 4 5 5 6)
+        (array 66 69 79 83 86))
+      (array
+        4
+        (array "A" "G" "B" "D" "F#")
+        (array 4 5 5 6 6)
+        (array 69 79 83 86 90))))
+  (for-of
+    (array inversion pitches octaves sounds)
+    g-vectors
+    (bind current (get (with-chord-inversion g inversion) "value"))
+    (bind notes (get (chord-notes current) "value"))
+    (is-equal (notes:map (fn (:object note) (format-pitch note:pitch))) pitches)
+    (is-equal (notes:map (fn (:object note) note:octave)) octaves)
+    (is-equal (notes:map absolute-semitones) sounds))
+  (bind
+    diminished13
+    (get
+      (make-chord (obj :root c :quality "Diminished" :number "Thirteenth"))
+      "value"))
+  (is-equal (chord-pitch-classes diminished13) (array 0 3 6 9 2 5 9))
+  (is-equal
+    (chord-pitch-classes (get (with-chord-inversion diminished13 1) "value"))
+    (array 3 6 9 2 5 9 0))
+  (is-equal
+    (chord-pitch-classes (get (with-chord-inversion diminished13 255) "value"))
+    (array 9 2 5 9 0 3 6))
+  (is-equal
+    (chord-pitch-classes
+      (get
+        (with-chord-kind
+          (get (with-chord-inversion diminished13 255) "value")
+          "Suspended4"
+          "Triad")
+        "value"))
+    (array 0 5 7))
+  (is-equal
+    (chord-pitch-classes
+      (get
+        (with-chord-kind (get (with-chord-inversion g 4) "value") "Major" "Triad")
+        "value"))
+    (array 11 2 7)))
+
+(test
+  "note failures are nested and immutable replacements preserve old chords"
+  (bind root (get (make-pitch "B" 0) "value"))
+  (bind
+    edge
+    (get
+      (make-chord (obj :root root :octave 255 :quality "Major" :number "Triad"))
+      "value"))
+  (is-equal (chord-pitch-classes edge) (array 11 3 6))
+  (bind failed (chord-notes edge))
+  (is-equal failed:tag "Err")
+  (is-equal failed:error:tag "Note")
+  (is-equal failed:error:family "Chord")
+  (is-equal failed:error:cause:tag "UnrepresentableNote")
+  (is-equal failed:error:cause:pitch:letter "D")
+  (is-equal failed:error:cause:pitch:accidental 1)
+  (is-equal failed:error:cause:absoluteSemitones 3087)
+  (is-equal (chord-pitch-classes edge) (array 11 3 6))
+  (is-equal (get (with-chord-root edge (make-pitch "C" 8)) "tag") "Err")
+  (is-equal (get (with-chord-octave edge 256) "tag") "Err")
+  (is-equal (get (with-chord-kind edge "bad" "Triad") "tag") "Err")
+  (is-equal (get (with-chord-inversion edge 256) "tag") "Err")
+  (is-equal (chord-pitch-classes edge) (array 11 3 6))
+  (is-equal
+    (chord-equal?
+      edge
+      (get
+        (make-chord (obj :root root :octave 255 :quality "Major" :number "Triad"))
+        "value"))
+    true)
+  (bind
+    usable
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" 0) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (bind
+    same-usable
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" 0) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (is-equal
+    (get
+      (with-chord-root usable (obj :tag "Pitch" :letter "H" :accidental 0))
+      "tag")
+    "Err")
+  (is-equal (get (with-chord-octave usable 256) "tag") "Err")
+  (is-equal (get (with-chord-kind usable "bad" "Triad") "tag") "Err")
+  (is-equal (get (with-chord-inversion usable 256) "tag") "Err")
+  (is-equal (chord-pitch-classes usable) (array 0 4 7))
+  (bind usable-notes (get (chord-notes usable) "value"))
+  (is-equal (usable-notes:map absolute-semitones) (array 60 64 67))
+  (is-equal (chord-equal? usable same-usable) true)
+  (bind
+    symbolic
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" 0) "value")
+          :octave
+          10
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (is-equal (get (chord-notes symbolic) "tag") "Ok")
+  (is-equal (format-note (get (get (chord-notes symbolic) "value") 0)) "C"))
+
+(test
+  "validity guards reject forged full caches and equality distinguishes labels and spelling"
+  (bind
+    chord
+    (get
+      (make-chord
+        (obj
+          :root
+          (get (make-pitch "C" 0) "value")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "value"))
+  (is-thrown
+    (chord-pitch-classes
+      (forged-chord
+        chord
+        (obj :tag "Pitch" :letter "H" :accidental 0)
+        4
+        chord:intervals
+        0))
+    TypeError)
+  (is-thrown
+    (chord-pitch-classes (forged-chord chord chord:root 256 chord:intervals 0))
+    TypeError)
+  (is-thrown
+    (chord-pitch-classes (forged-chord chord chord:root 4 chord:intervals 3))
+    TypeError)
+  (is-thrown
+    (chord-pitch-classes
+      (forged-chord chord chord:root 4 (array (get chord:intervals 0)) 0))
+    TypeError)
+  (is-thrown
+    (chord-pitch-classes
+      (forged-chord
+        chord
+        chord:root
+        4
+        (array
+          (get chord:intervals 0)
+          (get chord:intervals 1)
+          (get chord:intervals 0))
+        0))
+    TypeError)
+  (is-thrown
+    (chord-pitch-classes
+      (forged-chord
+        chord
+        chord:root
+        4
+        (array (get chord:intervals 1) (get chord:intervals 0))
+        0))
+    TypeError)
+  (is-thrown
+    (chord-notes
+      (forged-chord
+        chord
+        chord:root
+        4
+        (array
+          (get chord:intervals 0)
+          (Object:freeze
+            (obj
+              :tag
+              "Interval"
+              :semitone-count
+              3
+              :quality
+              "Minor"
+              :number
+              "Third"
+              :step
+              "Half")))
+        0))
+    TypeError)
+  (bind
+    wrong
+    (obj
+      :tag
+      chord:tag
+      :root
+      chord:root
+      :octave
+      chord:octave
+      :intervals
+      (array
+        (Object:freeze
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            4
+            :quality
+            "Major"
+            :number
+            "Third"
+            :step
+            "Whole"))
+        (get chord:intervals 1))
+      :quality
+      chord:quality
+      :number
+      chord:number
+      :inversion
+      chord:inversion))
+  (is-thrown (chord-pitch-classes wrong) TypeError)
+  (is-thrown (chord-equal? wrong chord) TypeError)
+  (is-equal
+    (chord-equal?
+      chord
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "C" 0) "value")
+            :quality
+            "Major"
+            :number
+            "MajorSeventh"))
+        "value"))
+    false)
+  (is-equal
+    (chord-equal?
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "F" 1) "value")
+            :quality
+            "Major"
+            :number
+            "Triad"))
+        "value")
+      (get
+        (make-chord
+          (obj
+            :root
+            (get (make-pitch "G" -1) "value")
+            :quality
+            "Major"
+            :number
+            "Triad"))
+        "value"))
+    false))

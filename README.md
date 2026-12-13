@@ -138,9 +138,52 @@ transposition functions.
 (console:log (format-pitch (transpose-pitch-up cb4:pitch semitone)))
 ```
 
+## Programmatic chords
+
+`make-chord(options)` accepts a `root` Pitch, `quality`, and `number`, with
+optional `octave` and `inversion`. The quality vocabulary is `Major`, `Minor`,
+`Diminished`, `Augmented`, `HalfDiminished`, `Dominant`, `Suspended2`, and
+`Suspended4`; number selects `Triad`, `Seventh`, `MajorSeventh`, `Ninth`,
+`Eleventh`, or `Thirteenth`. The default octave is 4 and inversion is 0. Both
+stored byte fields accept integers 0–255; inversion is reduced modulo the
+recipe's actual tone count after validation. Each recipe uses canonical full
+Interval records, including nullable step metadata.
+
+Construction validates `options`, `root`, `quality`, `number`, `octave`, then
+`inversion`, and returns `Ok(Chord)` or `Err(InvalidInput)`. The factory copies
+the root and freezes the Chord, its root, interval array, and every interval.
+The options object and supplied root stay caller-owned. `chord-pitch-classes`
+rotates the spelled chord tones without imposing a written-register or MIDI
+limit. `chord-notes` returns notes in the requested inversion and solves their
+written octaves; a spelling that cannot fit the Note domain is returned as
+`Err({tag: "Note", family: "Chord", cause: NoteError})`. MIDI range remains a
+separate conversion boundary.
+
+`default-chord()` creates C4 Major Triad. `with-chord-root`,
+`with-chord-octave`, `with-chord-kind`, and `with-chord-inversion` validate an
+existing Chord and construct a new one. They return Results and leave the
+original value unchanged if replacement fails. `chord-equal?` compares
+spelling, register, kind, inversion, and full interval metadata.
+
+```lykn,run
+(import "music-theory" (make-pitch make-chord chord-pitch-classes chord-notes
+  format-pitch absolute-semitones with-chord-kind))
+(bind root (get (make-pitch "C" 0) "value"))
+(bind major (get (make-chord
+  (obj :root root :quality "Major" :number "Triad" :inversion 1)) "value"))
+(bind minor (get (with-chord-kind major "Minor" "Triad") "value"))
+(bind major-notes (get (chord-notes major) "value"))
+(console:log (chord-pitch-classes major))
+(console:log (major-notes:map (fn (:object note) (format-pitch note:pitch))))
+(console:log (major-notes:map absolute-semitones))
+(console:log (chord-pitch-classes minor))
+(console:log major:quality)
+```
+
 ## Rust API mapping and current ownership
 
-The first two slices cover the basic Rust Pitch, Note and Interval surface:
+The first three slices cover the basic Rust Pitch, Note, Interval and
+programmatic Chord surface:
 
 | Rust API | Lykn surface |
 |---|---|
@@ -159,6 +202,10 @@ The first two slices cover the basic Rust Pitch, Note and Interval surface:
 | `Interval::between` / display | `interval-between` / `format-interval` and component formatters |
 | spelled Note motion / interval sequences | `second-note-from`, `second-note-down-from`, `intervals-to-notes`, `intervals-to-notes-reverse` |
 | Pitch transposition / `pitch_from_interval` | `transpose-pitch-up`, `transpose-pitch-down`, `pitch-from-interval`, `pitch-from-interval-down` |
+| `Chord::new` / `Default` | `make-chord(options)` / `default-chord()` |
+| chord kind and realized tones | `chord-intervals-for-kind(quality, number)`, `chord-pitch-classes(chord)`, `chord-notes(chord)` |
+| immutable Chord replacement | `with-chord-root(chord, pitch)`, `with-chord-octave(chord, octave)`, `with-chord-kind(chord, quality, number)`, `with-chord-inversion(chord, inversion)` |
+| Chord identity and enum display | `chord-equal?(a, b)`, `format-chord-quality(quality)`, `format-chord-number(number)` |
 
 Error values use the explicit `Result` type exported as `Ok` and `Err`;
 `InvalidInput` preserves the offending value and stable field/expected names.
@@ -169,8 +216,9 @@ Interval spelling is preserved for raw values, while count-based construction
 uses the canonical 0–24 table. Note motion has a spelling-preserving zero
 case and uses the full count with canonical target spelling for nonzero motion;
 Pitch transposition uses modulo 12. `KeySignature` and generic
-`Notes` formatting/output are later Arc01 owners. Raw serde-like Pitch,
-Note, Interval and Chord wire adapters belong to Slice05. The source reference
+`Notes` formatting/output are later Arc01 owners. Raw Pitch, Note, Interval
+and Chord wire adapters belong to Slice07. Chord recognition, generic Notes
+formatting/output and error Display belong to Slice04. The source reference
 is `music-comp-mt` 0.7.0 at `b5fc62a80ecf242abe8596e52b31655f44e3589a`;
 derived source and data retain its MIT notice in [LICENSE](LICENSE).
 
