@@ -1,0 +1,878 @@
+(import
+  "music-theory"
+  (Ok
+    Err
+    parse-pitch
+    make-pitch
+    pitch-equal?
+    pitch-class
+    pitch-from-u8
+    note-letter-from-index
+    pitch-from-symbol
+    format-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    midi-pitch
+    parse-midi-pitch
+    note-from-spelling-and-absolute
+    interval-from-semitone
+    interval-between
+    interval-equal?
+    interval-compound?
+    simple-interval
+    format-interval
+    second-note-from
+    second-note-down-from
+    transpose-pitch-up
+    parse-chord
+    identify-chords
+    chord-equal?
+    chord-notes
+    parse-scale
+    scale-notes
+    scale-pitch-classes
+    scale-equal?
+    identify-scales
+    with-scale-tonic
+    with-scale-octave
+    with-scale-pattern
+    make-key-signature
+    key-signature-for-chord
+    key-signature-equal?
+    preferred-key-spelling
+    pitch-from-u8-with-scale-context
+    format-produced-notes
+    write-produced-notes
+    format-note-error
+    format-scale-error
+    scale-error-cause
+    format-notes-output-error
+    notes-output-error-cause
+    encode-pitch
+    decode-pitch
+    encode-note
+    decode-note
+    encode-interval
+    decode-interval
+    encode-chord
+    decode-chord
+    encode-key-signature
+    decode-key-signature
+    encode-scale
+    decode-scale
+    encode-core-vocabulary
+    decode-core-vocabulary))
+
+(func
+  _require
+  :args
+  (:boolean condition :string label)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error label))))
+
+(func
+  _eq
+  :args
+  (:any actual :any expected :string label)
+  :returns
+  :void
+  :body
+  (_require (= (JSON:stringify actual) (JSON:stringify expected)) label))
+
+(func
+  _ok
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (+ label ": expected Ok with own value"))))
+  result:value)
+
+(func
+  _err
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error (+ label ": expected Err with own error"))))
+  result:error)
+
+(func
+  _owns
+  :args
+  (:object value :array fields :string label)
+  :returns
+  :void
+  :body
+  (for-of
+    field
+    fields
+    (_require (Object:hasOwn value field) (+ label ": missing " field))))
+
+(func
+  _notes-view
+  :args
+  (:array _notes)
+  :returns
+  :array
+  :body
+  (_notes:map
+    (fn
+      (:object note)
+      (bind pitch note:pitch)
+      (array
+        (format-pitch pitch)
+        note:octave
+        (absolute-semitones note)
+        (pitch-class pitch)))))
+
+(func
+  _pairs-view
+  :args
+  (:array _pairs)
+  :returns
+  :array
+  :body
+  (_pairs:map
+    (fn
+      (:array pair)
+      (bind tonic (get pair 0))
+      (array (format-pitch tonic) (get pair 1)))))
+
+(func
+  _wire-error
+  :args
+  (:object result :string target)
+  :returns
+  :void
+  :body
+  (bind error (_err result target))
+  (_owns error (array "tag" "target") target)
+  (_require
+    (and
+      (= error:tag "InvalidWire")
+      (= error:target target)
+      (Object:isFrozen error))
+    "exact frozen target-qualified InvalidWire"))
+
+(bind cs-scale (_ok (parse-scale "C# ionian") "parse C# Ionian"))
+
+(bind cs-scale-wire (encode-scale cs-scale))
+
+(bind cs-reloaded (_ok (decode-scale cs-scale-wire) "reload C# Ionian"))
+
+(_require (scale-equal? cs-scale cs-reloaded) "Scale equality survives reload")
+
+(bind cs-notes (_ok (scale-notes cs-reloaded) "realize reloaded C# Ionian"))
+
+(_eq
+  (scale-pitch-classes cs-reloaded)
+  (array 1 3 5 6 8 10 0 1)
+  "ordered Scale PC view includes terminal tonic")
+
+(_eq
+  (_notes-view cs-notes)
+  (array
+    (array "C#" 4 61 1)
+    (array "D#" 4 63 3)
+    (array "E#" 4 65 5)
+    (array "F#" 4 66 6)
+    (array "G#" 4 68 8)
+    (array "A#" 4 70 10)
+    (array "B#" 4 72 0)
+    (array "C#" 5 73 1))
+  "C# Ionian spelling/register/sound/PC vector")
+
+(for-of
+  note
+  cs-notes
+  (_eq
+    (_ok (midi-pitch note) "C# MIDI")
+    (absolute-semitones note)
+    "all eight finite MIDI values"))
+
+(bind
+  bs-symbol
+  (_ok (decode-core-vocabulary "PitchSymbol" "{\"Bs\":null}") "standalone Bs"))
+
+(bind bs-pitch (_ok (pitch-from-symbol bs-symbol) "Bs to spelled Pitch"))
+
+(bind bs4 (_ok (make-note bs-pitch 4) "B#4"))
+
+(bind c (_ok (parse-pitch "C") "C pitch"))
+
+(bind c5 (_ok (make-note c 5) "C5"))
+
+(_require (note-equal? bs4 (get cs-notes 6)) "decoded Bs yields degree7 B#4")
+
+(_eq
+  (array (absolute-semitones bs4) (absolute-semitones c5))
+  (array 72 72)
+  "B#4 and C5 share sound72")
+
+(_require (not (note-equal? bs4 c5)) "B#4 and C5 written identity differs")
+
+(_require (!= (encode-note bs4) (encode-note c5)) "B#4/C5 canonical keys differ")
+
+(bind
+  cs-key
+  (_ok
+    (make-key-signature (obj :tonic cs-reloaded:tonic :mode cs-reloaded:mode))
+    "C# key"))
+
+(bind
+  reloaded-key
+  (_ok (decode-key-signature (encode-key-signature cs-key)) "reload C# key"))
+
+(_require (key-signature-equal? cs-key reloaded-key) "equal key records")
+
+(_require (!= cs-key reloaded-key) "decoder created a fresh key object")
+
+(bind _key-map (new Map))
+
+(_key-map:set (encode-key-signature cs-key) cs-key)
+
+(bind looked-up-key (_key-map:get (encode-key-signature reloaded-key)))
+
+(_require (= looked-up-key cs-key) "canonical key retrieves native Map entry")
+
+(bind preferred-bs (preferred-key-spelling looked-up-key c5:pitch))
+
+(_eq preferred-bs "Bs" "C# key chooses Bs for PC0")
+
+(bind
+  key-bs4
+  (_ok
+    (make-note
+      (_ok (pitch-from-symbol preferred-bs) "preferred symbol to Pitch")
+      4)
+    "preferred key spelling in register4"))
+
+(_require (note-equal? key-bs4 bs4) "Map-derived key spells actual B#4")
+
+(bind c-major (_ok (with-scale-tonic cs-reloaded c) "replace Scale tonic"))
+
+(_eq (encode-scale cs-reloaded) cs-scale-wire "old C# Scale remains unchanged")
+
+(bind c-major-result (scale-notes c-major))
+
+(bind c-major-notes (_ok c-major-result "C major notes"))
+
+(bind
+  c-major-view
+  (array
+    (array "C" 4 60 0)
+    (array "D" 4 62 2)
+    (array "E" 4 64 4)
+    (array "F" 4 65 5)
+    (array "G" 4 67 7)
+    (array "A" 4 69 9)
+    (array "B" 4 71 11)
+    (array "C" 5 72 0)))
+
+(_eq (_notes-view c-major-notes) c-major-view "full C major realization")
+
+(bind all-major-pitches (c-major-notes:map (fn (:object note) note:pitch)))
+
+(bind scale-pairs (_ok (identify-scales all-major-pitches) "full C-major set"))
+
+(bind
+  expected-nineteen
+  (array
+    (array "C" "Ionian")
+    (array "D" "Dorian")
+    (array "E" "Phrygian")
+    (array "F" "Lydian")
+    (array "G" "Mixolydian")
+    (array "A" "Aeolian")
+    (array "B" "Locrian")
+    (array "C" "Chromatic")
+    (array "C#" "Chromatic")
+    (array "D" "Chromatic")
+    (array "D#" "Chromatic")
+    (array "E" "Chromatic")
+    (array "F" "Chromatic")
+    (array "F#" "Chromatic")
+    (array "G" "Chromatic")
+    (array "G#" "Chromatic")
+    (array "A" "Chromatic")
+    (array "A#" "Chromatic")
+    (array "B" "Chromatic")))
+
+(_eq
+  (_pairs-view scale-pairs)
+  expected-nineteen
+  "exact19 ordered Scale candidates")
+
+(bind _reversed-major (all-major-pitches:toReversed))
+
+(bind repeated-major (_reversed-major:concat (array bs-pitch bs-pitch)))
+
+(_eq
+  (_pairs-view (_ok (identify-scales repeated-major) "reordered duplicate set"))
+  expected-nineteen
+  "Scale membership ignores order and enharmonic repetition")
+
+(bind
+  _stack-notes
+  (array (get c-major-notes 2) (get c-major-notes 4) (get c-major-notes 7)))
+
+(bind stack-pitches (_stack-notes:map (fn (:object note) note:pitch)))
+
+(bind identified (_ok (identify-chords stack-pitches) "ordered E/G/C"))
+
+(_require (> identified:length 0) "ordered stack has a candidate")
+
+(bind inversion (get identified 0))
+
+(_eq
+  (array
+    (format-pitch inversion:root)
+    inversion:quality
+    inversion:number
+    inversion:inversion)
+  (array "C" "Major" "Triad" 1)
+  "first E/G/C candidate is C Major Triad inversion1")
+
+(bind verbose (_ok (parse-chord "C major/E") "verbose first inversion"))
+
+(_require
+  (chord-equal? inversion verbose)
+  "verbose parse equals identified inversion")
+
+(bind _recipe inversion:intervals)
+
+(_eq
+  (_recipe:map (fn (:object interval) interval:semitone-count))
+  (array 4 3)
+  "stored root-position recipe stays4/3")
+
+(bind inversion-result (chord-notes inversion))
+
+(bind inversion-notes (_ok inversion-result "registered inversion"))
+
+(_eq
+  (_notes-view inversion-notes)
+  (array (array "E" 4 64 4) (array "G" 4 67 7) (array "C" 5 72 0))
+  "registered E4/G4/C5 differs from stored recipe")
+
+(for-of
+  (array index note)
+  (_stack-notes:entries)
+  (_require
+    (note-equal? note (get inversion-notes index))
+    "Scale-derived physical notes equal identified Chord realization"))
+
+(bind minor-major (_ok (parse-chord "C# minor major seventh") "C# minor-major7"))
+
+(bind minor-notes (_ok (chord-notes minor-major) "minor-major7 notes"))
+
+(_eq
+  (_notes-view minor-notes)
+  (array
+    (array "C#" 4 61 1)
+    (array "E" 4 64 4)
+    (array "G#" 4 68 8)
+    (array "B#" 4 72 0))
+  "C# minor-major7 full vector")
+
+(_require
+  (note-equal? (get minor-notes 3) bs4)
+  "Chord and Scale share actual B#4")
+
+(bind
+  _minor-context
+  (_ok
+    (key-signature-for-chord minor-major:root minor-major:quality)
+    "Chord-derived key context"))
+
+(_eq _minor-context:mode "Aeolian" "for-Chord uses root and quality policy")
+
+(bind f (_ok (parse-pitch "F") "F"))
+
+(bind b (_ok (parse-pitch "B") "B"))
+
+(bind cb (_ok (parse-pitch "Cb") "Cb"))
+
+(bind augmented-fourth (_ok (interval-between f b) "F to B"))
+
+(bind diminished-fifth (_ok (interval-between f cb) "F to Cb"))
+
+(_eq
+  (array
+    augmented-fourth:semitone-count
+    augmented-fourth:quality
+    augmented-fourth:number
+    augmented-fourth:step
+    (format-interval augmented-fourth))
+  (array 6 "Augmented" "Fourth" "Tritone" "T")
+  "F-B spelled interval")
+
+(_eq
+  (array
+    diminished-fifth:semitone-count
+    diminished-fifth:quality
+    diminished-fifth:number
+    diminished-fifth:step
+    (format-interval diminished-fifth))
+  (array 6 "Diminished" "Fifth" "Tritone" "T")
+  "F-Cb spelled interval")
+
+(_require
+  (not (interval-equal? augmented-fourth diminished-fifth))
+  "same distance/display is not Interval equality")
+
+(_require
+  (!= (encode-interval augmented-fourth) (encode-interval diminished-fifth))
+  "raw interval metadata remains in structural keys")
+
+(bind raw-pitch (_ok (make-pitch "C" 13) "raw C+13"))
+
+(bind raw-note (_ok (make-note raw-pitch 4) "raw C+13 written4"))
+
+(bind zero (_ok (interval-from-semitone 0) "zero interval"))
+
+(bind double-octave (_ok (interval-from-semitone 24) "two octaves"))
+
+(_require (interval-compound? double-octave) "24 is compound")
+
+(bind _simple-double (simple-interval double-octave))
+
+(_eq _simple-double:semitone-count 12 "compound24 simplifies to octave12")
+
+(bind zero-note (_ok (second-note-from zero raw-note) "zero Note motion"))
+
+(_require (note-equal? zero-note raw-note) "zero Note preserves unusual spelling")
+
+(_eq
+  (_notes-view
+    (array (_ok (second-note-from double-octave raw-note) "full24 Note motion")))
+  (array (array "C#" 7 97 1))
+  "nonzero Note uses full count and canonical target spelling")
+
+(bind zero-pitch (transpose-pitch-up raw-pitch zero))
+
+(_require
+  (pitch-equal? zero-pitch cs-reloaded:tonic)
+  "modulo Pitch zero motion canonicalizes PC1")
+
+(_require
+  (not (pitch-equal? raw-pitch zero-pitch))
+  "raw Pitch identity survives storage")
+
+(bind raw-scale (_ok (with-scale-tonic cs-reloaded raw-pitch) "raw tonic Scale"))
+
+(_eq
+  (_notes-view (_ok (scale-notes raw-scale) "raw key finite fallback"))
+  (array
+    (array "C#############" 4 73 1)
+    (array "Eb" 5 75 3)
+    (array "F" 5 77 5)
+    (array "Gb" 5 78 6)
+    (array "Ab" 5 80 8)
+    (array "Bb" 5 82 10)
+    (array "C" 6 84 0)
+    (array "Db" 6 85 1))
+  "raw key/first spelling versus later finite-table fallback")
+
+(bind c0 (_ok (make-note c 0) "C0"))
+
+(bind semitone (_ok (interval-from-semitone 1) "one semitone"))
+
+(bind chosen-failure (_err (second-note-down-from semitone c0) "C0 down1"))
+
+(_owns
+  chosen-failure
+  (array "tag" "pitch" "absoluteSemitones")
+  "chosen Note failure")
+
+(_require (= chosen-failure:tag "UnrepresentableNote") "written failure channel")
+
+(bind failed-pitch chosen-failure:pitch)
+
+(_eq
+  (array (format-pitch failed-pitch) chosen-failure:absolute-semitones)
+  (array "B" 11)
+  "canonical B would require written octave-1")
+
+(bind alternative (_ok (note-from-spelling-and-absolute cb 11) "Cb0 exists"))
+
+(_eq
+  (_notes-view (array alternative))
+  (array (array "Cb" 0 11 11))
+  "source deliberately does not rescue via representable enharmonic")
+
+(_eq (_ok (midi-pitch alternative) "Cb0 MIDI") 11 "finite MIDI is separate")
+
+(_eq
+  (_ok (parse-midi-pitch "C-1") "MIDI textual negative octave")
+  0
+  "MIDI parser accepts C-1")
+
+(bind stored-negative (_err (make-note c -1) "stored octave-1"))
+
+(_owns stored-negative (array "tag" "field" "value" "expected") "octave ingress")
+
+(_eq
+  (array
+    stored-negative:tag
+    stored-negative:field
+    stored-negative:value
+    stored-negative:expected)
+  (array "InvalidInput" "octave" -1 "integer 0..255")
+  "stored Note octave remains byte-domain")
+
+(_eq
+  (_ok (note-letter-from-index 255) "byte letter index")
+  "F"
+  "letter index wraps7")
+
+(_eq
+  (format-pitch (_ok (pitch-from-u8 255) "byte pitch"))
+  "D#"
+  "byte pitch wraps12")
+
+(bind
+  dorian-key
+  (_ok (make-key-signature (obj :tonic c :mode "Dorian")) "C Dorian key"))
+
+(_eq
+  (preferred-key-spelling dorian-key cs-reloaded:tonic)
+  "Db"
+  "C Dorian relative-major table prefers Db")
+
+(bind
+  contextual
+  (_ok
+    (pitch-from-u8-with-scale-context 1 "Dorian" "Ascending")
+    "standalone contextual PC1"))
+
+(_eq (format-pitch contextual) "C#" "Dorian contextual policy prefers C# here")
+
+(bind major-before (encode-scale c-major))
+
+(bind
+  failed-update
+  (_err
+    (with-scale-pattern c-major "PentatonicMajor" "Ionian" "Ascending")
+    "atomic incompatible pattern"))
+
+(_owns
+  failed-update
+  (array "tag" "family" "scaleType" "mode")
+  "Scale update error")
+
+(_eq
+  (array
+    failed-update:tag
+    failed-update:family
+    failed-update:scale-type
+    failed-update:mode)
+  (array "IncompatibleMode" "Scale" "PentatonicMajor" "Ionian")
+  "exact incompatible update")
+
+(_eq
+  (encode-scale c-major)
+  major-before
+  "failed update preserves old Scale identity")
+
+(_eq
+  (_notes-view (_ok (scale-notes c-major) "old Scale after failure"))
+  c-major-view
+  "old Scale remains realizable")
+
+(bind
+  _model-rows
+  (array
+    (array "Pitch" bs-pitch encode-pitch decode-pitch pitch-equal?)
+    (array "Note" bs4 encode-note decode-note note-equal?)
+    (array
+      "Interval"
+      augmented-fourth
+      encode-interval
+      decode-interval
+      interval-equal?)
+    (array "Chord" inversion encode-chord decode-chord chord-equal?)
+    (array
+      "KeySignature"
+      cs-key
+      encode-key-signature
+      decode-key-signature
+      key-signature-equal?)
+    (array "Scale" cs-reloaded encode-scale decode-scale scale-equal?)))
+
+(for-of
+  row
+  _model-rows
+  (bind label (get row 0))
+  (bind model (get row 1))
+  (bind encoder (get row 2))
+  (bind decoder (get row 3))
+  (bind equal-model? (get row 4))
+  (bind wire (encoder model))
+  (bind copy (_ok (decoder wire) label))
+  (_require (equal-model? model copy) (+ label " decoded equality"))
+  (_require (!= model copy) (+ label " fresh decoded object"))
+  (bind map (new Map))
+  (map:set wire label)
+  (_eq (map:get (encoder copy)) label (+ label " canonical native Map lookup")))
+
+(for-of
+  row
+  (array
+    (array "NoteLetter" "D")
+    (array "PitchSymbol" "Bs")
+    (array "IntervalQuality" "Major")
+    (array "IntervalNumber" "Third")
+    (array "IntervalStep" "Tritone")
+    (array "ChordQuality" "Minor")
+    (array "ChordNumber" "MajorSeventh")
+    (array "Mode" "Ionian")
+    (array "ScaleType" "Diatonic")
+    (array "Direction" "Descending"))
+  (bind kind (get row 0))
+  (bind value (get row 1))
+  (_eq
+    (_ok (decode-core-vocabulary kind (encode-core-vocabulary kind value)) kind)
+    value
+    "standalone enum string route")
+  (bind
+    object-wire
+    (JSON:stringify (Object:fromEntries (array (array value null)))))
+  (_eq
+    (_ok (decode-core-vocabulary kind object-wire) kind)
+    value
+    "standalone enum unit-object route"))
+
+(bind _enum-map (new Map))
+
+(_enum-map:set "Major" "runtime key")
+
+(_eq
+  (_enum-map:get
+    (_ok
+      (decode-core-vocabulary "IntervalQuality" "\"Major\"")
+      "decoded primitive enum"))
+  "runtime key"
+  "enum primitive is native key")
+
+(_require
+  (not (_enum-map:has (encode-core-vocabulary "IntervalQuality" "Major")))
+  "quoted JSON wire string is a different representation")
+
+(bind slash (String:fromCharCode 92))
+
+(bind escaped-lone (+ slash "ud800"))
+
+(bind
+  ignored-wire
+  (+
+    "{\"letter\":\"C\",\"accidental\":0,\"extra\":{\""
+    escaped-lone
+    "\":[1e99999,\""
+    escaped-lone
+    "\"]}}"))
+
+(_require (ignored-wire:includes slash) "specimen contains actual escape bytes")
+
+(_eq
+  (format-pitch (_ok (decode-pitch ignored-wire) "opaque ignored wire"))
+  "C"
+  "ignored escaped lones and huge numbers stay opaque")
+
+(_wire-error
+  (decode-pitch (+ "{\"letter\":\"" escaped-lone "\",\"accidental\":0}"))
+  "Pitch")
+
+(_wire-error (decode-pitch "{\"letter\":\"C\",\"accidental\":1e0}") "Pitch")
+
+(bind raw-lone (String:fromCharCode 55296))
+
+(bind raw-error (_err (decode-pitch raw-lone) "raw unpaired UTF16"))
+
+(_owns raw-error (array "tag" "field" "value" "expected") "raw ingress")
+
+(_require
+  (and
+    (= raw-error:tag "InvalidInput")
+    (= raw-error:field "text")
+    (Object:is raw-error:value raw-lone)
+    (= raw-error:expected "Unicode scalar string"))
+  "raw input channel differs from scalar malformed wire")
+
+(bind chord-wire (encode-chord inversion))
+
+(_wire-error
+  (decode-chord
+    (+ (chord-wire:substring 0 (- chord-wire:length 1)) ",\"extra\":1}"))
+  "Chord")
+
+(bind
+  stale-cache
+  (chord-wire:replace "\"semitone_count\":4" "\"semitone_count\":5"))
+
+(_require (!= stale-cache chord-wire) "negative cache control actually changed")
+
+(_wire-error (decode-chord stale-cache) "Chord")
+
+(bind
+  raw-interval
+  (_ok
+    (decode-interval "[255,\"Major\",\"Third\",\"Half\"]")
+    "passive raw Interval"))
+
+(_eq
+  (encode-interval raw-interval)
+  "{\"semitone_count\":255,\"quality\":\"Major\",\"number\":\"Third\",\"step\":\"Half\"}"
+  "raw Interval wire is not factory canonicalization")
+
+(bind c255 (_ok (with-scale-octave c-major 255) "symbolic C255 Scale"))
+
+(bind
+  reloaded-c255
+  (_ok (decode-scale (encode-scale c255)) "symbolic C255 reload"))
+
+(bind failed-production (scale-notes reloaded-c255))
+
+(bind scale-error (_err failed-production "C255 realization"))
+
+(_owns scale-error (array "tag" "family" "cause") "Scale.Note")
+
+(_require
+  (and (= scale-error:tag "Note") (= scale-error:family "Scale"))
+  "symbolic valid Scale fails only during Note realization")
+
+(bind note-cause (scale-error-cause scale-error))
+
+(_require
+  (= note-cause scale-error:cause)
+  "Scale cause accessor retains identity")
+
+(_owns note-cause (array "tag" "pitch" "absoluteSemitones") "nested Note error")
+
+(_require
+  (= note-cause:tag "UnrepresentableNote")
+  "nested written-octave failure")
+
+(bind cause-pitch note-cause:pitch)
+
+(_eq
+  (array (format-pitch cause-pitch) note-cause:absolute-semitones)
+  (array "C" 3084)
+  "C255 terminal written failure")
+
+(bind
+  exact-message
+  "pitch C cannot represent absolute semitone 3084 in a written octave")
+
+(_eq (format-note-error note-cause) exact-message "leaf source display")
+
+(_eq (format-scale-error scale-error) exact-message "Scale source display")
+
+(bind failed-producer (fn () failed-production))
+
+(bind
+  formatted-failure
+  (_err (format-produced-notes failed-producer) "format failure"))
+
+(_require (= formatted-failure scale-error) "formatter returns same Scale error")
+
+(bind blocked-sink-calls (cell 0))
+
+(bind
+  wrapped-failure
+  (_err
+    (write-produced-notes
+      failed-producer
+      (fn
+        (:string text)
+        (reset! blocked-sink-calls (+ (express blocked-sink-calls) 1))
+        (Ok null)))
+    "write failure"))
+
+(_owns wrapped-failure (array "tag" "family" "cause") "NotesOutput.Production")
+
+(_require
+  (and
+    (= wrapped-failure:tag "Production")
+    (= wrapped-failure:family "NotesOutput")
+    (= wrapped-failure:cause scale-error))
+  "production phase retains exact cause")
+
+(_require
+  (= (notes-output-error-cause wrapped-failure) scale-error)
+  "output cause accessor is exact")
+
+(_eq
+  (format-notes-output-error wrapped-failure format-scale-error)
+  exact-message
+  "output display has no invented phase prefix")
+
+(_eq (express blocked-sink-calls) 0 "no sink after failed production")
+
+(bind good-producer (fn () inversion-result))
+
+(bind expected-text "Notes:\n  1: E\n  2: G\n  3: C\n")
+
+(_eq
+  (_ok (format-produced-notes good-producer) "format inversion")
+  expected-text
+  "source Notes text")
+
+(bind good-sink-calls (cell 0))
+
+(_eq
+  (_ok
+    (write-produced-notes
+      good-producer
+      (fn
+        (:string text)
+        (_eq text expected-text "sink consumes complete formatted text")
+        (reset! good-sink-calls (+ (express good-sink-calls) 1))
+        (Ok null)))
+    "successful writer")
+  null
+  "successful sink protocol")
+
+(_eq (express good-sink-calls) 1 "successful sink called exactly once")
+
+(bind arbitrary-io-cause (obj :message "offline"))
+
+(bind
+  output-error
+  (_err
+    (write-produced-notes
+      good-producer
+      (fn (:string text) (Err arbitrary-io-cause)))
+    "I/O result failure"))
+
+(_owns output-error (array "tag" "family" "cause") "NotesOutput.Output")
+
+(_require
+  (and
+    (= output-error:tag "Output")
+    (= output-error:family "NotesOutput")
+    (= output-error:cause arbitrary-io-cause))
+  "arbitrary I/O cause identity retained")
+
+(_require
+  (= (notes-output-error-cause output-error) arbitrary-io-cause)
+  "no invented arbitrary-cause equality adapter")
+
+(console:log
+  "Arc01 coupled composition passed: spelling, sound, sets/stacks, canonical keys, atomic updates and checked output")

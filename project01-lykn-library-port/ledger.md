@@ -1,6 +1,6 @@
 # Project acceptance ledger
 
-All NINE project rows remain OPEN delivery obligations. Arc01 children01–07 are independently accepted through1c1b410/review33259b3 with actual CDC retrospectives; actual arc assembly/fresh final gate and later arcs remain pending.
+All NINE project rows remain OPEN delivery obligations. Arc01 children01–07 are independently accepted through1c1b410/review33259b3 with actual CDC retrospectives; actual arc assembly/map/task/retrospective is supplied; NEW separate fresh final gate/formal arc close and later arcs remain pending.
 
 | ID | Criterion | Verify | Significance | Origin | Status | Evidence | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |

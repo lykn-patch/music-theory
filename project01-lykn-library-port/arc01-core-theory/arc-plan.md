@@ -1,7 +1,7 @@
 ---
 arc: arc01-core-theory
 status: active
-version: 1.18
+version: 1.19
 depends-on: []
 ---
 
@@ -13,7 +13,7 @@ A consumer imports a real Lykn library and can retain written pitch identity, co
 
 Destination: `release/0.1.x`, with package source proposed under `packages/music-theory/`. Consume pinned mt-rs 0.7.0 note/interval/chord/scale and their public tests; consult [design](../design.md) and the post-merge Lykn 0.6 guides/compiler. The roadmap intentionally keeps later detailed slice plans and prompts uncreated until ready.
 
-## Capability slices (01–07 accepted; actual composition pending)
+## Capability slices (01–07 accepted; assembled candidate awaiting fresh final gate)
 
 | Slice | Usable result | Prerequisite and proof spine |
 | --- | --- | --- |
@@ -380,3 +380,14 @@ The prior overview was01–06 accepted/07 prepared; its current replacement reco
 N01 wrong Apache/upstream generated metadata despite full original MIT and declaration-forwarding/no-proved-typed-facade limits stay explicit unchanged final A06/S05 obligations; futureP06/Arc06 owns external SDK/package remedies/publication. Serious04 historical timing/false-complete findings and actual06/07 held-intake/draft/command/data/claim failures remain mandatory final-gate evidence, with no model/cognition/comparative-effectiveness claim. All project rows/later arcs OPEN; no Arc02/Main/remote/SDK/generated/source-facade execution or workaround.
 
 - 2026-12-13 v1.18 — Accepted07 full core wires/current owner retrospective completes A03/A04 child composition; advance only to actual already-authorized Arc01 assembly/retrospective/new fresh final gate. Child07 source, process and package limits require no new slice/resequencing or criterion change.
+
+
+## Actual Arc01 assembly candidate — CDC05, 2026-12-13 v1.19
+
+All seven child slices are formally closed at planningfa517cb; frozen source1c1b410 remains clean. CDC now assembled actual35-input capability/trait/API/error/output/wire reconciliation and a WHOLE878-LF useful public task, plus actual synthesized arc retrospective and candidate closing-report. Normal/ACTUAL16-import stripped/explicit SAME16 normal restoration each pass full111+WHOLE task with all post-loader16 hashes; fresh normal dist/NEW outside-source sole-public-map consumer check183/run0 prove the coupled current scale. All16 staged JS equal restored NORMAL,63 runtime edges internal/resolving, exact README/MIT; precise persisted logs/identities are in arc artifacts/execution.md. Unchanged child static/docs9/seven example proof retains exact applicability, not fictitious fresh calls.
+
+This replaces the prior pending-assembly current status, preserving its historical body. A01–A04 remain DONE; A05/A06 STILL OPEN pending Root-obtained NEW separate fresh selected Sol6.1/high final independent gate against the committed assembly. The assembler cannot sign herself. Original first five ledger fields/all substantive gates remain unchanged; no criterion or source capability was reduced. The original four→seven tracked ownership changes now reconcile without a silent drop. All nine project rows and later arcs remain OPEN; no new arc/resequencing is required.
+
+Final gate must reproduce the WHOLE coupled staged task/current mode integrity and assess all35 map entries, current source/traits/adaptations, seven child reviews/actual retrospectives, accumulated plan changes and honest project bubble-up. Permanent04 false pre-edit claims/late recovery, actual05–07 held-intake/body/readback/command/data/source-form/teaching failures and the assembler's own callback-arity failure/recovery remain visible, without causal/model/efficiency claims. Explicitly reconcile unchanged A06/S05 package limits: generated Apache/upstream metadata despite exact original MIT,15 concrete build declarations/mod absent versus16 forwarding stage stubs/no proved typed facade. No TS behavior/new failure/host/registry/release-ready claim or SDK/generated/source-facade remedy; future projectP06/Arc06 owns external package/toolchain remedy/publication.
+
+- 2026-12-13 v1.19 — Actual current-scale core assembly/map/task/native proof and cross-child retrospective supplied for NEW independent final gate; all original criteria and final-close separation preserved. No Arc02/Main integration/remote/publication/release authority.
