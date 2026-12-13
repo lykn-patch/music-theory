@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.15
+version: 1.16
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01–04 independently accepted cda02037/17625a6/c82ce1b/0701c21; remaining 05–07 and actual arc composition/fresh separate gate open |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01–06 independently accepted, latest cbbb824;07 and actual arc composition/NEW separate fresh gate open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -248,3 +248,18 @@ Reuse released selected Luna6/high CC with honest summary-only prior retention a
 Full06 Scale/errors/recognizers/atomic changes and all270 requests remain;07 still owns shared entry/lexeme reader and ALL SIX checked wires/canonical keys. A03–A06/all project rows stay open. Actual arc assembly/retrospective and NEW separate fresh final review remain required, including N01/declaration limits and permanent04 chronology under unchanged criteria; no later-arc/Main/remote authority. Prior accepted05 process findings and the specific G02 source-only guard recipe carry forward, without measured-effectiveness claims.
 
 - 2026-12-13 v1.15 — Prepare concrete06 against accepted05 and bind its exact APIs/oracles/ownership plus scoped complete intake. Preserve all original scope/gates and later owners; no implementation or independent acceptance claimed.
+
+
+## Accepted Slice06 and complete remaining Arc01 — CDC05, 2026-12-13 v1.16
+
+Slice06 is CLOSED at sourcecbbb824b59b0f86c06f7b83155215c5883e0fc53, independent review7f47609b21deb636b002c81cdb3d57af7098ff05 and doer planning5bba0f0ddaf69b8bf54ba4e58d2b13f3fa9294d8, refinement0/5. It delivers complete Scale construction/query/atomic changes, all270 compatibility requests (46 accepted/224 exact failures), canonical caches/directed and stored-prefix views, full source written realization, Mode/Scale grammar/stable identify and passive Scale error Display/cause/Eq,16 selective new functions and complete guarded teaching. All six child rows are DONE only after the actual CDC retrospective fulfills the owner duty explicitly left pending by the independent gate. No review correction/product repair was required. Historical open/preparation statements remain their dated cutoffs.
+
+Fresh independent evidence covers80 tests/13 files, all33 source check/fmt/lint, eight compilation-only docs/zero skips, all six examples/exact13944-byte new block, normal/ALL14 actual-import stripped/explicit same14 normal restoration with all post-loader hashes, and normal dist/fresh full two-entry outside-source public consumer. The bounded reviewer probe independently fills eight actual None-mode spelling/sound/register rows through all modes/staging. All14 normal JS/14 forwarding declarations/13 build declarations,51 relative resolved edges and exact README/MIT inspected. Both roles released ALL writes/build/test/loaders, no subprocess, source clean and all14 outputs NORMAL. Supporting inventory is exactly owning execution.md and reviewer-probe.lykn; all first-class close/retro/prompt/plan/ledger/review records are excluded.
+
+The prospective read-only per-item intake/concordance/clean-source grant was actually used before recorded06 source/native work. A mistaken LIVE-guide-as-PINNED claim, body gaps and readback were corrected while held, without erasing the initial claim. CDC/Root delayed resuming a stopped role; CDC/CC command-prefix omissions, failed tool/path/append attempts, concrete G02/regex-template/duplicate-binding/value-if defects, oracle/teaching mistakes and actor/count/full40 attribution corrections are preserved in execution/retrospective. Later recovery never retroactively makes actions compliant or receipts cognition/timing proof; no model/efficiency/comparative effectiveness is measured. Serious04 false PRE-EDIT claim and late recovery remain permanent final-gate evidence.
+
+07 still owns the shared iterative decoded-entry/number-lexeme/string-token reader and ALL SIX complete canonical model encoders/accepted-form decoders with structural canonical keys. Pre07 source accounting also explicitly preserves ALL TEN standalone enum Serde vocabularies (including non-embedded PitchSymbol) through a bounded shared vocabulary encode/decode pair, full unit-string/singleton-object forms rather than silent canonical-only reduction; Root acknowledged this routine unissued interface factoring under full-library authority. Concrete kinds/signatures/validation/error channels and discriminating tests must be bound in07 design before prompt issue. Primary-backed raw whole-input UTF16/InvalidWire decisions remain part of that readiness. No extra slice/research/user/model gate or weakened criterion follows.
+
+Only A01/A02 are DONE; A03/A04 stay OPEN through applicable07, A05/A06 through actual whole-core35-row/API/enum/error/output/wire reconciliation, coupled normal/actual-stripped/explicit-restored/staged arc composition, actual arc retrospective and Root-obtained NEW separate fresh selected Sol6.1/high final independent gate. All nine project rows/later arcs remain OPEN. N01 wrong generated npm metadata despite full original MIT and forwarding-declaration/no-proved-typed-facade limits must be expressly reconciled by that final A06/S05 under unchanged criteria; futureP06/Arc06 owns external toolchain/package remedies/publication. No supported config/generated/SDK/source-facade workaround, TS behavior/new failure, host/registry/release claim, Arc02/Main integration or remote action is authorized.
+
+- 2026-12-13 v1.16 — Accepted06 complete Scale capability and actual CDC retrospective; update active overview/current populations and preserve timing/claim/source-form lessons. Make full standalone enum Serde accounting explicit for unissued07 without reducing any six-model/parent obligation; remaining whole-Arc01 composition/new separate gate unchanged.

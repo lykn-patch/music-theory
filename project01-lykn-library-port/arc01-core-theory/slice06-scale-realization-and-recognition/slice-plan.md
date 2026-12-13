@@ -1,7 +1,7 @@
 ---
 slice: slice06-scale-realization-and-recognition
-status: active
-version: 1.1
+status: closed
+version: 1.2
 ---
 
 # Scale realization and recognition
@@ -93,3 +93,17 @@ Selected CC explicitly released ALL planning/source/build/test/loader custody af
 Doer correction receipts now identify its actual native actor, sixteen new functions versus eight inherited vocabulary exports, public-consumer length/first pair versus recognition test full40 oracle, both exact outside-source CWD/entry/config hashes and sole staged mapping, all14 staged declaration hashes/all13 actual build declaration bodies and missing build mod.d.ts, actual npm Apache/upstream metadata versus complete MIT and explicit no-supported-override source authority. No TypeScript behavior or publication/host readiness is claimed. CDC verified initial prompt c30b4a6 remains exact, all six original first-five ledger fields unchanged, the complete original205-LF notes prefix preserved and all five packet files whitespace-clean. Root must commit precisely this five-path P packet before reviewer activation; no reviewer/native custody has yet transferred.
 
 The final CC S06 clarifications accidentally wrote literal backslash-n separator text and reported split-line counts as LF counts. After full release CDC normalized ONLY those final separator escapes in execution and close to actual newlines, preserving the entire preceding440-LF execution and67-LF close prefixes byte-for-byte and every semantic statement. This planning-only formatting correction is CDC-authored; it changes no source/native result or historical custody timing. The original final doer hashes ba9eb22c…/fcab992d… are the pre-normalization identities, not the current packet hashes. Retain all earlier command-prefix omissions, rejected append attempts and factual corrections for the actual CDC retrospective and final separate arc gate.
+
+
+## Actual independent candidate activation — CDC 2026-12-13
+
+Root committed the exact five-path doer packet as planning5bba0f0ddaf69b8bf54ba4e58d2b13f3fa9294d8; P and sourcecbbb824b59b0f86c06f7b83155215c5883e0fc53 are clean. CC has explicitly fully released ALL writes/source/build/test/loaders with no subprocess and all14 outputs NORMAL. CDC now transfers exclusive native build/test/loader custody to prepared selected independent reviewer /root/lykn_arc01_cdc05/key_context_review (OpenAI gpt-6.1-sol/high), delivered by a separate explicit activation. Source remains READ-ONLY: reviewer may write only this slice's cdc-verification.md and a justified bounded artifacts/reviewer-probe.lykn, never product repair, ledger/close/notes/parents or Git. CDC retains planning/retrospective/assembly and Root ALL Git/index/setup. This operational activation appendix is not an implementation contract change or independent verdict; the controlling doer/contract cutoff is committed5bba0f0.
+
+Reviewer must inspect actual current candidate/notes/contracts and independently reproduce the six-row proof, full discovered33-source population and80-test suite, eight compile-only README blocks/zero skips, all six examples and exact555-line/13944-byte new example/block, actual14-path stripped/post-loader hash proof and explicit same14 normal restoration/retest/dist, complete staged graph/declarations/MIT and fresh full outside-tree public consumers. Stable preparation at7040/S3aca and retained-identical bodies retain their actual extents/cutoffs; hashes/counts/attestations do not substitute for current source reading. Apply effective None-mode spelling, full19/40 literal order, exact causes/OWN Result guards and direct value/source-form checks, and preserve serious04 plus actual06 authority/command/claim failures. N01 and declaration proof limits remain explicit bounded S05/final A06 duties. Actual CDC retrospective remains pending CDC, not supplied by this review dispatch. No product/native role overlaps this grant. Whole07/actual arc composition/retrospective and Root-obtained NEW separate fresh selected final gate remain mandatory.
+
+
+## Actual Slice06 close — CDC 2026-12-13
+
+Independent review7f47609b21deb636b002c81cdb3d57af7098ff05 ACCEPTS sourcecbbb824b59b0f86c06f7b83155215c5883e0fc53 at the bounded current product/runtime gate; S01–S05 reproduced and S06 independent assessment complete with CDC retrospective then expressly pending. The actual cdc-retrospective.md now fulfills that remaining owner duty and reconciles current failures, adopted-practice follow-through and parent owners. All six original rows are DONE, first five fields unchanged; refinement0/5, initial prompt immutable. No source correction or additional iteration occurred. CC/reviewer released ALL writes/native custody, no subprocess, all14 build/stage JS NORMAL; Root retains Git.
+
+Supporting-artifact inventory is exactly TWO: artifacts/execution.md (445 LF, CC attestation/history plus attributed CDC separator normalization) and artifacts/reviewer-probe.lykn (115 LF, independent eight-row None-mode realization proof). Plans, ledger, every prompt, doer close, review and CDC retrospective are first-class excluded records. Product files/ignored outputs and temporary consumer inputs are not extra supporting artifacts. Both named Bubble-up sections and full scope walks were read and reconciled. Parent current bodies/ledgers/notes receive actual accepted06 capability, bounded source/process lessons and unchanged07/composition/final-gate ownership before next prompt. No criterion, musical behavior or scope is reduced.
