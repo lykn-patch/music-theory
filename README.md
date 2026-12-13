@@ -62,6 +62,7 @@ lykn build
 lykn test test
 lykn test --docs README.md
 lykn run --no-prompt examples/spelled-sound.lykn
+lykn run --no-prompt examples/interval-motion.lykn
 lykn dist
 ```
 
@@ -70,6 +71,10 @@ and B 3, compares written identity separately from signed sound, parses C-1 as
 MIDI 0, and prints the checked MIDI error for C10. The `parse-midi-pitch`
 parser can read signed textual octaves such as `-1`; this does not add negative
 octaves to the stored `Note` domain.
+
+The interval example builds ascending and descending spelled-note lines from
+C-flat 4, shows interval symbols and signed sounds, and demonstrates that
+Pitch transposition wraps pitch class while Note motion retains register.
 
 ```lykn,run
 (import-macros "testing" (is is-equal))
@@ -84,9 +89,30 @@ octaves to the stored `Note` domain.
 (is-equal (get (parse-midi-pitch "C-1") "value") 0)
 ```
 
+Intervals retain their spelling metadata separately from their semitone
+count. `make-interval` accepts any integer count from 0 through 255 and checks
+each named field; `interval-from-semitone` creates the canonical interval for
+counts 0 through 24. Pitch transposition uses the count modulo 12. Note motion
+instead adds or subtracts the full count and returns `UnrepresentableNote`
+when the resulting register cannot fit the stored octave range. The interval
+sequences include a copied root as their first note and preserve input order;
+the reverse sequence walks the supplied intervals backward and descends.
+
+```lykn,run
+(import "music-theory" (make-pitch make-note interval-from-semitone
+  intervals-to-notes format-note absolute-semitones transpose-pitch-up
+  format-pitch))
+(bind cb4 (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+(bind semitone (get (interval-from-semitone 1) "value"))
+(bind line (get (intervals-to-notes cb4 (array semitone)) "value"))
+(console:log (line:map format-note))
+(console:log (line:map absolute-semitones))
+(console:log (format-pitch (transpose-pitch-up cb4:pitch semitone)))
+```
+
 ## Rust API mapping and current ownership
 
-This first slice covers the basic Rust `note` value and parsing surface:
+The first two slices cover the basic Rust Pitch, Note and Interval surface:
 
 | Rust API | Lykn surface |
 |---|---|
@@ -100,16 +126,22 @@ This first slice covers the basic Rust `note` value and parsing surface:
 | `Note::midi_pitch` / `parse_midi_pitch` | `midi-pitch` / `parse-midi-pitch` |
 | `note_from_spelling_and_absolute` | `note-from-spelling-and-absolute` |
 | `NoteLetter` / `PitchSymbol` | `NOTE-LETTERS`, checked index/distance helpers, and `PITCH-SYMBOLS` with conversion/formatting helpers |
+| `Interval` / checked construction | `make-interval` / `interval-from-semitone` |
+| `Interval::is_compound` / `simple` / `invert` | `interval-compound?` / `simple-interval` / `invert-interval` |
+| `Interval::between` / display | `interval-between` / `format-interval` and component formatters |
+| spelled Note motion / interval sequences | `second-note-from`, `second-note-down-from`, `intervals-to-notes`, `intervals-to-notes-reverse` |
+| Pitch transposition / `pitch_from_interval` | `transpose-pitch-up`, `transpose-pitch-down`, `pitch-from-interval`, `pitch-from-interval-down` |
 
 Error values use the explicit `Result` type exported as `Ok` and `Err`;
 `InvalidInput` preserves the offending value and stable field/expected names.
 The parser distinguishes malformed notation (`InvalidPitch`) from valid
 out-of-MIDI sound (`MidiPitchOutOfRange`).
 
-This is not full `note` module parity yet. Interval-dependent transposition
-and contextual spelling are Slice02/Slice04 work. `KeySignature` and generic
-`Notes` formatting/output are also later Arc01 owners. Raw serde-like Pitch,
-Note, Interval and Chord wire adapters belong to Slice03. The source reference
+Interval spelling is preserved for raw values, while count-based construction
+uses the canonical 0–24 table. Note motion preserves written spelling and the
+full count; Pitch transposition uses modulo 12. `KeySignature` and generic
+`Notes` formatting/output are later Arc01 owners. Raw serde-like Pitch,
+Note, Interval and Chord wire adapters belong to Slice05. The source reference
 is `music-comp-mt` 0.7.0 at `b5fc62a80ecf242abe8596e52b31655f44e3589a`;
 derived source and data retain its MIT notice in [LICENSE](LICENSE).
 

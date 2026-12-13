@@ -27,4 +27,32 @@
     note-from-spelling-and-absolute
     parse-midi-pitch))
 
+(export
+  "./interval.js"
+  (names
+    INTERVAL-QUALITIES
+    INTERVAL-NUMBERS
+    INTERVAL-STEPS
+    make-interval
+    default-interval
+    interval-from-semitone
+    intervals-from-semitones
+    interval-equal?
+    interval-compound?
+    simple-interval
+    invert-interval
+    interval-between
+    format-interval
+    format-interval-quality
+    format-interval-number
+    format-interval-step
+    second-note-from
+    second-note-down-from
+    intervals-to-notes
+    intervals-to-notes-reverse
+    transpose-pitch-up
+    transpose-pitch-down
+    pitch-from-interval
+    pitch-from-interval-down))
+
 (export "./result.js" (names Ok Err))

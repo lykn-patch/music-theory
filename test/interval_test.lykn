@@ -1,0 +1,508 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (INTERVAL-QUALITIES
+    INTERVAL-NUMBERS
+    INTERVAL-STEPS
+    make-pitch
+    make-note
+    make-interval
+    default-interval
+    interval-from-semitone
+    intervals-from-semitones
+    interval-equal?
+    interval-compound?
+    simple-interval
+    invert-interval
+    interval-between
+    format-interval
+    format-interval-quality
+    format-interval-number
+    format-interval-step
+    second-note-from
+    second-note-down-from
+    intervals-to-notes
+    intervals-to-notes-reverse
+    transpose-pitch-up
+    transpose-pitch-down
+    pitch-from-interval
+    pitch-from-interval-down
+    absolute-semitones
+    format-pitch
+    format-note))
+
+(test
+  "canonical semitone table is literal from zero through compound fifteen"
+  (bind
+    expected
+    (array
+      (array 0 "Perfect" "Unison" null "1")
+      (array 1 "Minor" "Second" "Half" "m2")
+      (array 2 "Major" "Second" "Whole" "M2")
+      (array 3 "Minor" "Third" null "m3")
+      (array 4 "Major" "Third" null "M3")
+      (array 5 "Perfect" "Fourth" null "P4")
+      (array 6 "Diminished" "Fifth" "Tritone" "T")
+      (array 7 "Perfect" "Fifth" null "P5")
+      (array 8 "Minor" "Sixth" null "m6")
+      (array 9 "Major" "Sixth" null "M6")
+      (array 10 "Minor" "Seventh" null "m7")
+      (array 11 "Major" "Seventh" null "M7")
+      (array 12 "Perfect" "Octave" null "1")
+      (array 13 "Minor" "Ninth" null "m9")
+      (array 14 "Major" "Ninth" null "M9")
+      (array 15 "Minor" "Tenth" null "m10")
+      (array 16 "Major" "Tenth" null "M10")
+      (array 17 "Perfect" "Eleventh" null "P11")
+      (array 18 "Diminished" "Twelfth" null "d12")
+      (array 19 "Perfect" "Twelfth" null "P12")
+      (array 20 "Minor" "Thirteenth" null "m13")
+      (array 21 "Major" "Thirteenth" null "M13")
+      (array 22 "Minor" "Fourteenth" null "m14")
+      (array 23 "Major" "Fourteenth" null "M14")
+      (array 24 "Perfect" "Fifteenth" null "P15")))
+  (for-of
+    (array count quality number step display)
+    expected
+    (bind result (interval-from-semitone count))
+    (bind interval (get result "value"))
+    (is-equal (get result "tag") "Ok")
+    (is-equal interval:semitone-count count)
+    (is-equal interval:quality quality)
+    (is-equal interval:number number)
+    (is-equal interval:step step)
+    (is-equal (format-interval interval) display)
+    (is-equal (Object:isFrozen interval) true))
+  (is-equal
+    INTERVAL-QUALITIES
+    (array "Perfect" "Major" "Minor" "Augmented" "Diminished"))
+  (is-equal
+    INTERVAL-NUMBERS
+    (array
+      "Unison"
+      "Second"
+      "Third"
+      "Fourth"
+      "Fifth"
+      "Sixth"
+      "Seventh"
+      "Octave"
+      "Ninth"
+      "Tenth"
+      "Eleventh"
+      "Twelfth"
+      "Thirteenth"
+      "Fourteenth"
+      "Fifteenth"))
+  (is-equal INTERVAL-STEPS (array "Half" "Whole" "Tritone"))
+  (is-equal (Object:isFrozen INTERVAL-QUALITIES) true)
+  (is-equal (Object:isFrozen INTERVAL-NUMBERS) true)
+  (is-equal (Object:isFrozen INTERVAL-STEPS) true)
+  (is-equal (default-interval) (get (interval-from-semitone 0) "value")))
+
+(test
+  "raw interval metadata, copied options, equality, displays, and validation order"
+  (bind
+    options
+    (obj :semitone-count 5 :quality "Augmented" :number "Second" :step "Half"))
+  (bind raw (get (make-interval options) "value"))
+  (is-equal raw:semitone-count 5)
+  (is-equal raw:quality "Augmented")
+  (is-equal raw:number "Second")
+  (is-equal raw:step "Half")
+  (is-equal (format-interval raw) "A2")
+  (is-equal (interval-equal? raw (simple-interval raw)) true)
+  (is-equal (interval-equal? raw (get (interval-from-semitone 5) "value")) false)
+  (is-equal (Object:isFrozen options) false)
+  (is-equal (Object:isFrozen raw) true)
+  (set! options:quality "Diminished")
+  (is-equal raw:quality "Augmented")
+  (is-equal (Object:isFrozen options) false)
+  (for-of
+    (array quality symbol)
+    (array
+      (array "Perfect" "P")
+      (array "Major" "M")
+      (array "Minor" "m")
+      (array "Augmented" "A")
+      (array "Diminished" "d"))
+    (is-equal (format-interval-quality quality) symbol))
+  (for-of
+    (array number display)
+    (array
+      (array "Unison" "1")
+      (array "Second" "2")
+      (array "Third" "3")
+      (array "Fourth" "4")
+      (array "Fifth" "5")
+      (array "Sixth" "6")
+      (array "Seventh" "7")
+      (array "Octave" "8")
+      (array "Ninth" "9")
+      (array "Tenth" "10")
+      (array "Eleventh" "11")
+      (array "Twelfth" "12")
+      (array "Thirteenth" "13")
+      (array "Fourteenth" "14")
+      (array "Fifteenth" "15"))
+    (is-equal (format-interval-number number) display))
+  (is-equal (format-interval-step "Half") "Half")
+  (is-equal (format-interval-step "Whole") "Whole")
+  (is-equal (format-interval-step "Tritone") "Tritone")
+  (is-equal
+    (format-interval
+      (get
+        (make-interval
+          (obj :semitone-count 99 :quality "Major" :number "Octave" :step null))
+        "value"))
+    "1")
+  (is-equal
+    (format-interval
+      (get
+        (make-interval
+          (obj
+            :semitone-count
+            99
+            :quality
+            "Diminished"
+            :number
+            "Fifth"
+            :step
+            null))
+        "value"))
+    "T")
+  (is-equal
+    (get (make-interval (array)) "error")
+    (obj :tag "InvalidInput" :field "options" :value (array) :expected "object"))
+  (is-equal
+    (get (make-interval null) "error")
+    (obj :tag "InvalidInput" :field "options" :value null :expected "object"))
+  (is-equal
+    (get
+      (get
+        (make-interval
+          (obj :semitone-count 1.5 :quality "bad" :number "bad" :step "bad"))
+        "error")
+      "field")
+    "semitoneCount")
+  (is-equal
+    (get
+      (get
+        (make-interval
+          (obj :semitone-count 1 :quality "bad" :number "bad" :step "bad"))
+        "error")
+      "field")
+    "quality")
+  (is-equal
+    (get
+      (get
+        (make-interval
+          (obj :semitone-count 1 :quality "Major" :number "bad" :step "bad"))
+        "error")
+      "field")
+    "number")
+  (is-equal
+    (get
+      (get
+        (make-interval
+          (obj :semitone-count 1 :quality "Major" :number "Second" :step "bad"))
+        "error")
+      "field")
+    "step")
+  (is-equal
+    (get
+      (get
+        (make-interval (obj :semitone-count 1 :quality "Major" :number "Second"))
+        "error")
+      "field")
+    "step")
+  (for-of
+    value
+    (array null "5" false NaN Infinity (- Infinity) 1.5 -1 256)
+    (is-equal
+      (get
+        (make-interval
+          (obj
+            :semitone-count
+            value
+            :quality
+            "Perfect"
+            :number
+            "Unison"
+            :step
+            null))
+        "error")
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "semitoneCount"
+        :value
+        value
+        :expected
+        "integer 0..255")))
+  (for-of
+    value
+    (array null "5" false NaN Infinity (- Infinity) 1.5 -1 256)
+    (is-equal
+      (get (interval-from-semitone value) "error")
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "value"
+        :value
+        value
+        :expected
+        "integer 0..255")))
+  (is-equal
+    (get (interval-from-semitone 25) "error")
+    (obj :tag "InvalidInterval" :family "Interval"))
+  (is-equal
+    (get (interval-from-semitone 255) "error")
+    (obj :tag "InvalidInterval" :family "Interval"))
+  (is-equal
+    (get (intervals-from-semitones (array 25 "bad")) "error")
+    (obj :tag "InvalidInterval" :family "Interval"))
+  (is-equal
+    (get (intervals-from-semitones (array 1 "bad")) "error")
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "value"
+      :value
+      "bad"
+      :expected
+      "integer 0..255"))
+  (is-equal
+    (get (intervals-from-semitones (array)) "error")
+    (obj :tag "InvalidInterval" :family "Interval"))
+  (is-equal (get (get (intervals-from-semitones "1") "error") "expected") "array")
+  (is-thrown (format-interval (obj :tag "Interval")) TypeError)
+  (is-thrown (format-interval-step null) TypeError))
+
+(test
+  "simple and inverse contracts keep raw metadata and 12 versus 24 asymmetry"
+  (for-of
+    (array raw expected)
+    (array (array 13 1) (array 24 12) (array 25 1) (array 255 3))
+    (bind
+      interval
+      (get
+        (make-interval
+          (obj
+            :semitone-count
+            raw
+            :quality
+            "Major"
+            :number
+            "Second"
+            :step
+            "Whole"))
+        "value"))
+    (is-equal (interval-compound? interval) (> raw 12))
+    (is-equal (get (simple-interval interval) "semitoneCount") expected))
+  (bind
+    raw-simple
+    (get
+      (make-interval
+        (obj :semitone-count 5 :quality "Augmented" :number "Second" :step "Half"))
+      "value"))
+  (is-equal (simple-interval raw-simple) raw-simple)
+  (for-of
+    (array raw expected)
+    (array (array 12 12) (array 24 0) (array 255 9))
+    (bind
+      interval
+      (get
+        (make-interval
+          (obj :semitone-count raw :quality "Perfect" :number "Octave" :step null))
+        "value"))
+    (is-equal
+      (get (get (invert-interval interval) "value") "semitoneCount")
+      expected)))
+
+(test
+  "interval between uses written letters, wrapped chromatic quality, and bounded spellings"
+  (bind c (get (make-pitch "C" 0) "value"))
+  (bind cs (get (make-pitch "C" 1) "value"))
+  (bind cb (get (make-pitch "C" -1) "value"))
+  (bind d-flat-double (get (make-pitch "D" -2) "value"))
+  (bind f (get (make-pitch "F" 0) "value"))
+  (bind fs (get (make-pitch "F" 1) "value"))
+  (bind b (get (make-pitch "B" 0) "value"))
+  (bind cb-target (get (make-pitch "C" -1) "value"))
+  (bind a4 (get (interval-between f b) "value"))
+  (bind d5 (get (interval-between f cb-target) "value"))
+  (is-equal a4:semitone-count 6)
+  (is-equal a4:quality "Augmented")
+  (is-equal a4:number "Fourth")
+  (is-equal d5:semitone-count 6)
+  (is-equal d5:quality "Diminished")
+  (is-equal d5:number "Fifth")
+  (is-equal (format-interval a4) "T")
+  (is-equal (format-interval d5) "T")
+  (is-equal (get (get (interval-between c cs) "value") "quality") "Augmented")
+  (is-equal (get (get (interval-between c cb) "value") "quality") "Diminished")
+  (is-equal
+    (get (get (interval-between c d-flat-double) "value") "semitoneCount")
+    0)
+  (is-equal
+    (get (get (interval-between c d-flat-double) "value") "quality")
+    "Diminished")
+  (is-equal
+    (get
+      (get (interval-between fs (get (make-pitch "B" -1) "value")) "value")
+      "quality")
+    "Diminished")
+  (is-equal
+    (get
+      (get
+        (interval-between
+          (get (make-pitch "E" 0) "value")
+          (get (make-pitch "F" 0) "value"))
+        "value")
+      "quality")
+    "Minor")
+  (is-equal
+    (get
+      (get (interval-between c (get (make-pitch "B" -1) "value")) "value")
+      "quality")
+    "Minor")
+  (is-equal
+    (get
+      (get (interval-between c (get (make-pitch "E" 1) "value")) "value")
+      "quality")
+    "Augmented")
+  (is-equal
+    (get (interval-between c (get (make-pitch "D" 3) "value")) "error")
+    (obj :tag "InvalidInterval" :family "Interval"))
+  (is-equal
+    (get (interval-between c (get (make-pitch "E" -3) "value")) "error")
+    (obj :tag "InvalidInterval" :family "Interval"))
+  (is-thrown (interval-between null c) TypeError))
+
+(test
+  "registered full-count motion, modulo Pitch motion, and sequence ownership"
+  (bind c0 (get (make-note (get (make-pitch "C" 0) "value") 0) "value"))
+  (bind c4 (get (make-note (get (make-pitch "C" 0) "value") 4) "value"))
+  (bind c10 (get (make-note (get (make-pitch "C" 0) "value") 10) "value"))
+  (bind c100 (get (make-note (get (make-pitch "C" 0) "value") 100) "value"))
+  (bind b255 (get (make-note (get (make-pitch "B" 0) "value") 255) "value"))
+  (bind c-flat0 (get (make-note (get (make-pitch "C" -1) "value") 0) "value"))
+  (bind c-flat4 (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+  (bind b-sharp4 (get (make-note (get (make-pitch "B" 1) "value") 4) "value"))
+  (bind b-sharp3 (get (make-note (get (make-pitch "B" 1) "value") 3) "value"))
+  (bind one (get (interval-from-semitone 1) "value"))
+  (bind twelve (get (interval-from-semitone 12) "value"))
+  (bind
+    raw255
+    (get
+      (make-interval
+        (obj :semitone-count 255 :quality "Major" :number "Third" :step null))
+      "value"))
+  (bind c0-down1 (second-note-down-from one c0))
+  (is-equal (get (get c0-down1 "error") "tag") "UnrepresentableNote")
+  (is-equal (format-pitch (get (get c0-down1 "error") "pitch")) "B")
+  (is-equal (get (get c0-down1 "error") "absoluteSemitones") 11)
+  (bind c0-down12 (second-note-down-from twelve c0))
+  (is-equal (get (get c0-down12 "error") "tag") "UnrepresentableNote")
+  (is-equal (format-pitch (get (get c0-down12 "error") "pitch")) "C")
+  (is-equal (get (get c0-down12 "error") "absoluteSemitones") 0)
+  (bind b255-up (second-note-from one b255))
+  (is-equal (get (get b255-up "error") "tag") "UnrepresentableNote")
+  (is-equal (format-pitch (get (get b255-up "error") "pitch")) "C")
+  (is-equal (get (get b255-up "error") "absoluteSemitones") 3084)
+  (bind cb0-up (get (second-note-from one c-flat0) "value"))
+  (is-equal (format-note cb0-up) "C")
+  (is-equal (absolute-semitones cb0-up) 12)
+  (bind cb4-up (get (second-note-from one c-flat4) "value"))
+  (is-equal (format-note cb4-up) "C")
+  (is-equal (absolute-semitones cb4-up) 60)
+  (bind bs4-down (get (second-note-down-from one b-sharp4) "value"))
+  (is-equal (format-note bs4-down) "B")
+  (is-equal (absolute-semitones bs4-down) 71)
+  (bind bs3-down (get (second-note-down-from one b-sharp3) "value"))
+  (is-equal (format-note bs3-down) "B")
+  (is-equal (absolute-semitones bs3-down) 59)
+  (bind high-down (get (second-note-down-from raw255 c100) "value"))
+  (is-equal (format-note high-down) "A")
+  (is-equal high-down:octave 78)
+  (is-equal (absolute-semitones high-down) 957)
+  (bind
+    high-up
+    (get (second-note-from (get (interval-from-semitone 2) "value") c10) "value"))
+  (is-equal (absolute-semitones high-up) 134)
+  (bind unusual (get (make-note (get (make-pitch "C" 13) "value") 7) "value"))
+  (is-equal (get (second-note-from (default-interval) unusual) "value") unusual)
+  (bind cb-root (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+  (bind ones (get (intervals-from-semitones (array 1 1)) "value"))
+  (bind generated-intervals (genfn () (yield one) (yield one)))
+  (bind ascending (get (intervals-to-notes cb-root ones) "value"))
+  (is-equal (ascending:map format-note) (array "Cb" "C" "C#"))
+  (is-equal (ascending:map absolute-semitones) (array 59 60 61))
+  (is-equal
+    (get
+      (get (intervals-to-notes cb-root (generated-intervals)) "value")
+      "length")
+    3)
+  (is-equal (Object:isFrozen ascending) true)
+  (is-equal (Object:isFrozen (get ascending 1)) true)
+  (is-equal (Object:isFrozen (get (get ascending 1) "pitch")) true)
+  (bind descending-input (get (intervals-from-semitones (array 7 5)) "value"))
+  (bind
+    before
+    (descending-input:toSorted
+      (fn (:object a :object b) (- a:semitone-count b:semitone-count))))
+  (bind descending (get (intervals-to-notes-reverse c4 descending-input) "value"))
+  (is-equal
+    (descending:map (fn (:object note) (template (format-note note) note:octave)))
+    (array "C4" "G3" "C3"))
+  (is-equal
+    (descending-input:map (fn (:object value) value:semitone-count))
+    (array 7 5))
+  (is-equal (get (get (intervals-to-notes c4 (array)) "value") "length") 1)
+  (bind set-input (new Set ones))
+  (is-equal (get (get (intervals-to-notes cb-root set-input) "value") "length") 3)
+  (bind
+    mutable-root
+    (obj
+      :tag
+      "Note"
+      :pitch
+      (obj :tag "Pitch" :letter "C" :accidental -1)
+      :octave
+      4))
+  (bind retained (get (intervals-to-notes mutable-root (array)) "value"))
+  (is-equal (Object:isFrozen mutable-root) false)
+  (is-equal (Object:isFrozen mutable-root:pitch) false)
+  (is-equal (Object:isFrozen (get retained 0)) true)
+  (is-equal (Object:isFrozen (get (get retained 0) "pitch")) true)
+  (set! mutable-root:octave 9)
+  (set! mutable-root:pitch:letter "D")
+  (is-equal (get (get retained 0) "octave") 4)
+  (is-equal (get (get (get retained 0) "pitch") "letter") "C")
+  (bind
+    first-error
+    (intervals-to-notes b255 (get (intervals-from-semitones (array 0 1)) "value")))
+  (is-equal (get (get first-error "error") "tag") "UnrepresentableNote")
+  (is-equal (get (get first-error "error") "absoluteSemitones") 3084)
+  (bind reverse-error (intervals-to-notes-reverse c0 ones))
+  (is-equal (get (get reverse-error "error") "tag") "UnrepresentableNote")
+  (is-equal (get (get reverse-error "error") "absoluteSemitones") 11)
+  (is-thrown (intervals-to-notes c4 42) TypeError)
+  (is-thrown (intervals-to-notes c4 (array (obj :tag "Interval"))) TypeError)
+  (bind cb (get (make-pitch "C" -1) "value"))
+  (bind cb-zero-up (transpose-pitch-up cb (default-interval)))
+  (is-equal (format-pitch cb-zero-up) "B")
+  (bind unusual-pitch (get (make-pitch "C" 13) "value"))
+  (is-equal
+    (format-pitch (transpose-pitch-up unusual-pitch (default-interval)))
+    "C#")
+  (is-equal
+    (format-pitch (transpose-pitch-up (get (make-pitch "C" 0) "value") raw255))
+    "D#")
+  (is-equal (transpose-pitch-up cb one) (pitch-from-interval cb one))
+  (is-equal (transpose-pitch-down cb one) (pitch-from-interval-down cb one)))

@@ -6,6 +6,8 @@
 
 (exports
   make-note
+  note-shape?
+  copy-validated-note
   note-equal?
   absolute-semitones
   format-note
@@ -73,6 +75,16 @@
   (if
     (not (note-shape? note))
     (throw (new TypeError "Expected a valid Note value"))))
+
+(func
+  copy-validated-note
+  :args
+  (:object note)
+  :returns
+  :object
+  :body
+  (assert-note-shape note)
+  (Object:freeze (Note (copy-validated-pitch note:pitch) note:octave)))
 
 (func
   make-note

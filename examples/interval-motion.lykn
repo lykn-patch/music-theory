@@ -1,0 +1,36 @@
+(import
+  "music-theory"
+  (make-pitch
+    make-note
+    interval-from-semitone
+    intervals-from-semitones
+    format-interval
+    intervals-to-notes
+    intervals-to-notes-reverse
+    format-note
+    format-pitch
+    absolute-semitones
+    transpose-pitch-up))
+
+(bind root (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+
+(bind semitones (array 1 2 7))
+
+(bind intervals (get (intervals-from-semitones semitones) "value"))
+
+(bind _ascending (get (intervals-to-notes root intervals) "value"))
+
+(bind _descending (get (intervals-to-notes-reverse root intervals) "value"))
+
+(console:log "Intervals: " (intervals:map format-interval))
+
+(console:log "Ascending from Cb4: " (_ascending:map format-note))
+
+(console:log "Descending from Cb4: " (_descending:map format-note))
+
+(console:log "Ascending sound: " (_ascending:map absolute-semitones))
+
+(console:log
+  "C-flat transposed by a semitone (Pitch class): "
+  (format-pitch
+    (transpose-pitch-up root:pitch (get (interval-from-semitone 1) "value"))))

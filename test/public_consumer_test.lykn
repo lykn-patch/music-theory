@@ -8,7 +8,10 @@
     absolute-semitones
     format-note
     midi-pitch
-    parse-midi-pitch))
+    parse-midi-pitch
+    interval-from-semitone
+    intervals-to-notes
+    format-interval))
 
 (test
   "staged-style public import completes the spelled sound task"
@@ -24,3 +27,12 @@
       (midi-pitch (get (make-note (get (make-pitch "C" 0) "value") 4) "value"))
       "value")
     60))
+
+(test
+  "public interval import builds a spelled motion through the package facade"
+  (bind root (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+  (bind semitone (get (interval-from-semitone 1) "value"))
+  (bind notes (get (intervals-to-notes root (array semitone)) "value"))
+  (is-equal (format-interval semitone) "m2")
+  (is-equal (notes:map format-note) (array "Cb" "C"))
+  (is-equal (notes:map absolute-semitones) (array 59 60)))

@@ -1,0 +1,636 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (pitch-class pitch-from-u8 note-letter-distance pitch-shape?))
+
+(import
+  "./note.js"
+  (note-shape?
+    copy-validated-note
+    absolute-semitones
+    note-from-spelling-and-absolute))
+
+(exports
+  INTERVAL-QUALITIES
+  INTERVAL-NUMBERS
+  INTERVAL-STEPS
+  make-interval
+  default-interval
+  interval-from-semitone
+  intervals-from-semitones
+  interval-equal?
+  interval-compound?
+  simple-interval
+  invert-interval
+  interval-between
+  format-interval
+  format-interval-quality
+  format-interval-number
+  format-interval-step
+  second-note-from
+  second-note-down-from
+  intervals-to-notes
+  intervals-to-notes-reverse
+  transpose-pitch-up
+  transpose-pitch-down
+  pitch-from-interval
+  pitch-from-interval-down
+  interval-shape?
+  copy-validated-interval)
+
+(type
+  Interval
+  (Interval :number semitone-count :string quality :string number :any step))
+
+(bind
+  INTERVAL-QUALITIES
+  (Object:freeze (array "Perfect" "Major" "Minor" "Augmented" "Diminished")))
+
+(bind
+  INTERVAL-NUMBERS
+  (Object:freeze
+    (array
+      "Unison"
+      "Second"
+      "Third"
+      "Fourth"
+      "Fifth"
+      "Sixth"
+      "Seventh"
+      "Octave"
+      "Ninth"
+      "Tenth"
+      "Eleventh"
+      "Twelfth"
+      "Thirteenth"
+      "Fourteenth"
+      "Fifteenth")))
+
+(bind INTERVAL-STEPS (Object:freeze (array "Half" "Whole" "Tritone")))
+
+(bind
+  CANONICAL-INTERVALS
+  (Object:freeze
+    (array
+      (array "Perfect" "Unison" null)
+      (array "Minor" "Second" "Half")
+      (array "Major" "Second" "Whole")
+      (array "Minor" "Third" null)
+      (array "Major" "Third" null)
+      (array "Perfect" "Fourth" null)
+      (array "Diminished" "Fifth" "Tritone")
+      (array "Perfect" "Fifth" null)
+      (array "Minor" "Sixth" null)
+      (array "Major" "Sixth" null)
+      (array "Minor" "Seventh" null)
+      (array "Major" "Seventh" null)
+      (array "Perfect" "Octave" null)
+      (array "Minor" "Ninth" null)
+      (array "Major" "Ninth" null)
+      (array "Minor" "Tenth" null)
+      (array "Major" "Tenth" null)
+      (array "Perfect" "Eleventh" null)
+      (array "Diminished" "Twelfth" null)
+      (array "Perfect" "Twelfth" null)
+      (array "Minor" "Thirteenth" null)
+      (array "Major" "Thirteenth" null)
+      (array "Minor" "Fourteenth" null)
+      (array "Major" "Fourteenth" null)
+      (array "Perfect" "Fifteenth" null))))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  invalid-interval
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "InvalidInterval" :family "Interval")))
+
+(func
+  valid-object?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  valid-byte?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  valid-step?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (or (= value null) (INTERVAL-STEPS:includes value)))
+
+(func
+  interval-shape?
+  :args
+  (:any interval)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? interval)
+    (= interval:tag "Interval")
+    (valid-byte? interval:semitone-count)
+    (INTERVAL-QUALITIES:includes interval:quality)
+    (INTERVAL-NUMBERS:includes interval:number)
+    (valid-step? interval:step)))
+
+(func
+  assert-interval-shape
+  :args
+  (:object interval)
+  :returns
+  :void
+  :body
+  (if
+    (not (interval-shape? interval))
+    (throw (new TypeError "Expected a valid Interval value"))))
+
+(func
+  copy-validated-interval
+  :args
+  (:object interval)
+  :returns
+  :object
+  :body
+  (assert-interval-shape interval)
+  (Object:freeze
+    (Interval
+      interval:semitone-count
+      interval:quality
+      interval:number
+      interval:step)))
+
+(func
+  make-interval
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-object? options))
+    (return (Err (invalid-input "options" options "object"))))
+  (if
+    (or
+      (not (Object:hasOwn options "semitoneCount"))
+      (not (valid-byte? options:semitone-count)))
+    (return
+      (Err
+        (invalid-input "semitoneCount" options:semitone-count "integer 0..255"))))
+  (if
+    (or
+      (not (Object:hasOwn options "quality"))
+      (not (INTERVAL-QUALITIES:includes options:quality)))
+    (return (Err (invalid-input "quality" options:quality "IntervalQuality"))))
+  (if
+    (or
+      (not (Object:hasOwn options "number"))
+      (not (INTERVAL-NUMBERS:includes options:number)))
+    (return (Err (invalid-input "number" options:number "IntervalNumber"))))
+  (if
+    (or (not (Object:hasOwn options "step")) (not (valid-step? options:step)))
+    (return (Err (invalid-input "step" options:step "IntervalStep or null"))))
+  (Ok
+    (Object:freeze
+      (Interval
+        options:semitone-count
+        options:quality
+        options:number
+        options:step))))
+
+(func
+  default-interval
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (Object:freeze (Interval 0 "Perfect" "Unison" null)))
+
+(func
+  canonical-interval
+  :args
+  (:number semitone-count)
+  :returns
+  :object
+  :body
+  (bind fields (get CANONICAL-INTERVALS semitone-count))
+  (Object:freeze
+    (Interval semitone-count (get fields 0) (get fields 1) (get fields 2))))
+
+(func
+  interval-from-semitone
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-byte? value))
+    (return (Err (invalid-input "value" value "integer 0..255"))))
+  (if (> value 24) (return (Err (invalid-interval))))
+  (Ok (canonical-interval value)))
+
+(func
+  intervals-from-semitones
+  :args
+  (:any values)
+  :returns
+  :any
+  :body
+  (if
+    (not (Array:isArray values))
+    (return (Err (invalid-input "values" values "array"))))
+  (if (= values:length 0) (return (Err (invalid-interval))))
+  (bind intervals (cell (array)))
+  (for-of
+    value
+    values
+    (bind result (interval-from-semitone value))
+    (if (= result:tag "Err") (return result))
+    (swap! intervals (fn (:array current) (conj current result:value))))
+  (Ok (Object:freeze (express intervals))))
+
+(func
+  interval-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-interval-shape a)
+  (assert-interval-shape b)
+  (and
+    (= a:semitone-count b:semitone-count)
+    (= a:quality b:quality)
+    (= a:number b:number)
+    (= a:step b:step)))
+
+(func
+  interval-compound?
+  :args
+  (:object interval)
+  :returns
+  :boolean
+  :body
+  (assert-interval-shape interval)
+  (> interval:semitone-count 12))
+
+(func
+  simple-interval
+  :args
+  (:object interval)
+  :returns
+  :object
+  :body
+  (assert-interval-shape interval)
+  (if
+    (<= interval:semitone-count 12)
+    (copy-validated-interval interval)
+    (do
+      (bind remainder (% interval:semitone-count 12))
+      (canonical-interval (? (= remainder 0) 12 remainder)))))
+
+(func
+  invert-interval
+  :args
+  (:object interval)
+  :returns
+  :any
+  :body
+  (assert-interval-shape interval)
+  (bind count interval:semitone-count)
+  (Ok (canonical-interval (? (= count 12) 12 (% (- 12 (% count 12)) 12)))))
+
+(func
+  interval-between
+  :args
+  (:object from :object to)
+  :returns
+  :any
+  :body
+  (if
+    (not (pitch-shape? from))
+    (throw (new TypeError "Expected a valid Pitch value for from")))
+  (if
+    (not (pitch-shape? to))
+    (throw (new TypeError "Expected a valid Pitch value for to")))
+  (bind distance (note-letter-distance from:letter to:letter))
+  (bind
+    number
+    (get
+      (array "Unison" "Second" "Third" "Fourth" "Fifth" "Sixth" "Seventh")
+      distance))
+  (bind semitone-count (% (+ (- (pitch-class to) (pitch-class from)) 12) 12))
+  (bind natural (get (array 0 2 4 5 7 9 11) distance))
+  (bind diff (- semitone-count natural))
+  (bind
+    perfect-kind?
+    (or (= number "Unison") (= number "Fourth") (= number "Fifth")))
+  (bind
+    quality
+    (cond
+      (perfect-kind?
+        (cond
+          ((= diff 0) "Perfect")
+          ((or (= diff 1) (= diff -11)) "Augmented")
+          ((or (= diff -1) (= diff 11)) "Diminished")
+          (:else null)))
+      (:else
+        (cond
+          ((= diff 0) "Major")
+          ((or (= diff -1) (= diff 11)) "Minor")
+          ((or (= diff 1) (= diff -11)) "Augmented")
+          ((or (= diff -2) (= diff 10)) "Diminished")
+          (:else null)))))
+  (if (= quality null) (return (Err (invalid-interval))))
+  (bind
+    step
+    (cond
+      ((= semitone-count 1) "Half")
+      ((= semitone-count 2) "Whole")
+      ((= semitone-count 6) "Tritone")
+      (:else null)))
+  (Ok (Object:freeze (Interval semitone-count quality number step))))
+
+(func
+  format-interval-quality
+  :args
+  (:string quality)
+  :returns
+  :string
+  :body
+  (if
+    (not (INTERVAL-QUALITIES:includes quality))
+    (throw (new TypeError "Expected a valid IntervalQuality")))
+  (cond
+    ((= quality "Perfect") "P")
+    ((= quality "Major") "M")
+    ((= quality "Minor") "m")
+    ((= quality "Augmented") "A")
+    (:else "d")))
+
+(func
+  format-interval-number
+  :args
+  (:string number)
+  :returns
+  :string
+  :body
+  (if
+    (not (INTERVAL-NUMBERS:includes number))
+    (throw (new TypeError "Expected a valid IntervalNumber")))
+  (cond
+    ((= number "Unison") "1")
+    ((= number "Second") "2")
+    ((= number "Third") "3")
+    ((= number "Fourth") "4")
+    ((= number "Fifth") "5")
+    ((= number "Sixth") "6")
+    ((= number "Seventh") "7")
+    ((= number "Octave") "8")
+    ((= number "Ninth") "9")
+    ((= number "Tenth") "10")
+    ((= number "Eleventh") "11")
+    ((= number "Twelfth") "12")
+    ((= number "Thirteenth") "13")
+    ((= number "Fourteenth") "14")
+    (:else "15")))
+
+(func
+  format-interval-step
+  :args
+  (:string step)
+  :returns
+  :string
+  :body
+  (if
+    (not (INTERVAL-STEPS:includes step))
+    (throw (new TypeError "Expected a valid IntervalStep")))
+  step)
+
+(func
+  format-interval
+  :args
+  (:object interval)
+  :returns
+  :string
+  :body
+  (assert-interval-shape interval)
+  (cond
+    ((or (= interval:number "Unison") (= interval:number "Octave")) "1")
+    ((or
+  (and (= interval:quality "Diminished") (= interval:number "Fifth"))
+  (and (= interval:quality "Augmented") (= interval:number "Fourth")))
+      "T")
+    (:else
+      (template
+        (format-interval-quality interval:quality)
+        (format-interval-number interval:number)))))
+
+(func
+  iterable?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= value null)
+    (or (= (js:typeof value) "object") (= (js:typeof value) "function"))
+    (= (js:typeof (get value Symbol.iterator)) "function")))
+
+(func
+  assert-iterable
+  :args
+  (:any values)
+  :returns
+  :void
+  :body
+  (if
+    (not (iterable? values))
+    (throw (new TypeError "Expected an iterable of Interval values"))))
+
+(func
+  second-note-from
+  :args
+  (:object interval :object first-note)
+  :returns
+  :any
+  :body
+  (assert-interval-shape interval)
+  (if
+    (not (note-shape? first-note))
+    (throw (new TypeError "Expected a valid Note value")))
+  (bind count interval:semitone-count)
+  (if (= count 0) (return (Ok (copy-validated-note first-note))))
+  (bind target (+ (absolute-semitones first-note) count))
+  (bind pitch-result (pitch-from-u8 (% (+ (% target 12) 12) 12)))
+  (bind pitch pitch-result:value)
+  (note-from-spelling-and-absolute pitch target))
+
+(func
+  second-note-down-from
+  :args
+  (:object interval :object first-note)
+  :returns
+  :any
+  :body
+  (assert-interval-shape interval)
+  (if
+    (not (note-shape? first-note))
+    (throw (new TypeError "Expected a valid Note value")))
+  (bind count interval:semitone-count)
+  (if (= count 0) (return (Ok (copy-validated-note first-note))))
+  (bind target (- (absolute-semitones first-note) count))
+  (bind pitch-result (pitch-from-u8 (% (+ (% target 12) 12) 12)))
+  (bind pitch pitch-result:value)
+  (note-from-spelling-and-absolute pitch target))
+
+(func
+  intervals-to-notes
+  :args
+  (:object root :any intervals)
+  :returns
+  :any
+  :body
+  (if
+    (not (note-shape? root))
+    (throw (new TypeError "Expected a valid Note value for root")))
+  (assert-iterable intervals)
+  (bind notes (cell (array (copy-validated-note root))))
+  (bind current (cell (copy-validated-note root)))
+  (for-of
+    interval
+    intervals
+    (if
+      (not (interval-shape? interval))
+      (throw (new TypeError "Expected a valid Interval value")))
+    (bind result (second-note-from interval (express current)))
+    (if (= result:tag "Err") (return result))
+    (reset! current result:value)
+    (swap! notes (fn (:array values) (conj values result:value))))
+  (Ok (Object:freeze (express notes))))
+
+(func
+  intervals-to-notes-reverse
+  :args
+  (:object root :any intervals)
+  :returns
+  :any
+  :body
+  (if
+    (not (note-shape? root))
+    (throw (new TypeError "Expected a valid Note value for root")))
+  (assert-iterable intervals)
+  (bind collected (cell (array)))
+  (for-of
+    interval
+    intervals
+    (if
+      (not (interval-shape? interval))
+      (throw (new TypeError "Expected a valid Interval value")))
+    (swap!
+      collected
+      (fn (:array values) (conj values (copy-validated-interval interval)))))
+  (bind collected-values (express collected))
+  (bind reversed (collected-values:toReversed))
+  (bind notes (cell (array (copy-validated-note root))))
+  (bind current (cell (copy-validated-note root)))
+  (for-of
+    interval
+    reversed
+    (bind result (second-note-down-from interval (express current)))
+    (if (= result:tag "Err") (return result))
+    (reset! current result:value)
+    (swap! notes (fn (:array values) (conj values result:value))))
+  (Ok (Object:freeze (express notes))))
+
+(func
+  modular-pitch
+  :args
+  (:number pitch-class-value)
+  :returns
+  :object
+  :body
+  (bind result (pitch-from-u8 pitch-class-value))
+  result:value)
+
+(func
+  transpose-pitch-up
+  :args
+  (:object pitch :object interval)
+  :returns
+  :object
+  :body
+  (if
+    (not (pitch-shape? pitch))
+    (throw (new TypeError "Expected a valid Pitch value")))
+  (assert-interval-shape interval)
+  (bind pc (pitch-class pitch))
+  (bind offset (% interval:semitone-count 12))
+  (modular-pitch (% (+ pc offset) 12)))
+
+(func
+  transpose-pitch-down
+  :args
+  (:object pitch :object interval)
+  :returns
+  :object
+  :body
+  (if
+    (not (pitch-shape? pitch))
+    (throw (new TypeError "Expected a valid Pitch value")))
+  (assert-interval-shape interval)
+  (bind pc (pitch-class pitch))
+  (bind offset (% interval:semitone-count 12))
+  (modular-pitch (% (+ (- pc offset) 12) 12)))
+
+(func
+  pitch-from-interval
+  :args
+  (:object pitch :object interval)
+  :returns
+  :object
+  :body
+  (transpose-pitch-up pitch interval))
+
+(func
+  pitch-from-interval-down
+  :args
+  (:object pitch :object interval)
+  :returns
+  :object
+  :body
+  (transpose-pitch-down pitch interval))
