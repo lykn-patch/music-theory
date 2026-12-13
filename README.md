@@ -74,7 +74,8 @@ octaves to the stored `Note` domain.
 
 The interval example builds ascending and descending spelled-note lines from
 C-flat 4, shows interval symbols and signed sounds, and demonstrates that
-Pitch transposition wraps pitch class while Note motion retains register.
+Pitch transposition wraps pitch class while Note motion uses the full signed
+sound count to solve a written register.
 
 ```lykn,run
 (import-macros "testing" (is is-equal))
@@ -89,14 +90,41 @@ Pitch transposition wraps pitch class while Note motion retains register.
 (is-equal (get (parse-midi-pitch "C-1") "value") 0)
 ```
 
-Intervals retain their spelling metadata separately from their semitone
-count. `make-interval` accepts any integer count from 0 through 255 and checks
-each named field; `interval-from-semitone` creates the canonical interval for
-counts 0 through 24. Pitch transposition uses the count modulo 12. Note motion
-instead adds or subtracts the full count and returns `UnrepresentableNote`
-when the resulting register cannot fit the stored octave range. The interval
-sequences include a copied root as their first note and preserve input order;
-the reverse sequence walks the supplied intervals backward and descends.
+`make-interval(options)` takes an object with all four required fields:
+`:semitone-count` (integer 0–255), `:quality`, `:number`, and `:step`. The
+quality, number, and step values are checked independently; `:step` must be
+present and may be `null` to represent no step. This creates a raw interval,
+so its valid spelling metadata is preserved even when it differs from the
+canonical interval for that count. For example, this is a valid raw spelling
+of five semitones, not a canonical perfect fourth:
+
+```lykn
+(import "music-theory" (make-interval))
+(make-interval
+  (obj :semitone-count 5 :quality "Augmented" :number "Second" :step "Half"))
+```
+
+`interval-from-semitone(count)` instead constructs the canonical interval for
+counts 0 through 24; `intervals-from-semitones(counts)` constructs a nonempty
+array of those canonical intervals. Pitch transposition uses the interval
+count modulo 12 and canonicalizes the resulting pitch, including for count
+zero. Note motion adds or subtracts the full count. At count zero it copies
+the input note's written pitch and octave; at a nonzero count it selects the
+canonical-sharp target pitch class and solves the written octave from the
+target sound. It returns `UnrepresentableNote` when that octave cannot fit the
+stored range, without imposing a MIDI-range limit. Thus moving C-flat 4 up one
+semitone yields C 4 at sound 60, while zero motion preserves an unusual
+spelling such as C+13 at octave 7. Interval sequences include a copied root as their
+first note and preserve input order; the reverse sequence walks the supplied
+intervals backward and descends.
+
+The interval functions' argument order is `second-note-from(interval, note)`
+and `second-note-down-from(interval, note)`; `intervals-to-notes(root,
+intervals)` and `intervals-to-notes-reverse(root, intervals)`; and
+`transpose-pitch-up(pitch, interval)` / `transpose-pitch-down(pitch,
+interval)`. `pitch-from-interval(pitch, interval)` and
+`pitch-from-interval-down(pitch, interval)` are aliases for the two Pitch
+transposition functions.
 
 ```lykn,run
 (import "music-theory" (make-pitch make-note interval-from-semitone
@@ -138,8 +166,9 @@ The parser distinguishes malformed notation (`InvalidPitch`) from valid
 out-of-MIDI sound (`MidiPitchOutOfRange`).
 
 Interval spelling is preserved for raw values, while count-based construction
-uses the canonical 0–24 table. Note motion preserves written spelling and the
-full count; Pitch transposition uses modulo 12. `KeySignature` and generic
+uses the canonical 0–24 table. Note motion has a spelling-preserving zero
+case and uses the full count with canonical target spelling for nonzero motion;
+Pitch transposition uses modulo 12. `KeySignature` and generic
 `Notes` formatting/output are later Arc01 owners. Raw serde-like Pitch,
 Note, Interval and Chord wire adapters belong to Slice05. The source reference
 is `music-comp-mt` 0.7.0 at `b5fc62a80ecf242abe8596e52b31655f44e3589a`;

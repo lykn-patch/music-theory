@@ -315,7 +315,7 @@
   :object
   :body
   (assert-interval-shape interval)
-  (if
+  (?
     (<= interval:semitone-count 12)
     (copy-validated-interval interval)
     (do
@@ -469,7 +469,7 @@
   (and
     (!= value null)
     (or (= (js:typeof value) "object") (= (js:typeof value) "function"))
-    (= (js:typeof (get value Symbol.iterator)) "function")))
+    (= (js:typeof (get value Symbol:iterator)) "function")))
 
 (func
   assert-iterable
