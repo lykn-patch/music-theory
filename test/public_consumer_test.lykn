@@ -7,6 +7,7 @@
     note-equal?
     absolute-semitones
     format-note
+    format-pitch
     midi-pitch
     parse-midi-pitch
     interval-from-semitone
@@ -18,7 +19,14 @@
     chord-notes
     with-chord-kind
     chord-equal?
-    parse-pitch-prefix))
+    parse-pitch-prefix
+    parse-chord
+    chord-from-intervals
+    identify-chords
+    format-produced-notes
+    write-produced-notes
+    format-chord-error
+    chord-error-cause))
 
 (test
   "staged-style public import completes the spelled sound task"
@@ -75,3 +83,63 @@
   (is-equal double:token "C𝄪")
   (is-equal double:end-utf16 3)
   (is-equal double:end-utf8 5))
+
+(test
+  "public recognition, spelling, Notes output and errors compose through the facade"
+  (bind chord (get (parse-chord "C# minor major seventh") "value"))
+  (is-equal chord:quality "Minor")
+  (is-equal chord:number "MajorSeventh")
+  (bind notes (get (chord-notes chord) "value"))
+  (is-equal
+    (notes:map (fn (:object note) (format-pitch note:pitch)))
+    (array "C#" "E" "G#" "B#"))
+  (is-equal (notes:map (fn (:object note) note:octave)) (array 4 4 4 4))
+  (is-equal (notes:map absolute-semitones) (array 61 64 68 72))
+  (bind formatted (format-produced-notes (fn () (chord-notes chord))))
+  (is-equal formatted:value "Notes:\n  1: C#\n  2: E\n  3: G#\n  4: B#\n")
+  (bind
+    bass-set
+    (array
+      (get (make-pitch "E" 0) "value")
+      (get (make-pitch "G" 0) "value")
+      (get (make-pitch "C" 0) "value")))
+  (bind candidates (get (identify-chords bass-set) "value"))
+  (is-equal candidates:length 1)
+  (is-equal (get (get candidates 0) "inversion") 1)
+  (is-equal (chord-pitch-classes (get candidates 0)) (array 4 7 0))
+  (bind
+    failure
+    (get
+      (chord-from-intervals (get (make-pitch "C" 0) "value") (array 3 4 3 4))
+      "error"))
+  (is-equal
+    (format-chord-error failure)
+    "unknown chord interval pattern: [3, 4, 3, 4]")
+  (is-equal (chord-error-cause failure) null)
+  (bind events (cell (array)))
+  (bind
+    production
+    (write-produced-notes
+      (fn
+        ()
+        (chord-notes
+          (get
+            (make-chord
+              (obj
+                :root
+                (get (make-pitch "B" 0) "value")
+                :quality
+                "Major"
+                :number
+                "Triad"
+                :octave
+                255))
+            "value")))
+      (fn
+        (:string text)
+        (swap! events (fn (:array values) (conj values text)))
+        (Ok null))))
+  (is-equal production:error:tag "Production")
+  (is-equal production:error:cause:tag "Note")
+  (is-equal production:error:cause:cause:tag "UnrepresentableNote")
+  (is-equal (express events) (array)))

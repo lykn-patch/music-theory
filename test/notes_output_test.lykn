@@ -1,0 +1,142 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (Ok Err make-pitch make-note format-produced-notes write-produced-notes))
+
+(func value-of :args (:any result) :returns :any :body result:value)
+
+(func
+  note
+  :args
+  (:string letter :number accidental :number octave)
+  :returns
+  :object
+  :body
+  (value-of (make-note (value-of (make-pitch letter accidental)) octave)))
+
+(func
+  caught-value
+  :args
+  (:function operation)
+  :returns
+  :any
+  :body
+  (try (operation) (catch error (return error)))
+  null)
+
+(bind PRODUCER-THROWN (new Error "producer sentinel"))
+
+(bind SINK-THROWN (new Error "sink sentinel"))
+
+(func throw-producer :args () :returns :any :body (throw PRODUCER-THROWN))
+
+(func throw-sink :args (:string text) :returns :any :body (throw SINK-THROWN))
+
+(test
+  "formatting is exact, symbolic, and does not mutate or freeze caller notes"
+  (bind first (note "C" 1 4))
+  (bind second (note "B" 1 4))
+  (bind notes (array first second))
+  (bind result (format-produced-notes (fn () (Ok notes))))
+  (bind empty-result (format-produced-notes (fn () (Ok (array)))))
+  (is-equal result:value "Notes:\n  1: C#\n  2: B#\n")
+  (is-equal empty-result:value "Notes:\n")
+  (is-equal (Object:isFrozen notes) false)
+  (is-equal (Object:isFrozen first) true)
+  (is-equal (Object:isFrozen (note "C" 0 255)) true)
+  (bind
+    mutable-note
+    (obj
+      :tag
+      "Note"
+      :pitch
+      (obj :tag "Pitch" :letter "C" :accidental -1)
+      :octave
+      4))
+  (bind mutable-notes (array mutable-note))
+  (bind mutable-result (format-produced-notes (fn () (Ok mutable-notes))))
+  (is-equal mutable-result:value "Notes:\n  1: Cb\n")
+  (is-equal (Object:isFrozen mutable-notes) false)
+  (is-equal (Object:isFrozen mutable-note) false)
+  (is-equal (Object:isFrozen mutable-note:pitch) false))
+
+(test
+  "producer runs once before one complete synchronous sink call"
+  (bind events (cell (array)))
+  (bind notes (array (note "C" 0 4) (note "E" 0 4)))
+  (bind
+    producer
+    (fn () (swap! events (fn (:array values) (conj values "produce"))) (Ok notes)))
+  (bind
+    sink
+    (fn
+      (:string text)
+      (swap! events (fn (:array values) (conj values text)))
+      (Ok null)))
+  (bind written (write-produced-notes producer sink))
+  (is-equal written:value null)
+  (is-equal (express events) (array "produce" "Notes:\n  1: C\n  2: E\n")))
+
+(test
+  "production and output failures preserve exact causes and phases"
+  (bind cause (obj :tag "IoLike"))
+  (bind sink-calls (cell 0))
+  (bind
+    production
+    (write-produced-notes
+      (fn () (Err cause))
+      (fn (:string ignored) (swap! sink-calls inc) (Ok null))))
+  (is-equal production:tag "Err")
+  (is-equal production:error:tag "Production")
+  (is-equal production:error:family "NotesOutput")
+  (is-equal production:error:cause cause)
+  (is-equal (express sink-calls) 0)
+  (bind sink-cause (obj :tag "SinkFailure"))
+  (bind
+    output
+    (write-produced-notes
+      (fn () (Ok (array (note "C" 0 255))))
+      (fn (:string ignored) (Err sink-cause))))
+  (is-equal output:error:tag "Output")
+  (is-equal output:error:cause sink-cause)
+  (bind
+    undefined-cause
+    (write-produced-notes (fn () (Err undefined)) (fn (:string x) (Ok null))))
+  (is-equal (Object:hasOwn undefined-cause:error "cause") true)
+  (is-equal undefined-cause:error:cause undefined)
+  (bind
+    null-cause
+    (write-produced-notes (fn () (Err null)) (fn (:string x) (Ok null))))
+  (is-equal null-cause:error:cause null))
+
+(test
+  "ordinary callback and protocol guards reject annotation-only misuse"
+  (is-thrown (format-produced-notes 42) TypeError)
+  (is-thrown (format-produced-notes (fn () null)) TypeError)
+  (is-thrown (format-produced-notes (fn () (obj :tag "Ok"))) TypeError)
+  (is-thrown
+    (format-produced-notes (fn () (Ok (array (obj :tag "Note")))))
+    TypeError)
+  (is-thrown (format-produced-notes (fn () (Ok (array undefined)))) TypeError)
+  (is-thrown (write-produced-notes 42 (fn (:string x) (Ok null))) TypeError)
+  (is-thrown (write-produced-notes (fn () (Ok (array))) 42) TypeError)
+  (is-thrown
+    (write-produced-notes (fn () (Ok (array))) (fn (:string x) (Ok undefined)))
+    TypeError)
+  (is-thrown
+    (write-produced-notes
+      (fn () (Ok (array)))
+      (fn (:string x) (Promise:resolve (Ok null))))
+    TypeError)
+  (is-equal
+    (=
+      (caught-value (fn () (format-produced-notes throw-producer)))
+      PRODUCER-THROWN)
+    true)
+  (is-equal
+    (=
+      (caught-value
+        (fn () (write-produced-notes (fn () (Ok (array))) throw-sink)))
+      SINK-THROWN)
+    true))

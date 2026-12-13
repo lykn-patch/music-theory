@@ -1,0 +1,83 @@
+(import
+  "music-theory"
+  (Ok
+    make-pitch
+    make-chord
+    parse-chord
+    chord-from-intervals
+    identify-chords
+    chord-notes
+    format-pitch
+    absolute-semitones
+    format-produced-notes
+    write-produced-notes
+    format-chord-error))
+
+(bind _parsed (parse-chord "C# minor major seventh"))
+
+(bind chord _parsed:value)
+
+(bind _notes (chord-notes chord))
+
+(console:log (_notes:value:map (fn (:object note) (format-pitch note:pitch))))
+
+(console:log (_notes:value:map absolute-semitones))
+
+(console:log (format-produced-notes (fn () (chord-notes chord))))
+
+(bind
+  _identified
+  (identify-chords
+    (array
+      (get (make-pitch "E" 0) "value")
+      (get (make-pitch "G" 0) "value")
+      (get (make-pitch "C" 0) "value"))))
+
+(bind _candidates (_identified:value:map (fn (:object candidate) candidate)))
+
+(for-of
+  candidate
+  _candidates
+  (bind candidate-notes (get (chord-notes candidate) "value"))
+  (console:log
+    (obj
+      :root
+      (format-pitch candidate:root)
+      :quality
+      candidate:quality
+      :number
+      candidate:number
+      :inversion
+      candidate:inversion
+      :recipe
+      (candidate:intervals:map (fn (:object interval) interval:semitone-count))
+      :sounds
+      (candidate-notes:map absolute-semitones))))
+
+(bind
+  _unknown
+  (chord-from-intervals (get (make-pitch "C" 0) "value") (array 3 4 3 4)))
+
+(if (= _unknown:tag "Err") (console:log (format-chord-error _unknown:error)))
+
+(bind
+  high-chord
+  (get
+    (make-chord
+      (obj
+        :root
+        (get (make-pitch "B" 0) "value")
+        :quality
+        "Major"
+        :number
+        "Triad"
+        :octave
+        255))
+    "value"))
+
+(console:log (chord-notes high-chord))
+
+(console:log
+  (write-produced-notes
+    (fn () (chord-notes chord))
+    (fn (:string text) (console:log text) (Ok null))))

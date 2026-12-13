@@ -71,6 +71,30 @@
     with-chord-root
     with-chord-octave
     with-chord-kind
-    with-chord-inversion))
+    with-chord-inversion
+    chord-from-intervals
+    chord-from-string
+    identify-chords))
+
+(export
+  "./chord-recognition.js"
+  (names parse-chord parse-chord-quality-prefix parse-chord-number-prefix))
+
+(export "./notes-output.js" (names format-produced-notes write-produced-notes))
+
+(export
+  "./errors.js"
+  (names
+    format-note-error
+    format-interval-error
+    format-chord-error
+    note-error-cause
+    interval-error-cause
+    chord-error-cause
+    note-error-equal?
+    interval-error-equal?
+    chord-error-equal?
+    format-notes-output-error
+    notes-output-error-cause))
 
 (export "./result.js" (names Ok Err))

@@ -6,12 +6,14 @@
     make-pitch
     pitch-class
     pitch-from-u8
+    parse-pitch
+    unicode-scalar-string?
     pitch-shape?
     copy-validated-pitch))
 
 (import
   "./note.js"
-  (make-note absolute-semitones note-from-spelling-and-absolute))
+  (make-note absolute-semitones note-from-spelling-and-absolute rust-whitespace?))
 
 (import
   "./interval.js"
@@ -32,6 +34,9 @@
   with-chord-octave
   with-chord-kind
   with-chord-inversion
+  chord-from-intervals
+  chord-from-string
+  identify-chords
   chord-shape?
   copy-validated-chord
   spelled-chord-tones)
@@ -77,6 +82,35 @@
 (bind SUSPENDED2-LETTER-OFFSETS (Object:freeze (array 0 1 4 6 1 3 5)))
 
 (bind SUSPENDED4-LETTER-OFFSETS (Object:freeze (array 0 3 4 6 1 3 5)))
+
+(bind
+  CHORD-RECOGNITION-PATTERNS
+  (Object:freeze
+    (array
+      (array (array 4 3) "Major" "Triad")
+      (array (array 3 4) "Minor" "Triad")
+      (array (array 2 5) "Suspended2" "Triad")
+      (array (array 5 2) "Suspended4" "Triad")
+      (array (array 4 4) "Augmented" "Triad")
+      (array (array 3 3) "Diminished" "Triad")
+      (array (array 4 3 4) "Major" "Seventh")
+      (array (array 3 4 3) "Minor" "Seventh")
+      (array (array 4 4 2) "Augmented" "Seventh")
+      (array (array 4 4 3) "Augmented" "MajorSeventh")
+      (array (array 3 3 3) "Diminished" "Seventh")
+      (array (array 3 3 4) "HalfDiminished" "Seventh")
+      (array (array 3 4 4) "Minor" "MajorSeventh")
+      (array (array 4 3 3) "Dominant" "Seventh")
+      (array (array 2 5 3) "Suspended2" "Seventh")
+      (array (array 5 2 3) "Suspended4" "Seventh")
+      (array (array 4 3 3 4) "Dominant" "Ninth")
+      (array (array 4 3 4 3) "Major" "Ninth")
+      (array (array 4 3 3 4 3) "Dominant" "Eleventh")
+      (array (array 4 3 4 3 3) "Major" "Eleventh")
+      (array (array 3 4 3 4 3) "Minor" "Eleventh")
+      (array (array 4 3 3 4 3 4) "Dominant" "Thirteenth")
+      (array (array 4 3 4 3 3 4) "Major" "Thirteenth")
+      (array (array 3 4 3 4 3 4) "Minor" "Thirteenth"))))
 
 (bind
   CHORD-RECIPE-STEPS
@@ -292,6 +326,214 @@
       options:quality
       options:number
       (% raw-inversion tone-count))))
+
+(func
+  chord-pattern-for-steps
+  :args
+  (:array steps)
+  :returns
+  :any
+  :body
+  (for-of
+    pattern
+    CHORD-RECOGNITION-PATTERNS
+    (bind expected (get pattern 0))
+    (if
+      (and
+        (= steps:length expected:length)
+        (steps:every
+          (fn (:number value :number index) (= value (get expected index)))))
+      (return
+        (Object:freeze (obj :quality (get pattern 1) :number (get pattern 2))))))
+  null)
+
+(func
+  chord-from-intervals
+  :args
+  (:any root :any steps)
+  :returns
+  :any
+  :body
+  (if
+    (not (pitch-shape? root))
+    (return (Err (invalid-input "root" root "Pitch"))))
+  (if
+    (not (Array:isArray steps))
+    (return (Err (invalid-input "steps" steps "array"))))
+  (bind copied (cell (array)))
+  (for-of
+    (array index value)
+    (steps:entries)
+    (if
+      (not (valid-byte? value))
+      (return
+        (Err (invalid-input (template "steps[" index "]") value "integer 0..255"))))
+    (swap! copied (fn (:array values) (conj values value))))
+  (bind values (Object:freeze (express copied)))
+  (bind pattern (chord-pattern-for-steps values))
+  (if
+    (= pattern null)
+    (return
+      (Err
+        (Object:freeze
+          (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals values)))))
+  (make-chord (obj :root root :quality pattern:quality :number pattern:number)))
+
+(func
+  chord-from-string
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (if
+    (!= (js:typeof text) "string")
+    (return (Err (invalid-input "text" text "string"))))
+  (if
+    (not (unicode-scalar-string? text))
+    (return (Err (invalid-input "text" text "Unicode scalar string"))))
+  (bind clean (text:replace (regex "," "g") ""))
+  (bind characters (Array:from clean))
+  (bind tokens (cell (array)))
+  (bind start (cell 0))
+  (bind offset (cell 0))
+  (for-of
+    character
+    characters
+    (if
+      (rust-whitespace? character)
+      (do
+        (if
+          (> (express offset) (express start))
+          (swap!
+            tokens
+            (fn
+              (:array values)
+              (conj values (clean:substring (express start) (express offset))))))
+        (reset! start (+ (express offset) character:length))))
+    (reset! offset (+ (express offset) character:length)))
+  (if
+    (< (express start) clean:length)
+    (swap!
+      tokens
+      (fn (:array values) (conj values (clean:substring (express start))))))
+  (bind parsed (cell (array)))
+  (for-of
+    token
+    (express tokens)
+    (bind result (parse-pitch token))
+    (if
+      (= result:tag "Err")
+      (return
+        (Err (Object:freeze (obj :tag "InvalidNote" :family "Chord" :note token))))
+      (swap! parsed (fn (:array values) (conj values result:value)))))
+  (bind pitches (express parsed))
+  (if
+    (< pitches:length 2)
+    (return
+      (Err
+        (Object:freeze
+          (obj :tag "InvalidNote" :family "Chord" :note "need at least 2 notes")))))
+  (bind root (get pitches 0))
+  (bind previous-pc (cell (pitch-class root)))
+  (bind steps (cell (array)))
+  (for-of
+    pitch
+    (pitches:slice 1)
+    (bind pc (pitch-class pitch))
+    (swap!
+      steps
+      (fn
+        (:array values)
+        (conj
+          values
+          (?
+            (< pc (express previous-pc))
+            (+ pc 12 (- (express previous-pc)))
+            (- pc (express previous-pc))))))
+    (reset! previous-pc pc))
+  (chord-from-intervals root (express steps)))
+
+(func
+  identify-chords
+  :args
+  (:any pitches)
+  :returns
+  :any
+  :body
+  (if
+    (not (Array:isArray pitches))
+    (return (Err (invalid-input "pitches" pitches "array"))))
+  (bind copied (cell (array)))
+  (for-of
+    (array index pitch)
+    (pitches:entries)
+    (if
+      (not (pitch-shape? pitch))
+      (return (Err (invalid-input (template "pitches[" index "]") pitch "Pitch"))))
+    (swap! copied (fn (:array values) (conj values (copy-validated-pitch pitch)))))
+  (bind values (express copied))
+  (if (< values:length 2) (return (Ok (Object:freeze (array)))))
+  (bind pcs (values:map pitch-class))
+  (bind results (cell (array)))
+  (for-of
+    (array root-index root)
+    (values:entries)
+    (bind root-pc (get pcs root-index))
+    (bind relatives (cell (array 0)))
+    (for-of
+      (array index pc)
+      (pcs:entries)
+      (if
+        (!= index root-index)
+        (swap!
+          relatives
+          (fn (:array current) (conj current (% (+ pc 12 (- root-pc)) 12))))))
+    (bind relative-values (express relatives))
+    (bind ordered (relative-values:toSorted (fn (:number a :number b) (- a b))))
+    (bind steps (cell (array)))
+    (bind previous (cell 0))
+    (for-of
+      (array index pc)
+      (ordered:entries)
+      (if
+        (> index 0)
+        (do
+          (swap!
+            steps
+            (fn (:array current) (conj current (- pc (express previous)))))
+          (reset! previous pc))))
+    (bind pattern (chord-pattern-for-steps (express steps)))
+    (if
+      (!= pattern null)
+      (do
+        (bind
+          initial
+          (make-chord
+            (obj :root root :quality pattern:quality :number pattern:number)))
+        (bind tone-pcs (chord-pitch-classes initial:value))
+        (bind inversion (cell 0))
+        (bind found-bass? (cell false))
+        (for-of
+          (array index pc)
+          (tone-pcs:entries)
+          (if
+            (and (not (express found-bass?)) (= pc (get pcs 0)))
+            (do (reset! inversion index) (reset! found-bass? true))))
+        (bind
+          candidate
+          (make-chord
+            (obj
+              :root
+              root
+              :quality
+              pattern:quality
+              :number
+              pattern:number
+              :inversion
+              (express inversion))))
+        (swap! results (fn (:array current) (conj current candidate:value))))))
+  (Ok (Object:freeze (express results))))
 
 (func
   chord-shape?

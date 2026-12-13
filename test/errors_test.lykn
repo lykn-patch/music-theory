@@ -1,0 +1,217 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (Ok
+    Err
+    format-note-error
+    format-interval-error
+    format-chord-error
+    note-error-cause
+    interval-error-cause
+    chord-error-cause
+    note-error-equal?
+    interval-error-equal?
+    chord-error-equal?
+    format-notes-output-error
+    notes-output-error-cause
+    make-pitch))
+
+(func
+  caught-value
+  :args
+  (:function operation)
+  :returns
+  :any
+  :body
+  (try (operation) (catch error (return error)))
+  null)
+
+(bind FORMATTER-THROWN (new Error "formatter sentinel"))
+
+(func
+  throw-formatter
+  :args
+  (:any cause)
+  :returns
+  :any
+  :body
+  (throw FORMATTER-THROWN))
+
+(test
+  "source Note and Interval displays preserve complete coordinates and family"
+  (is-equal (format-note-error (obj :tag "InvalidPitch")) "invalid pitch class")
+  (is-equal
+    (format-note-error
+      (obj :tag "MidiPitchOutOfRange" :absoluteSemitones -2147483648))
+    "absolute semitone -2147483648 is outside MIDI range 0..=127")
+  (is-equal
+    (format-note-error
+      (obj
+        :tag
+        "UnrepresentableNote"
+        :pitch
+        (get (make-pitch "C" -1) "value")
+        :absoluteSemitones
+        2147483647))
+    "pitch Cb cannot represent absolute semitone 2147483647 in a written octave")
+  (is-equal
+    (format-interval-error (obj :tag "InvalidInterval" :family "Interval"))
+    "invalid interval")
+  (is-equal
+    (note-error-equal?
+      (obj :tag "MidiPitchOutOfRange" :absoluteSemitones -2147483648)
+      (obj :tag "MidiPitchOutOfRange" :absoluteSemitones -2147483648))
+    true)
+  (is-equal
+    (note-error-equal?
+      (obj :tag "MidiPitchOutOfRange" :absoluteSemitones 1)
+      (obj :tag "MidiPitchOutOfRange" :absoluteSemitones 2))
+    false)
+  (is-equal
+    (note-error-equal?
+      (obj
+        :tag
+        "UnrepresentableNote"
+        :pitch
+        (get (make-pitch "C" -1) "value")
+        :absoluteSemitones
+        60)
+      (obj
+        :tag
+        "UnrepresentableNote"
+        :pitch
+        (get (make-pitch "B" 0) "value")
+        :absoluteSemitones
+        60))
+    false)
+  (is-equal
+    (note-error-equal?
+      (obj :tag "InvalidPitch")
+      (obj :tag "MidiPitchOutOfRange" :absoluteSemitones 0))
+    false)
+  (is-equal (note-error-cause (obj :tag "InvalidPitch")) null)
+  (is-equal
+    (interval-error-equal?
+      (obj :tag "InvalidInterval" :family "Interval")
+      (obj :tag "InvalidInterval" :family "Interval"))
+    true)
+  (is-equal
+    (interval-error-cause (obj :tag "InvalidInterval" :family "Interval"))
+    null)
+  (is-thrown
+    (format-interval-error (obj :tag "InvalidInterval" :family "Scale"))
+    TypeError))
+
+(test
+  "Chord passive errors display, compare structurally, and retain nested cause identity"
+  (is-equal
+    (format-chord-error (obj :tag "InvalidRegex" :family "Chord"))
+    "invalid regex")
+  (is-equal
+    (format-chord-error
+      (obj :tag "InvalidNote" :family "Chord" :note "C𝄞minor"))
+    "invalid note: C𝄞minor")
+  (is-equal
+    (format-chord-error
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array)))
+    "unknown chord interval pattern: []")
+  (is-equal
+    (format-chord-error
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array 4 3)))
+    "unknown chord interval pattern: [4, 3]")
+  (is-equal
+    (format-chord-error
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array 255)))
+    "unknown chord interval pattern: [255]")
+  (bind nested (obj :tag "MidiPitchOutOfRange" :absoluteSemitones 2147483647))
+  (bind chord-error (obj :tag "Note" :family "Chord" :cause nested))
+  (is-equal
+    (format-chord-error chord-error)
+    "absolute semitone 2147483647 is outside MIDI range 0..=127")
+  (is-equal (chord-error-cause chord-error) nested)
+  (is-equal (chord-error-cause (obj :tag "InvalidRegex" :family "Chord")) null)
+  (is-equal
+    (chord-error-equal?
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array 4 3))
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array 4 3)))
+    true)
+  (is-equal
+    (chord-error-equal?
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array 4 3))
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array 3 4)))
+    false)
+  (is-equal
+    (chord-error-equal?
+      (obj :tag "InvalidNote" :family "Chord" :note "C")
+      (obj :tag "InvalidNote" :family "Chord" :note "D"))
+    false)
+  (is-thrown
+    (format-chord-error
+      (obj
+        :tag
+        "UnknownIntervalPattern"
+        :family
+        "Chord"
+        :intervals
+        (array 4 undefined)))
+    TypeError)
+  (is-equal
+    (chord-error-equal?
+      (obj :tag "Note" :family "Chord" :cause (obj :tag "InvalidPitch"))
+      (obj :tag "Note" :family "Chord" :cause (obj :tag "InvalidPitch")))
+    true)
+  (is-equal
+    (chord-error-equal?
+      (obj :tag "Note" :family "Chord" :cause (obj :tag "InvalidPitch"))
+      (obj
+        :tag
+        "Note"
+        :family
+        "Chord"
+        :cause
+        (obj :tag "MidiPitchOutOfRange" :absoluteSemitones 0)))
+    false)
+  (is-thrown
+    (format-chord-error
+      (obj :tag "UnknownIntervalPattern" :family "Chord" :intervals (array 256)))
+    TypeError))
+
+(test
+  "NotesOutput delegates cause rendering exactly once and preserves arbitrary causes"
+  (bind cause (obj :tag "CallerCause"))
+  (bind calls (cell 0))
+  (bind error (obj :tag "Production" :family "NotesOutput" :cause cause))
+  (is-equal
+    (format-notes-output-error
+      error
+      (fn
+        (:any received)
+        (swap! calls (fn (:number count) (+ count 1)))
+        (is-equal received cause)
+        "caller display"))
+    "caller display")
+  (is-equal (express calls) 1)
+  (is-equal (notes-output-error-cause error) cause)
+  (is-equal
+    (format-notes-output-error
+      (obj :tag "Output" :family "NotesOutput" :cause null)
+      (fn (:any received) "<none>"))
+    "<none>")
+  (is-thrown
+    (format-notes-output-error error (fn (:any received) (Err "bad")))
+    TypeError)
+  (is-thrown
+    (format-notes-output-error error (fn (:any received) (Ok "bad")))
+    TypeError)
+  (is-thrown (format-notes-output-error error (fn (:any received) 3)) TypeError)
+  (is-thrown
+    (format-notes-output-error
+      (obj :tag "Production" :family "NotesOutput")
+      (fn (:any received) (Ok "x")))
+    TypeError)
+  (is-equal
+    (=
+      (caught-value (fn () (format-notes-output-error error throw-formatter)))
+      FORMATTER-THROWN)
+    true))

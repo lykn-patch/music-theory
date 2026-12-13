@@ -1,0 +1,343 @@
+(import "./pitch.js" (pitch-shape? format-pitch unicode-scalar-string?))
+
+(exports
+  format-note-error
+  format-interval-error
+  format-chord-error
+  note-error-cause
+  interval-error-cause
+  chord-error-cause
+  note-error-equal?
+  interval-error-equal?
+  chord-error-equal?
+  format-notes-output-error
+  notes-output-error-cause)
+
+(func
+  valid-object?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  valid-i32?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value -2147483648)
+    (<= value 2147483647)))
+
+(func
+  valid-note-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (Object:hasOwn error "tag")
+    (cond
+      ((= error:tag "InvalidPitch") true)
+      ((= error:tag "MidiPitchOutOfRange")
+        (and
+          (Object:hasOwn error "absoluteSemitones")
+          (valid-i32? error:absolute-semitones)))
+      ((= error:tag "UnrepresentableNote")
+        (and
+          (Object:hasOwn error "pitch")
+          (pitch-shape? error:pitch)
+          (Object:hasOwn error "absoluteSemitones")
+          (valid-i32? error:absolute-semitones)))
+      (:else false))))
+
+(func
+  assert-note-error
+  :args
+  (:any error)
+  :returns
+  :void
+  :body
+  (if
+    (not (valid-note-error? error))
+    (throw (new TypeError "Expected a valid NoteError value"))))
+
+(func
+  valid-interval-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (Object:hasOwn error "tag")
+    (= error:tag "InvalidInterval")
+    (Object:hasOwn error "family")
+    (= error:family "Interval")))
+
+(func
+  assert-interval-error
+  :args
+  (:any error)
+  :returns
+  :void
+  :body
+  (if
+    (not (valid-interval-error? error))
+    (throw (new TypeError "Expected a valid IntervalError value"))))
+
+(func
+  valid-byte-vector?
+  :args
+  (:any values)
+  :returns
+  :boolean
+  :body
+  (if (not (Array:isArray values)) (return false))
+  (bind valid? (cell true))
+  (for-of
+    (array ignored value)
+    (values:entries)
+    (if
+      (or
+        (= value undefined)
+        (!= (js:typeof value) "number")
+        (not (Number:isFinite value))
+        (not (Number:isInteger value))
+        (< value 0)
+        (> value 255))
+      (reset! valid? false)))
+  (express valid?))
+
+(func
+  valid-chord-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (Object:hasOwn error "tag")
+    (Object:hasOwn error "family")
+    (= error:family "Chord")
+    (cond
+      ((= error:tag "InvalidRegex") true)
+      ((= error:tag "InvalidNote")
+        (and (Object:hasOwn error "note") (unicode-scalar-string? error:note)))
+      ((= error:tag "UnknownIntervalPattern")
+        (and
+          (Object:hasOwn error "intervals")
+          (valid-byte-vector? error:intervals)))
+      ((= error:tag "Note")
+        (and (Object:hasOwn error "cause") (valid-note-error? error:cause)))
+      (:else false))))
+
+(func
+  assert-chord-error
+  :args
+  (:any error)
+  :returns
+  :void
+  :body
+  (if
+    (not (valid-chord-error? error))
+    (throw (new TypeError "Expected a valid ChordError value"))))
+
+(func
+  format-note-error
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (assert-note-error error)
+  (cond
+    ((= error:tag "InvalidPitch") "invalid pitch class")
+    ((= error:tag "MidiPitchOutOfRange")
+      (template
+        "absolute semitone "
+        error:absolute-semitones
+        " is outside MIDI range 0..=127"))
+    (:else
+      (template
+        "pitch "
+        (format-pitch error:pitch)
+        " cannot represent absolute semitone "
+        error:absolute-semitones
+        " in a written octave"))))
+
+(func
+  format-interval-error
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (assert-interval-error error)
+  "invalid interval")
+
+(func
+  format-chord-error
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (assert-chord-error error)
+  (cond
+    ((= error:tag "InvalidRegex") "invalid regex")
+    ((= error:tag "InvalidNote") (template "invalid note: " error:note))
+    ((= error:tag "UnknownIntervalPattern")
+      (do
+        (bind
+          intervals
+          (error:intervals:map (fn (:number value) (template value))))
+        (template "unknown chord interval pattern: [" (intervals:join ", ") "]")))
+    (:else (format-note-error error:cause))))
+
+(func
+  note-error-cause
+  :args
+  (:object error)
+  :returns
+  :any
+  :body
+  (assert-note-error error)
+  null)
+
+(func
+  interval-error-cause
+  :args
+  (:object error)
+  :returns
+  :any
+  :body
+  (assert-interval-error error)
+  null)
+
+(func
+  chord-error-cause
+  :args
+  (:object error)
+  :returns
+  :any
+  :body
+  (assert-chord-error error)
+  (? (= error:tag "Note") error:cause null))
+
+(func
+  note-error-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-note-error a)
+  (assert-note-error b)
+  (and
+    (= a:tag b:tag)
+    (cond
+      ((= a:tag "InvalidPitch") true)
+      ((= a:tag "MidiPitchOutOfRange")
+        (= a:absolute-semitones b:absolute-semitones))
+      (:else
+        (and
+          (= a:pitch:letter b:pitch:letter)
+          (= a:pitch:accidental b:pitch:accidental)
+          (= a:absolute-semitones b:absolute-semitones))))))
+
+(func
+  interval-error-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-interval-error a)
+  (assert-interval-error b)
+  (= a:tag b:tag))
+
+(func
+  chord-error-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-chord-error a)
+  (assert-chord-error b)
+  (and
+    (= a:tag b:tag)
+    (cond
+      ((= a:tag "InvalidRegex") true)
+      ((= a:tag "InvalidNote") (= a:note b:note))
+      ((= a:tag "UnknownIntervalPattern")
+        (and
+          (= a:intervals:length b:intervals:length)
+          (a:intervals:every
+            (fn (:number value :number index) (= value (get b:intervals index))))))
+      (:else (note-error-equal? a:cause b:cause)))))
+
+(func
+  valid-notes-output-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (Object:hasOwn error "tag")
+    (Object:hasOwn error "family")
+    (= error:family "NotesOutput")
+    (or (= error:tag "Production") (= error:tag "Output"))
+    (Object:hasOwn error "cause")))
+
+(func
+  assert-notes-output-error
+  :args
+  (:any error)
+  :returns
+  :void
+  :body
+  (if
+    (not (valid-notes-output-error? error))
+    (throw (new TypeError "Expected a valid NotesOutputError value"))))
+
+(func
+  format-notes-output-error
+  :args
+  (:object error :function format-cause)
+  :returns
+  :string
+  :body
+  (assert-notes-output-error error)
+  (if
+    (!= (js:typeof format-cause) "function")
+    (throw (new TypeError "Expected a cause formatter function")))
+  (bind rendered (format-cause error:cause))
+  (if
+    (!= (js:typeof rendered) "string")
+    (throw (new TypeError "Expected cause formatter to return a string")))
+  rendered)
+
+(func
+  notes-output-error-cause
+  :args
+  (:object error)
+  :returns
+  :any
+  :body
+  (assert-notes-output-error error)
+  error:cause)

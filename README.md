@@ -63,6 +63,7 @@ lykn test test
 lykn test --docs README.md
 lykn run --no-prompt examples/spelled-sound.lykn
 lykn run --no-prompt examples/interval-motion.lykn
+lykn run --no-prompt examples/chord-recognition-output.lykn
 lykn dist
 ```
 
@@ -180,10 +181,60 @@ spelling, register, kind, inversion, and full interval metadata.
 (console:log major:quality)
 ```
 
+## Chord recognition and Notes output
+
+`chord-from-intervals(root, steps)` recognizes the source library's 24 named
+ordered patterns. Each step is checked as a byte before recognition; unknown
+patterns such as `[3, 4, 3, 4]` return `UnknownIntervalPattern`. These
+recognition patterns are separate from the 48 recipes accepted by
+`make-chord(options)`. `chord-from-string(text)` removes commas, reads
+whitespace-separated complete Pitch tokens in order, and recognizes the
+intervals from the first note. It does not deduplicate repeated notes.
+
+`identify-chords(pitches)` checks each supplied Pitch and considers roots in
+the supplied order. It returns only recognized candidates, preserving the
+first supplied pitch as the bass when choosing each candidate's inversion.
+For example, `[E, G, C]` identifies C Major Triad in first inversion; its
+ordered recipe is `[4, 3]` and its realized sounds are `[64, 67, 72]`.
+
+`parse-chord(text)` follows the source's prefix grammar. For example,
+`C# minor major seventh` is C-sharp Minor/MajorSeventh. The source's compact
+forms `C7`, `Cm7`, and `Cmaj7` retain their Major/Triad defaults; a recognized
+quality must precede the extension (`C minor seventh`). Slash suffixes accept
+a checked byte inversion (`C/+7`) or a maximal spelled bass Pitch prefix
+(`C/G trailing`). Parsing is symbolic and does not require a MIDI-representable
+register.
+
+`format-produced-notes(producer)` calls a zero-argument producer once and
+formats its successful Notes as `Notes:` followed by numbered pitch lines.
+`write-produced-notes(producer, sink)` formats the complete output before
+calling a synchronous sink once. A production error becomes a
+`Production` NotesOutput error without calling the sink; a sink error becomes
+an `Output` NotesOutput error. Both retain their exact cause for the caller.
+`format-notes-output-error(error, format-cause)` delegates cause display to a
+caller-supplied formatter returning a primitive string directly.
+
+`format-note-error`, `format-interval-error`, and `format-chord-error` preserve
+the source Display text. Their matching `*-error-equal?` functions compare
+payloads structurally, while `note-error-cause`, `interval-error-cause`, and
+`chord-error-cause` expose the source cause (if present). NotesOutput exposes
+formatting and cause access; it has no equality function for arbitrary causes.
+Interval and Chord errors are family-qualified so equal tag names from different domains remain distinct.
+
+```lykn,run
+(import "music-theory" (parse-chord chord-notes format-produced-notes
+  format-pitch absolute-semitones))
+(bind chord (get (parse-chord "C# minor major seventh") "value"))
+(bind notes (get (chord-notes chord) "value"))
+(console:log (notes:map (fn (:object note) (format-pitch note:pitch))))
+(console:log (notes:map absolute-semitones))
+(console:log (get (format-produced-notes (fn () (chord-notes chord))) "value"))
+```
+
 ## Rust API mapping and current ownership
 
-The first three slices cover the basic Rust Pitch, Note, Interval and
-programmatic Chord surface:
+The first four slices cover the Rust Pitch, Note, Interval, recognized and
+programmatic Chord, Notes output, and source error surfaces:
 
 | Rust API | Lykn surface |
 |---|---|
@@ -206,6 +257,10 @@ programmatic Chord surface:
 | chord kind and realized tones | `chord-intervals-for-kind(quality, number)`, `chord-pitch-classes(chord)`, `chord-notes(chord)` |
 | immutable Chord replacement | `with-chord-root(chord, pitch)`, `with-chord-octave(chord, octave)`, `with-chord-kind(chord, quality, number)`, `with-chord-inversion(chord, inversion)` |
 | Chord identity and enum display | `chord-equal?(a, b)`, `format-chord-quality(quality)`, `format-chord-number(number)` |
+| ordered interval / note-list recognition | `chord-from-intervals(root, steps)`, `chord-from-string(text)` |
+| candidate identification / symbolic grammar | `identify-chords(pitches)`, `parse-chord(text)`, `parse-chord-quality-prefix(text)`, `parse-chord-number-prefix(text)` |
+| generic Notes formatting/output | `format-produced-notes(producer)`, `write-produced-notes(producer, sink)` |
+| source errors | Note, Interval, and Chord `format-*`, `*-equal?`, and `*-cause`; NotesOutput formatting and cause access |
 
 Error values use the explicit `Result` type exported as `Ok` and `Err`;
 `InvalidInput` preserves the offending value and stable field/expected names.
@@ -215,10 +270,10 @@ out-of-MIDI sound (`MidiPitchOutOfRange`).
 Interval spelling is preserved for raw values, while count-based construction
 uses the canonical 0–24 table. Note motion has a spelling-preserving zero
 case and uses the full count with canonical target spelling for nonzero motion;
-Pitch transposition uses modulo 12. `KeySignature` and generic
-`Notes` formatting/output are later Arc01 owners. Raw Pitch, Note, Interval
-and Chord wire adapters belong to Slice07. Chord recognition, generic Notes
-formatting/output and error Display belong to Slice04. The source reference
+Pitch transposition uses modulo 12. `KeySignature` and contextual Pitch helpers
+remain later Arc01 owners. Raw Pitch, Note, Interval and Chord wire adapters
+belong to Slice07. Chord recognition, generic Notes formatting/output and
+error Display belong to Slice04. The source reference
 is `music-comp-mt` 0.7.0 at `b5fc62a80ecf242abe8596e52b31655f44e3589a`;
 derived source and data retain its MIT notice in [LICENSE](LICENSE).
 

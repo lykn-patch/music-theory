@@ -16,7 +16,9 @@
   parse-pitch
   parse-pitch-prefix
   pitch-shape?
-  copy-validated-pitch)
+  copy-validated-pitch
+  make-prefix-result
+  unicode-scalar-string?)
 
 (type Pitch (Pitch :string letter :number accidental))
 
@@ -418,6 +420,43 @@
   (express total))
 
 (func
+  make-prefix-result
+  :args
+  (:any value :string origin :number start-utf16 :number end-utf16)
+  :returns
+  :object
+  :body
+  (bind token (origin:substring start-utf16 end-utf16))
+  (Object:freeze
+    (Prefix
+      value
+      origin
+      token
+      (origin:substring end-utf16)
+      start-utf16
+      end-utf16
+      (utf8-length (origin:substring 0 start-utf16))
+      (utf8-length (origin:substring 0 end-utf16)))))
+
+(func
+  unicode-scalar-string?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (if (!= (js:typeof value) "string") (return false))
+  (bind valid? (cell true))
+  (for-of
+    character
+    value
+    (bind point (character:charCodeAt 0))
+    (if
+      (and (= character:length 1) (>= point 55296) (<= point 57343))
+      (reset! valid? false)))
+  (express valid?))
+
+(func
   parse-pitch-prefix
   :args
   (:any text)
@@ -434,16 +473,4 @@
   (match
     parsed
     ((Err error) (Err error))
-    ((Ok value)
-      (bind end-utf16 token:length)
-      (Ok
-        (Object:freeze
-          (Prefix
-            value
-            text
-            token
-            (text:substring end-utf16)
-            0
-            end-utf16
-            0
-            (utf8-length token)))))))
+    ((Ok value) (Ok (make-prefix-result value text 0 token:length)))))

@@ -1,0 +1,238 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pitch
+    pitch-equal?
+    format-pitch
+    chord-from-intervals
+    chord-from-string
+    identify-chords
+    parse-chord
+    parse-chord-quality-prefix
+    parse-chord-number-prefix
+    chord-notes
+    chord-pitch-classes
+    absolute-semitones))
+
+(func value-of :args (:any result) :returns :any :body result:value)
+
+(func
+  pitch
+  :args
+  (:string letter :number accidental)
+  :returns
+  :object
+  :body
+  (value-of (make-pitch letter accidental)))
+
+(test
+  "the 24 source recognition patterns are exact and separate from factory recipes"
+  (bind
+    patterns
+    (array
+      (array (array 4 3) "Major" "Triad")
+      (array (array 3 4) "Minor" "Triad")
+      (array (array 2 5) "Suspended2" "Triad")
+      (array (array 5 2) "Suspended4" "Triad")
+      (array (array 4 4) "Augmented" "Triad")
+      (array (array 3 3) "Diminished" "Triad")
+      (array (array 4 3 4) "Major" "Seventh")
+      (array (array 3 4 3) "Minor" "Seventh")
+      (array (array 4 4 2) "Augmented" "Seventh")
+      (array (array 4 4 3) "Augmented" "MajorSeventh")
+      (array (array 3 3 3) "Diminished" "Seventh")
+      (array (array 3 3 4) "HalfDiminished" "Seventh")
+      (array (array 3 4 4) "Minor" "MajorSeventh")
+      (array (array 4 3 3) "Dominant" "Seventh")
+      (array (array 2 5 3) "Suspended2" "Seventh")
+      (array (array 5 2 3) "Suspended4" "Seventh")
+      (array (array 4 3 3 4) "Dominant" "Ninth")
+      (array (array 4 3 4 3) "Major" "Ninth")
+      (array (array 4 3 3 4 3) "Dominant" "Eleventh")
+      (array (array 4 3 4 3 3) "Major" "Eleventh")
+      (array (array 3 4 3 4 3) "Minor" "Eleventh")
+      (array (array 4 3 3 4 3 4) "Dominant" "Thirteenth")
+      (array (array 4 3 4 3 3 4) "Major" "Thirteenth")
+      (array (array 3 4 3 4 3 4) "Minor" "Thirteenth")))
+  (for-of
+    (array steps quality number)
+    patterns
+    (bind chord (value-of (chord-from-intervals (pitch "C" 0) steps)))
+    (is-equal chord:quality quality)
+    (is-equal chord:number number)
+    (is-equal chord:inversion 0))
+  (is-equal
+    (get (get (chord-from-intervals (pitch "C" 0) (array 3 4 3 4)) "error") "tag")
+    "UnknownIntervalPattern")
+  (is-equal
+    (get (get (chord-from-intervals (pitch "C" 0) (array 3 3 5)) "error") "tag")
+    "UnknownIntervalPattern")
+  (is-equal
+    (get (get (chord-from-intervals (pitch "C" 0) (array)) "error") "intervals")
+    (array))
+  (is-equal
+    (get (get (chord-from-intervals (pitch "C" 0) (array 256)) "error") "field")
+    "steps[0]")
+  (is-equal
+    (get
+      (get (chord-from-intervals (pitch "C" 0) (array 4 3 256)) "error")
+      "field")
+    "steps[2]")
+  (is-equal
+    (get
+      (get (chord-from-intervals (obj :tag "bad") (array 256)) "error")
+      "field")
+    "root")
+  (bind mutable-root (obj :tag "Pitch" :letter "C" :accidental 0))
+  (bind mutable-steps (array 4 3))
+  (bind copied-chord (value-of (chord-from-intervals mutable-root mutable-steps)))
+  (is-equal (Object:isFrozen mutable-root) false)
+  (is-equal (Object:isFrozen mutable-steps) false)
+  (is-equal (Object:isFrozen copied-chord:root) true)
+  (set! mutable-root:letter "D")
+  (mutable-steps:fill 7 0 1)
+  (is-equal (format-pitch copied-chord:root) "C")
+  (is-equal copied-chord:quality "Major"))
+
+(test
+  "ordered note lists parse every complete token and preserve duplicate tones"
+  (bind chord (value-of (chord-from-string "C, E G")))
+  (is-equal chord:quality "Major")
+  (is-equal chord:number "Triad")
+  (is-equal
+    (get (get (chord-from-string "C") "error") "note")
+    "need at least 2 notes")
+  (is-equal (get (get (chord-from-string "C Q") "error") "note") "Q")
+  (is-equal
+    (get (get (chord-from-string "C C") "error") "tag")
+    "UnknownIntervalPattern")
+  (is-equal (get (chord-from-string "C E G") "tag") "Ok"))
+
+(test
+  "identification keeps supplied candidate order and identifies the supplied bass"
+  (bind input (array (pitch "E" 0) (pitch "G" 0) (pitch "C" 0)))
+  (bind candidates (value-of (identify-chords input)))
+  (is-equal candidates:length 1)
+  (bind chord (get candidates 0))
+  (is-equal (format-pitch chord:root) "C")
+  (is-equal chord:quality "Major")
+  (is-equal chord:number "Triad")
+  (is-equal chord:inversion 1)
+  (is-equal (chord-pitch-classes chord) (array 4 7 0))
+  (is-equal (input:map format-pitch) (array "E" "G" "C"))
+  (is-equal (value-of (identify-chords (array))) (array))
+  (is-equal
+    (get
+      (get (identify-chords (array (pitch "C" 0) (obj :tag "Pitch"))) "error")
+      "field")
+    "pitches[1]"))
+
+(test
+  "quality captures and number captures retain their own origins and priorities"
+  (bind quality (value-of (parse-chord-quality-prefix " M  trailing")))
+  (is-equal quality:quality "Major")
+  (is-equal quality:prefix:origin " M  trailing")
+  (is-equal quality:prefix:token "M  ")
+  (is-equal quality:prefix:start-utf16 1)
+  (is-equal quality:prefix:start-utf8 3)
+  (is-equal quality:prefix:end-utf16 4)
+  (is-equal quality:prefix:end-utf8 6)
+  (is-equal
+    (get
+      (get (parse-chord-number-prefix "pre seventh major seventh") "value")
+      "value")
+    "MajorSeventh")
+  (is-equal
+    (get (get (parse-chord-number-prefix "triad first") "value") "value")
+    "Triad")
+  (is-equal
+    (get (get (parse-chord-quality-prefix "M7") "value") "quality")
+    "Major")
+  (is-equal
+    (get (get (parse-chord-quality-prefix "m7") "value") "quality")
+    "Major")
+  (is-equal
+    (get (get (get (parse-chord-quality-prefix "m") "value") "prefix") "token")
+    "m")
+  (is-equal
+    (get (get (get (parse-chord-quality-prefix "M") "value") "prefix") "token")
+    "M")
+  (is-equal
+    (get (get (parse-chord-quality-prefix "sus2") "value") "quality")
+    "Suspended2")
+  (is-equal
+    (get (get (parse-chord-quality-prefix "sus2x") "value") "prefix")
+    null)
+  (is-equal
+    (get (get (parse-chord-quality-prefix "M ") "value") "quality")
+    "Major")
+  (is-equal (get (get (parse-chord-quality-prefix "M﻿") "value") "prefix") null)
+  (is-equal
+    (get (get (parse-chord-number-prefix "𝄞seventh") "value") "startUtf16")
+    2)
+  (is-equal
+    (get (get (parse-chord-number-prefix "𝄞seventh") "value") "startUtf8")
+    4)
+  (is-equal
+    (get (get (parse-chord-number-prefix "𝄞seventh") "value") "endUtf16")
+    9)
+  (is-equal
+    (get (get (parse-chord-number-prefix "𝄞seventh") "value") "endUtf8")
+    11)
+  (bind long-s (get (parse-chord-quality-prefix "ſus2") "value"))
+  (is-equal long-s:quality "Suspended2")
+  (is-equal long-s:prefix:token "ſus2")
+  (is-equal long-s:prefix:end-utf16 4)
+  (is-equal long-s:prefix:end-utf8 5)
+  (is-equal
+    (get (get (parse-chord-number-prefix "ſeventh") "value") "value")
+    "Seventh")
+  (is-equal
+    (get
+      (get (parse-chord-quality-prefix (String:fromCharCode 55296)) "error")
+      "expected")
+    "Unicode scalar string"))
+
+(test
+  "composed parsing follows source defaults, boundaries, spelling, and byte checks"
+  (for-of
+    text
+    (array "C7" "Cm7" "Cmaj7")
+    (bind chord (value-of (parse-chord text)))
+    (is-equal chord:quality "Major")
+    (is-equal chord:number "Triad")
+    (is-equal chord:inversion 0))
+  (is-equal (get (value-of (parse-chord "C minor seventh")) "number") "Seventh")
+  (is-equal (get (value-of (parse-chord "C major seventh")) "number") "Seventh")
+  (is-equal
+    (get (value-of (parse-chord "C minor major seventh")) "number")
+    "MajorSeventh")
+  (is-equal
+    (get (value-of (parse-chord "C dominant seventh")) "quality")
+    "Dominant")
+  (is-equal (get (value-of (parse-chord "Csus2")) "quality") "Major")
+  (is-equal (get (value-of (parse-chord "C sus2")) "quality") "Suspended2")
+  (is-equal (get (value-of (parse-chord "C nonsense ninth")) "number") "Triad")
+  (is-equal
+    (get (value-of (parse-chord "C major nonsense ninth")) "number")
+    "Ninth")
+  (is-equal (get (value-of (parse-chord "C/G trailing")) "inversion") 2)
+  (is-equal (get (value-of (parse-chord "C/Fb")) "inversion") 0)
+  (is-equal (get (value-of (parse-chord "C/+7")) "inversion") 1)
+  (is-equal (get (value-of (parse-chord "C/0007")) "inversion") 1)
+  (is-equal (get (value-of (parse-chord "C/255")) "inversion") 0)
+  (is-equal (get (value-of (parse-chord "C/256")) "inversion") 0)
+  (is-equal (get (value-of (parse-chord "C/2junk")) "inversion") 0)
+  (is-equal (get (get (parse-chord "Q minor") "error") "tag") "InvalidRegex")
+  (is-equal (get (get (parse-chord "C#bminor") "error") "tag") "InvalidRegex")
+  (is-equal
+    (get
+      (get (value-of (parse-chord " C♯ minor major seventh ")) "root")
+      "letter")
+    "C")
+  (is-equal
+    (get
+      (get (value-of (parse-chord " C♯ minor major seventh ")) "root")
+      "accidental")
+    1))

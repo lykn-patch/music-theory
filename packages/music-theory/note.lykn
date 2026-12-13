@@ -13,7 +13,9 @@
   format-note
   midi-pitch
   note-from-spelling-and-absolute
-  parse-midi-pitch)
+  parse-midi-pitch
+  rust-whitespace?
+  trim-rust-whitespace)
 
 (type Note (Note :object pitch :number octave))
 

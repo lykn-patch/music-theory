@@ -1,0 +1,352 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (make-prefix-result parse-pitch-prefix unicode-scalar-string?))
+
+(import "./note.js" (rust-whitespace? trim-rust-whitespace))
+
+(import "./chord.js" (make-chord spelled-chord-tones))
+
+(exports parse-chord parse-chord-quality-prefix parse-chord-number-prefix)
+
+(type
+  ChordQualityRecognition
+  (ChordQualityRecognition :string quality :any prefix))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  chord-invalid-regex
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "InvalidRegex" :family "Chord")))
+
+(func
+  text-ingress-error
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (cond
+    ((!= (js:typeof text) "string") (Err (invalid-input "text" text "string")))
+    ((not (unicode-scalar-string? text))
+      (Err (invalid-input "text" text "Unicode scalar string")))
+    (:else null)))
+
+(func
+  short-quality-token
+  :args
+  (:string
+    text
+    :string
+    spelling
+    :string
+    quality
+    :boolean
+    insensitive
+    :any
+    pattern)
+  :returns
+  :any
+  :body
+  (bind matched (? insensitive (text:match pattern) null))
+  (if (and insensitive (= matched null)) (return null))
+  (bind actual (? insensitive (get matched 0) (text:substring 0 spelling:length)))
+  (bind matches? (? insensitive (!= matched null) (= actual spelling)))
+  (if (not matches?) (return null))
+  (bind characters (Array:from text))
+  (bind index (cell actual:length))
+  (if
+    (and
+      (< (express index) text:length)
+      (not (rust-whitespace? (get characters (express index)))))
+    (return null))
+  (while
+    (and
+      (< (express index) text:length)
+      (rust-whitespace? (get characters (express index))))
+    (do
+      (bind current (get characters (express index)))
+      (reset! index (+ (express index) current:length))))
+  (array quality (text:substring 0 (express index))))
+
+(func
+  starts-with-quality
+  :args
+  (:string text :any pattern :string quality)
+  :returns
+  :any
+  :body
+  (bind matched (text:match pattern))
+  (if (!= matched null) (array quality (get matched 0)) null))
+
+(func
+  first-quality-token
+  :args
+  (:string text)
+  :returns
+  :any
+  :body
+  (bind major-short (short-quality-token text "M" "Major" false null))
+  (if (!= major-short null) (return major-short))
+  (bind major (text:match (regex "^maj" "iu")))
+  (if (!= major null) (return (array "Major" (get major 0))))
+  (bind minor-short (short-quality-token text "m" "Minor" false null))
+  (if (!= minor-short null) (return minor-short))
+  (bind minor (text:match (regex "^min" "iu")))
+  (if (!= minor null) (return (array "Minor" (get minor 0))))
+  (bind
+    diminished
+    (starts-with-quality text (regex "^diminished" "iu") "Diminished"))
+  (if (!= diminished null) (return diminished))
+  (bind
+    augmented
+    (starts-with-quality text (regex "^augmented" "iu") "Augmented"))
+  (if (!= augmented null) (return augmented))
+  (bind half (text:match (regex "^half" "iu")))
+  (if
+    (!= half null)
+    (do
+      (bind half-token (get half 0))
+      (bind index (cell half-token:length))
+      (bind characters (Array:from text))
+      (while
+        (and
+          (< (express index) text:length)
+          (rust-whitespace? (get characters (express index))))
+        (do
+          (bind current (get characters (express index)))
+          (reset! index (+ (express index) current:length))))
+      (bind rest (text:substring (express index)))
+      (bind diminished-part (rest:match (regex "^diminished" "iu")))
+      (if
+        (!= diminished-part null)
+        (do
+          (bind diminished-token (get diminished-part 0))
+          (return
+            (array
+              "HalfDiminished"
+              (text:substring 0 (+ (express index) diminished-token:length))))))))
+  (bind dominant (starts-with-quality text (regex "^dominant" "iu") "Dominant"))
+  (if (!= dominant null) (return dominant))
+  (bind
+    suspended2
+    (short-quality-token text "sus2" "Suspended2" true (regex "^sus2" "iu")))
+  (if (!= suspended2 null) (return suspended2))
+  (bind
+    suspended2-long
+    (starts-with-quality text (regex "^suspended2" "iu") "Suspended2"))
+  (if (!= suspended2-long null) (return suspended2-long))
+  (bind
+    suspended4
+    (short-quality-token text "sus4" "Suspended4" true (regex "^sus4" "iu")))
+  (if (!= suspended4 null) (return suspended4))
+  (bind
+    suspended4-long
+    (starts-with-quality text (regex "^suspended4" "iu") "Suspended4"))
+  (if (!= suspended4-long null) (return suspended4-long))
+  null)
+
+(func
+  parse-chord-quality-prefix
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind input-error (text-ingress-error text))
+  (if (!= input-error null) (return input-error))
+  (bind characters (Array:from text))
+  (bind leading (cell 0))
+  (bind leading? (cell true))
+  (for-of
+    character
+    characters
+    (if
+      (and (express leading?) (rust-whitespace? character))
+      (reset! leading (+ (express leading) character:length))
+      (reset! leading? false)))
+  (bind end (cell text:length))
+  (bind trailing? (cell true))
+  (for-of
+    character
+    (characters:toReversed)
+    (if
+      (and (express trailing?) (rust-whitespace? character))
+      (reset! end (- (express end) character:length))
+      (reset! trailing? false)))
+  (bind search (text:substring (express leading) (express end)))
+  (bind recognized (first-quality-token search))
+  (if
+    (= recognized null)
+    (return (Ok (Object:freeze (ChordQualityRecognition "Major" null)))))
+  (bind quality (get recognized 0))
+  (bind token (get recognized 1))
+  (bind
+    prefix
+    (make-prefix-result
+      quality
+      text
+      (express leading)
+      (+ (express leading) token:length)))
+  (Ok (Object:freeze (ChordQualityRecognition quality prefix))))
+
+(func
+  find-major-seventh
+  :args
+  (:string text)
+  :returns
+  :any
+  :body
+  (bind matches (text:match-all (regex "major" "giu")))
+  (for-of
+    match
+    matches
+    (bind start (get match "index"))
+    (bind token (get match 0))
+    (bind index (cell (+ start token:length)))
+    (while
+      (and
+        (< (express index) text:length)
+        (rust-whitespace? (get (Array:from (text:substring (express index))) 0)))
+      (bind whitespace (get (Array:from (text:substring (express index))) 0))
+      (reset! index (+ (express index) whitespace:length)))
+    (bind suffix (text:substring (express index)))
+    (bind seventh (suffix:match (regex "^seventh" "iu")))
+    (if
+      (!= seventh null)
+      (return
+        (do
+          (bind seventh-token (get seventh 0))
+          (make-prefix-result
+            "MajorSeventh"
+            text
+            start
+            (+ (express index) seventh-token:length))))))
+  null)
+
+(func
+  match-number-prefix
+  :args
+  (:string text :string number :any pattern)
+  :returns
+  :any
+  :body
+  (bind matched (text:match pattern))
+  (if
+    (= matched null)
+    null
+    (do
+      (bind start (get matched "index"))
+      (bind token (get matched 0))
+      (make-prefix-result number text start (+ start token:length)))))
+
+(func
+  parse-chord-number-prefix
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind input-error (text-ingress-error text))
+  (if (!= input-error null) (return input-error))
+  (bind triad (match-number-prefix text "Triad" (regex "triad" "iu")))
+  (if (!= triad null) (return (Ok triad)))
+  (bind major-seventh (find-major-seventh text))
+  (if (!= major-seventh null) (return (Ok major-seventh)))
+  (bind
+    patterns
+    (array
+      (array "Seventh" (regex "seventh" "iu"))
+      (array "Ninth" (regex "ninth" "iu"))
+      (array "Eleventh" (regex "eleventh" "iu"))
+      (array "Thirteenth" (regex "thirteenth" "iu"))))
+  (for-of
+    pattern
+    patterns
+    (bind matched (text:match (get pattern 1)))
+    (if
+      (!= matched null)
+      (do
+        (bind start (get matched "index"))
+        (bind token (get matched 0))
+        (return
+          (Ok
+            (make-prefix-result (get pattern 0) text start (+ start token:length)))))))
+  (Err (chord-invalid-regex)))
+
+(func
+  parse-chord
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind input-error (text-ingress-error text))
+  (if (!= input-error null) (return input-error))
+  (bind input (trim-rust-whitespace text))
+  (bind slash (input:indexOf "/"))
+  (bind head (? (< slash 0) input (input:substring 0 slash)))
+  (bind root-result (parse-pitch-prefix head))
+  (if (= root-result:tag "Err") (return (Err (chord-invalid-regex))))
+  (bind root-prefix root-result:value)
+  (bind root root-prefix:value)
+  (bind quality-origin (head:substring root-prefix:end-utf16))
+  (bind quality-result (parse-chord-quality-prefix quality-origin))
+  (bind quality-recognition quality-result:value)
+  (bind quality quality-recognition:quality)
+  (bind number (cell "Triad"))
+  (if
+    (!= quality-recognition:prefix null)
+    (do
+      (bind
+        number-origin
+        (quality-origin:substring quality-recognition:prefix:end-utf16))
+      (bind number-result (parse-chord-number-prefix number-origin))
+      (if (= number-result:tag "Ok") (reset! number number-result:value:value))))
+  (bind options (obj :root root :quality quality :number (express number)))
+  (if
+    (>= slash 0)
+    (do
+      (bind suffix (trim-rust-whitespace (input:substring (+ slash 1))))
+      (bind numeric-match (suffix:match (regex "^\\+?[0-9]+$")))
+      (if
+        (!= numeric-match null)
+        (do
+          (bind numeric (Number suffix))
+          (if
+            (and
+              (Number:isFinite numeric)
+              (Number:isInteger numeric)
+              (<= numeric 255))
+            (set! options:inversion numeric)))
+        (do
+          (bind bass-result (parse-pitch-prefix suffix))
+          (if
+            (= bass-result:tag "Ok")
+            (do
+              (bind chord-result (make-chord options))
+              (bind tones (spelled-chord-tones chord-result:value))
+              (for-of
+                (array index pitch)
+                (tones:entries)
+                (if
+                  (and
+                    (= pitch:letter bass-result:value:value:letter)
+                    (= pitch:accidental bass-result:value:value:accidental)
+                    (> index 0))
+                  (set! options:inversion index)))))))))
+  (make-chord options))
