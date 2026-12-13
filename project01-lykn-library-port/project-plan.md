@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.13
+version: 1.14
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -226,3 +226,15 @@ Root activated selected /root/lykn_arc01_cdc05 after exact a3b9faa91825663c86a94
 05 adds pure vocabulary, exact14-table KeySignature and separate contextual Pitch operations; 06 retains full Scale/recognizers/errors, 07 all six wires/reader/canonical keys. The adopted first-CC intake is source/native read-only with only execution.md evidence write until CDC manifest concordance/clean-source check and explicit internal transfer. All current native/independent gates, original A03–A06 and nine project criteria, serious04 process finding and N01/declaration final-gate owners remain unchanged. A NEW separate final selected review is still required; no later-arc/Main/remote authority follows.
 
 - 2026-12-13 v1.13 — Activated same-selected-setting CDC05 and concrete05 preparation after accepted04 handoff; source-backed routine interfaces and prospective intake custody are made executable. No delivered scope or parent criterion is removed.
+
+## Accepted Slice05 and current continuation — CDC05, 2026-12-13 v1.14
+
+Slice05 is CLOSED at source `3aca5cac5982b09b58c4506851205d5048b11169`, independent review planning `63a05e36bc68b7c8baaa429e56e85395a5af57ca`, refinement0/5. It delivers all14/9/2 pure vocabulary, all14 key tables/raw and relative KeySignature policies and separate contextual Pitch byte/interval motion,16 selective public additions and complete guarded teaching. All six child rows are independently reproduced/reconciled; actual CDC retrospective closes process/bubble-up. Current12 package/11 test/5 example sources (28),56 tests, seven compilation-only docs/zero skips and all complete public tasks passed fresh normal/actual12-import stripped/explicit same12 normal-restored and outside-tree one-map staged routes. All12 staged JS/12 forwarding stubs and37 relative resolved edges inspected; S clean, NORMAL outputs, both roles fully released. This current status supersedes older pending05/open-set prose while preserving it historically.
+
+The approved prospective read-only CC intake practice was actually used: per-item gaps/readback errors were corrected before the recorded explicit grant, with clean-source/manifest concordance. Independent review reconciles those records, not historical cognition or measured temporal ordering. Substantial later draft/test/teaching corrections still occurred; no causal/model/efficiency claim follows. Serious04 false PRE-EDIT claims and late recovery remain permanent final-gate evidence. The bounded G02 value-position throw cases/source-only guard fixes remain in notes/execution for06/07. Root/CDC/reviewer closing-record omissions, whitespace and query errors are preserved in the retrospective with their actual attribution, not attributed to product/compiler.
+
+No scope/sequencing change or extra slice is required. Accepted KeySignature helpers are now06 dependencies, separate from contextual Pitch.06 retains complete Scale construction/query/realization/atomic updates, all patterns/modes/directions and270 compatibility requests (46accepted/224IncompatibleMode), Mode/Scale recognizers/identify and Scale error Eq/Display/cause.07 retains the shared decoded-entry/number-lexeme reader and ALL SIX canonical encoders/accepted-form decoders, including strict Chord/Scale caches, plus structural canonical keys; raw whole-input UTF16/InvalidWire readiness still requires primary-backed resolution. Primary fixture attribution is precise: the C# fixture carries C# assertions; the separate core-wire fixture carries raw C+13 assertions. Existing historical runs are not fresh CDC runs.
+
+Only A01/A02 are done; A03/A04 remain open through applicable07; A05/A06 require actual whole-core assembly/35-row/API/error/output/wire reconciliation, arc retrospective and Root-obtained NEW separate fresh selected Sol6.1/high final review. All nine project rows remain open. That final A06/S05 must explicitly reconcile N01 wrong npm metadata and forwarding-declaration/no-proved-typed-facade limits under unchanged criteria; futureP06/Arc06 owns external toolchain remedies/publication. No SDK/generated/source-facade workaround, TypeScript/host/registry/release claim, Arc02/Main integration or remote action is authorized.
+
+- 2026-12-13 v1.14 — Accepted05 capability/current populations and actual CDC retrospective; assess adopted custody practice with stated limits, preserve findings and complete06/07/composition/final-gate ownership. No original criterion, musical contract or scope reduction.

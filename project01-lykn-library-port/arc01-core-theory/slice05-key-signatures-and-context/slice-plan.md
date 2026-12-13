@@ -1,7 +1,7 @@
 ---
 slice: slice05-key-signatures-and-context
-status: active
-version: 1.1
+status: closed
+version: 1.2
 ---
 
 # Key signatures and contextual Pitch spelling
@@ -80,3 +80,13 @@ Immediately before the separate explicit transfer, CDC's read-only checks observ
 ## Initial candidate handback — CDC05, 2026-12-13 v1.1
 
 Root committed exactly ten product paths as 3aca5cac5982b09b58c4506851205d5048b11169 on release/0.1.x; S is clean. CC reports full56 normal/actual12-import stripped/explicit same12-path restored tests, all5 examples and exact README block in each mode, all12 post-loader hashes, all28 check/fmt/lint,7 docs blocks/zero skips and both exact full outside consumers checked/run through one public staged mapping. CDC inspected the full recorded normal/stripped hash tables and independently matched current all12 build outputs and all12 staged copies to recorded NORMAL bytes; both exact external copies match source example/block SHA47ce059f28fbed4aed3114f3a38764c895b7636dcc7a1ccbd82600c37df1913d, with only the public staged mapping. Complete staged graph is reported12 nodes/37 relative resolved edges; all12 stubs include mod once. These are doer/read-only handback observations, not independent acceptance. All six own rows remain open, refinement0/5; candidate review awaits exact committed P doer packet and full CC release. No source repair or native gate was run by CDC/Root. Existing notes now retain the bounded observed G02 emission forms/source-only fixes for06/07; N01/declaration limits and serious04 history retain their original final-gate/future owners.
+
+Root committed the exact five-path doer packet as f6e6b2ba999b943614d8dda246ea3eb202e386a9 after the named Bubble-up append and cached-whitespace correction. CC explicitly released ALL planning/source/build/test/loader custody, with no subprocess and NORMAL build/dist outputs. CDC then explicitly activated /root/lykn_arc01_cdc05/key_context_review (selected OpenAI gpt-6.1-sol/high) at source3aca5cac5982b09b58c4506851205d5048b11169/planningf6e6b2ba999b943614d8dda246ea3eb202e386a9; the reviewer acknowledged exclusive native review custody and only cdc-verification.md/justified bounded probe writes. No product repair or Git mutation is permitted. This dispatch metadata append changes no committed assignment, criterion or review basis; the review itself and all six row statuses remain pending. Root retains all Git/index/ref/worktree/setup operations; CDC/CC run no concurrent native loader.
+
+## Formal accepted close — CDC05, 2026-12-13 v1.2
+
+Independent reviewer ACCEPT is committed at planning `63a05e36bc68b7c8baaa429e56e85395a5af57ca`, source `3aca5cac5982b09b58c4506851205d5048b11169`, unchanged initial prompt `d9a7beb0e97f7963d0515b51a4291165fb356fbb` and doer basis `f6e6b2ba999b943614d8dda246ea3eb202e386a9`. All six original rows are done after the first candidate review, refinement0/5; no independent RETURN or product repair followed review. Full56 tests, all28 static, seven compilation-only docs/zero skips, five examples/exact block, actual12-path stripping/post-loader hashes/explicit same-path NORMAL restoration, dist and full outside-tree staged consumers are independently reproduced. Supplementary225-LF probe adds12,288 literal Dorian motion results and uncovered boundary controls. Both CC/reviewer have explicitly released ALL writes/source/native custody, no subprocess; all12 build/staged outputs NORMAL, S clean.
+
+The completed cdc-retrospective.md assesses the prospective Phase I practice against actual recorded corrections/grant, without a cognition/timing/comparative effectiveness claim, and preserves serious04 false-claim history. Supporting artifacts are exactly execution.md and reviewer-probe.lykn; plans/prompt/ledger/close/review/retrospective are first-class excluded. Parent v1.14 and notes carry accepted05/current12-module APIs, bounded G02 cases and complete remaining06/07 owners; original parent fields/statuses are preserved. A03–A06 and all nine project rows remain open. Final NEW separate fresh Arc01 gate must explicitly reconcile N01/declaration limits and serious process history. This close supersedes pending-status prose above only for current status; historical records remain intact.
+
+- 2026-12-13 v1.2 — Formal05 close after independent ACCEPT and actual CDC retrospective/bubble-up; preserve issued prompt, all six original criteria and full future owners. No architecture/scope/gate reduction or later-arc authority.
