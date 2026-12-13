@@ -8,6 +8,7 @@
     make-note
     note-equal?
     absolute-semitones
+    pitch-class
     format-note
     format-pitch
     midi-pitch
@@ -46,7 +47,43 @@
     pitch-from-interval-with-context
     pitch-from-interval-down-with-context
     pitch-from-symbol
-    make-interval))
+    make-interval
+    make-scale
+    scale-pitch-classes
+    scale-notes
+    scale-absolute-intervals
+    with-scale-pattern
+    parse-mode-prefix
+    parse-scale
+    parse-scale-in-direction
+    identify-scales
+    format-scale-error
+    scale-error-cause
+    scale-error-equal?))
+
+(func
+  public-value
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (throw (new Error "public consumer expected Ok with own value")))
+  result:value)
+
+(func
+  public-error
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error "public consumer expected Err with own error")))
+  result:error)
 
 (test
   "staged-style public import completes the spelled sound task"
@@ -191,3 +228,85 @@
     (get (pitch-from-u8-with-direction 1 "Descending") "value"))
   (is-equal descending-null:letter "D")
   (is-equal descending-null:accidental -1))
+
+(test
+  "Slice06 Scale and recognition compose through public facade imports"
+  (bind mode-prefix (public-value (parse-mode-prefix "major harmonic minor")))
+  (is-equal mode-prefix:value "Ionian")
+  (is-equal mode-prefix:token "maj")
+  (bind parsed (public-value (parse-scale "C# Ionian")))
+  (is-equal parsed:scale-type "Diatonic")
+  (is-equal parsed:mode "Ionian")
+  (is-equal parsed:octave 4)
+  (is-equal (scale-pitch-classes parsed) (array 1 3 5 6 8 10 0 1))
+  (bind parsed-notes (public-value (scale-notes parsed)))
+  (is-equal
+    (parsed-notes:map
+      (fn
+        (:object note)
+        (bind pitch note:pitch)
+        (array
+          (format-pitch pitch)
+          note:octave
+          (absolute-semitones note)
+          (pitch-class pitch))))
+    (array
+      (array "C#" 4 61 1)
+      (array "D#" 4 63 3)
+      (array "E#" 4 65 5)
+      (array "F#" 4 66 6)
+      (array "G#" 4 68 8)
+      (array "A#" 4 70 10)
+      (array "B#" 4 72 0)
+      (array "C#" 5 73 1)))
+  (bind
+    descending
+    (public-value (parse-scale-in-direction "C melodic minor" "Descending")))
+  (is-equal descending:direction "Descending")
+  (bind descending-prefixes (scale-absolute-intervals descending))
+  (is-equal descending-prefixes:length 7)
+  (bind
+    changed
+    (public-value (with-scale-pattern parsed "Diatonic" "Lydian" "Ascending")))
+  (is-equal parsed:mode "Ionian")
+  (is-equal changed:mode "Lydian")
+  (bind
+    triad
+    (array
+      (public-value (make-pitch "C" 0))
+      (public-value (make-pitch "E" 0))
+      (public-value (make-pitch "G" 0))))
+  (bind identified (public-value (identify-scales triad)))
+  (is-equal identified:length 40)
+  (bind first-pair (get identified 0))
+  (bind first-tonic (get first-pair 0))
+  (is-equal first-tonic:letter "C")
+  (is-equal first-tonic:accidental 0)
+  (is-equal (get first-pair 1) "PentatonicMajor")
+  (bind
+    c255
+    (public-value
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (public-value (make-pitch "C" 0))
+          :octave
+          255
+          :mode
+          "Ionian"))))
+  (bind note-error (public-error (scale-notes c255)))
+  (is-equal note-error:tag "Note")
+  (is-equal note-error:family "Scale")
+  (is-equal (Object:hasOwn note-error "cause") true)
+  (bind cause (scale-error-cause note-error))
+  (is-equal cause note-error:cause)
+  (is-equal cause:tag "UnrepresentableNote")
+  (is-equal cause:absolute-semitones 3084)
+  (is-equal
+    (format-scale-error note-error)
+    "pitch C cannot represent absolute semitone 3084 in a written octave")
+  (is-equal
+    (scale-error-equal? note-error (obj :tag "Note" :family "Scale" :cause cause))
+    true))

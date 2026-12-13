@@ -15,7 +15,10 @@
     chord-error-equal?
     format-notes-output-error
     notes-output-error-cause
-    make-pitch))
+    make-pitch
+    format-scale-error
+    scale-error-cause
+    scale-error-equal?))
 
 (func
   caught-value
@@ -215,3 +218,189 @@
       (caught-value (fn () (format-notes-output-error error throw-formatter)))
       FORMATTER-THROWN)
     true))
+
+(test
+  "Scale errors preserve exact passive fields, display, nested cause and equality"
+  (bind invalid-interval (obj :tag "InvalidInterval" :family "Scale"))
+  (bind mode-from-regex (obj :tag "ModeFromRegex" :family "Scale"))
+  (bind invalid-regex (obj :tag "InvalidRegex" :family "Scale"))
+  (is-equal
+    (format-scale-error invalid-interval)
+    "cannot determine scale intervals")
+  (is-equal (format-scale-error mode-from-regex) "cannot determine mode")
+  (is-equal (format-scale-error invalid-regex) "invalid scale regex")
+  (is-equal (scale-error-cause invalid-interval) null)
+  (is-equal (scale-error-cause mode-from-regex) null)
+  (bind
+    incompatible
+    (obj
+      :tag
+      "IncompatibleMode"
+      :family
+      "Scale"
+      :scaleType
+      "Diatonic"
+      :mode
+      "Blues"))
+  (is-equal
+    (format-scale-error incompatible)
+    "mode Blues is incompatible with scale type Diatonic")
+  (is-equal (scale-error-cause incompatible) null)
+  (is-equal
+    (scale-error-equal?
+      incompatible
+      (obj
+        :tag
+        "IncompatibleMode"
+        :family
+        "Scale"
+        :scaleType
+        "Diatonic"
+        :mode
+        "Blues"))
+    true)
+  (is-equal
+    (scale-error-equal?
+      incompatible
+      (obj
+        :tag
+        "IncompatibleMode"
+        :family
+        "Scale"
+        :scaleType
+        "Chromatic"
+        :mode
+        "Blues"))
+    false)
+  (bind
+    compatible-diagnostic
+    (obj
+      :tag
+      "IncompatibleMode"
+      :family
+      "Scale"
+      :scaleType
+      "Diatonic"
+      :mode
+      "Ionian"))
+  (is-equal
+    (format-scale-error compatible-diagnostic)
+    "mode Ionian is incompatible with scale type Diatonic")
+  (is-equal (scale-error-cause compatible-diagnostic) null)
+  (is-equal
+    (scale-error-equal?
+      compatible-diagnostic
+      (obj
+        :tag
+        "IncompatibleMode"
+        :family
+        "Scale"
+        :scaleType
+        "Diatonic"
+        :mode
+        "Ionian"))
+    true)
+  (bind
+    nested
+    (obj
+      :tag
+      "UnrepresentableNote"
+      :pitch
+      (get (make-pitch "C" 0) "value")
+      :absoluteSemitones
+      3084))
+  (bind scale-note (obj :tag "Note" :family "Scale" :cause nested))
+  (is-equal
+    (format-scale-error scale-note)
+    "pitch C cannot represent absolute semitone 3084 in a written octave")
+  (is-equal (scale-error-cause scale-note) nested)
+  (is-equal
+    (scale-error-equal?
+      scale-note
+      (obj
+        :tag
+        "Note"
+        :family
+        "Scale"
+        :cause
+        (obj
+          :tag
+          "UnrepresentableNote"
+          :pitch
+          (get (make-pitch "C" 0) "value")
+          :absoluteSemitones
+          3084)))
+    true)
+  (is-equal
+    (scale-error-equal?
+      scale-note
+      (obj
+        :tag
+        "Note"
+        :family
+        "Scale"
+        :cause
+        (obj
+          :tag
+          "UnrepresentableNote"
+          :pitch
+          (get (make-pitch "D" 0) "value")
+          :absoluteSemitones
+          3084)))
+    false)
+  (bind invalid-pitch-error (obj :tag "InvalidPitch"))
+  (bind
+    unmaterialized-note
+    (obj :tag "Note" :family "Scale" :cause invalid-pitch-error))
+  (is-equal (format-scale-error unmaterialized-note) "invalid pitch class")
+  (is-equal (scale-error-cause unmaterialized-note) invalid-pitch-error)
+  (is-equal
+    (scale-error-equal?
+      unmaterialized-note
+      (obj :tag "Note" :family "Scale" :cause (obj :tag "InvalidPitch")))
+    true))
+
+(test
+  "Scale error consumers reject malformed payloads without taking caller ownership"
+  (bind wrong-family (obj :tag "InvalidRegex" :family "Chord"))
+  (bind unknown-tag (obj :tag "FutureScaleError" :family "Scale"))
+  (bind missing-family (obj :tag "InvalidRegex"))
+  (bind
+    missing-mode
+    (obj :tag "IncompatibleMode" :family "Scale" :scaleType "Diatonic"))
+  (bind
+    malformed-type
+    (obj
+      :tag
+      "IncompatibleMode"
+      :family
+      "Scale"
+      :scaleType
+      "Mystery"
+      :mode
+      "Blues"))
+  (bind
+    malformed-mode
+    (obj
+      :tag
+      "IncompatibleMode"
+      :family
+      "Scale"
+      :scaleType
+      "Diatonic"
+      :mode
+      "Octatonic"))
+  (bind
+    invalid-cause
+    (obj :tag "Note" :family "Scale" :cause (obj :tag "UnknownNoteError")))
+  (is-thrown (format-scale-error wrong-family) TypeError)
+  (is-thrown (format-scale-error unknown-tag) TypeError)
+  (is-thrown (format-scale-error missing-family) TypeError)
+  (is-thrown (format-scale-error missing-mode) TypeError)
+  (is-thrown (format-scale-error malformed-type) TypeError)
+  (is-thrown (format-scale-error malformed-mode) TypeError)
+  (is-thrown (format-scale-error invalid-cause) TypeError)
+  (is-thrown (scale-error-cause malformed-mode) TypeError)
+  (is-thrown (scale-error-equal? malformed-mode malformed-mode) TypeError)
+  (is-equal (Object:isFrozen wrong-family) false)
+  (is-equal (Object:isFrozen malformed-mode) false))

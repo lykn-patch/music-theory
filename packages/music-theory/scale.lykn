@@ -1,0 +1,564 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (make-pitch
+    pitch-shape?
+    copy-validated-pitch
+    pitch-equal?
+    pitch-class
+    pitch-from-u8
+    pitch-from-symbol))
+
+(import
+  "./note.js"
+  (make-note
+    copy-validated-note
+    absolute-semitones
+    note-from-spelling-and-absolute))
+
+(import
+  "./interval.js"
+  (interval-from-semitone
+    intervals-from-semitones
+    interval-shape?
+    copy-validated-interval))
+
+(import "./key-signature.js" (make-key-signature preferred-key-spelling))
+
+(import
+  "./scale-vocabulary.js"
+  (MODES mode-value? scale-type-value? direction-value?))
+
+(exports
+  make-scale
+  default-scale
+  scale-equal?
+  scale-pitch-classes
+  scale-notes
+  scale-absolute-intervals
+  with-scale-tonic
+  with-scale-octave
+  with-scale-pattern
+  scale-shape?
+  copy-validated-scale)
+
+(type
+  Scale
+  (Scale
+    :object
+    tonic
+    :number
+    octave
+    :string
+    scale-type
+    :any
+    mode
+    :array
+    intervals
+    :string
+    direction))
+
+(func
+  valid-object?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  valid-byte?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  invalid-interval
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "InvalidInterval" :family "Scale")))
+
+(func
+  incompatible-mode
+  :args
+  (:string scale-type :string mode)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj
+      :tag
+      "IncompatibleMode"
+      :family
+      "Scale"
+      :scale-type
+      scale-type
+      :mode
+      mode)))
+
+(func
+  compatible-pattern?
+  :args
+  (:string scale-type :any mode)
+  :returns
+  :boolean
+  :body
+  (or
+    (= mode null)
+    (and (= scale-type "Diatonic") (< (MODES:indexOf mode) 7))
+    (= scale-type mode)))
+
+(func
+  pattern-counts
+  :args
+  (:string scale-type :any mode :string direction)
+  :returns
+  :array
+  :body
+  (cond
+    ((= scale-type "Diatonic")
+      (cond
+        ((or (= mode null) (= mode "Ionian")) (array 2 2 1 2 2 2 1))
+        ((= mode "Dorian") (array 2 1 2 2 2 1 2))
+        ((= mode "Phrygian") (array 1 2 2 2 1 2 2))
+        ((= mode "Lydian") (array 2 2 2 1 2 2 1))
+        ((= mode "Mixolydian") (array 2 2 1 2 2 1 2))
+        ((= mode "Aeolian") (array 2 1 2 2 1 2 2))
+        (:else (array 1 2 2 1 2 2 2))))
+    ((= scale-type "HarmonicMinor") (array 2 1 2 2 1 3 1))
+    ((= scale-type "MelodicMinor")
+      (? (= direction "Descending") (array 2 1 2 2 1 2 2) (array 2 1 2 2 2 2 1)))
+    ((= scale-type "PentatonicMajor") (array 2 2 3 2 3))
+    ((= scale-type "PentatonicMinor") (array 3 2 2 3 2))
+    ((= scale-type "Blues") (array 3 2 1 1 3 2))
+    ((= scale-type "Chromatic") (array 1 1 1 1 1 1 1 1 1 1 1 1))
+    ((= scale-type "WholeTone") (array 2 2 2 2 2 2))
+    (:else (array 1 2 1 2 1 2 1 2))))
+
+(func
+  canonical-intervals
+  :args
+  (:array counts)
+  :returns
+  :any
+  :body
+  (intervals-from-semitones counts))
+
+(func
+  interval-arrays-equal?
+  :args
+  (:array a :array b)
+  :returns
+  :boolean
+  :body
+  (if (!= a:length b:length) (return false))
+  (bind equal? (cell true))
+  (for-of
+    (array index left)
+    (a:entries)
+    (bind right (get b index))
+    (if
+      (or
+        (not (interval-shape? left))
+        (not (interval-shape? right))
+        (!= left:semitone-count right:semitone-count)
+        (!= left:quality right:quality)
+        (!= left:number right:number)
+        (!= left:step right:step))
+      (reset! equal? false)))
+  (express equal?))
+
+(func
+  scale-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (if (not (valid-object? value)) (return false))
+  (if
+    (or
+      (not (Object:hasOwn value "tag"))
+      (not (Object:hasOwn value "tonic"))
+      (not (Object:hasOwn value "octave"))
+      (not (Object:hasOwn value "scaleType"))
+      (not (Object:hasOwn value "mode"))
+      (not (Object:hasOwn value "intervals"))
+      (not (Object:hasOwn value "direction")))
+    (return false))
+  (if
+    (or
+      (!= value:tag "Scale")
+      (not (pitch-shape? value:tonic))
+      (not (valid-byte? value:octave))
+      (not (scale-type-value? value:scale-type))
+      (and (!= value:mode null) (not (mode-value? value:mode)))
+      (not (direction-value? value:direction))
+      (not (compatible-pattern? value:scale-type value:mode))
+      (not (Array:isArray value:intervals)))
+    (return false))
+  (bind
+    expected-result
+    (canonical-intervals
+      (pattern-counts value:scale-type value:mode value:direction)))
+  (and
+    (= expected-result:tag "Ok")
+    (interval-arrays-equal? value:intervals expected-result:value)))
+
+(func
+  assert-scale-shape
+  :args
+  (:object value)
+  :returns
+  :void
+  :body
+  (if
+    (not (scale-shape? value))
+    (throw (new TypeError "Expected a valid Scale value"))))
+
+(func
+  copy-validated-scale
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-scale-shape value)
+  (bind
+    copied-intervals
+    (value:intervals:map
+      (fn (:object interval) (copy-validated-interval interval))))
+  (Object:freeze
+    (Scale
+      (copy-validated-pitch value:tonic)
+      value:octave
+      value:scale-type
+      value:mode
+      (Object:freeze copied-intervals)
+      value:direction)))
+
+(func
+  make-scale
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-object? options))
+    (return (Err (invalid-input "options" options "object"))))
+  (bind
+    scale-type
+    (? (Object:hasOwn options "scaleType") options:scale-type undefined))
+  (if
+    (or
+      (not (Object:hasOwn options "scaleType"))
+      (not (scale-type-value? scale-type)))
+    (return (Err (invalid-input "scaleType" scale-type "ScaleType"))))
+  (bind tonic (? (Object:hasOwn options "tonic") options:tonic undefined))
+  (if
+    (or (not (Object:hasOwn options "tonic")) (not (pitch-shape? tonic)))
+    (return (Err (invalid-input "tonic" tonic "Pitch"))))
+  (bind octave (? (= options:octave undefined) 4 options:octave))
+  (if
+    (not (valid-byte? octave))
+    (return (Err (invalid-input "octave" octave "integer 0..255"))))
+  (bind mode (? (= options:mode undefined) null options:mode))
+  (if
+    (and (!= mode null) (not (mode-value? mode)))
+    (return (Err (invalid-input "mode" mode "Mode or null"))))
+  (bind
+    direction
+    (? (= options:direction undefined) "Ascending" options:direction))
+  (if
+    (not (direction-value? direction))
+    (return (Err (invalid-input "direction" direction "Direction"))))
+  (if
+    (not (compatible-pattern? scale-type mode))
+    (return (Err (incompatible-mode scale-type mode))))
+  (bind counts (pattern-counts scale-type mode direction))
+  (bind interval-result (canonical-intervals counts))
+  (if (= interval-result:tag "Err") (return (Err (invalid-interval))))
+  (Ok
+    (copy-validated-scale
+      (Scale tonic octave scale-type mode interval-result:value direction))))
+
+(func
+  default-scale
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (bind tonic-result (make-pitch "C" 0))
+  (if (= tonic-result:tag "Err") (throw (new TypeError "Invalid internal tonic")))
+  (bind
+    scale-result
+    (make-scale
+      (obj
+        :scale-type
+        "Diatonic"
+        :tonic
+        tonic-result:value
+        :octave
+        4
+        :mode
+        "Ionian"
+        :direction
+        "Ascending")))
+  (if (= scale-result:tag "Err") (throw (new TypeError "Invalid default Scale")))
+  scale-result:value)
+
+(func
+  scale-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-scale-shape a)
+  (assert-scale-shape b)
+  (and
+    (pitch-equal? a:tonic b:tonic)
+    (= a:octave b:octave)
+    (= a:scale-type b:scale-type)
+    (= a:mode b:mode)
+    (= a:direction b:direction)
+    (interval-arrays-equal? a:intervals b:intervals)))
+
+(func wrap-pc :args (:number value) :returns :number :body (% (+ value 12) 12))
+
+(func
+  scale-pitch-classes
+  :args
+  (:object scale)
+  :returns
+  :array
+  :body
+  (assert-scale-shape scale)
+  (bind pcs (cell (array (pitch-class scale:tonic))))
+  (bind current (cell (pitch-class scale:tonic)))
+  (for-of
+    (array index ignored)
+    (scale:intervals:entries)
+    (bind
+      step-index
+      (? (= scale:direction "Ascending") index (- scale:intervals:length index 1)))
+    (bind interval (get scale:intervals step-index))
+    (bind
+      next-pc
+      (wrap-pc
+        (?
+          (= scale:direction "Ascending")
+          (+ (express current) interval:semitone-count)
+          (- (express current) interval:semitone-count))))
+    (reset! current next-pc)
+    (swap! pcs (fn (:array values) (conj values next-pc))))
+  (Object:freeze (express pcs)))
+
+(func
+  scale-absolute-intervals
+  :args
+  (:object scale)
+  :returns
+  :array
+  :body
+  (assert-scale-shape scale)
+  (bind prefixes (cell (array)))
+  (bind total (cell 0))
+  (for-of
+    interval
+    scale:intervals
+    (bind prefix-result (interval-from-semitone (express total)))
+    (if
+      (= prefix-result:tag "Err")
+      (throw (new TypeError "Invalid canonical Scale prefix")))
+    (swap! prefixes (fn (:array values) (conj values prefix-result:value)))
+    (reset! total (+ (express total) interval:semitone-count)))
+  (Object:freeze (express prefixes)))
+
+(func
+  effective-mode
+  :args
+  (:string scale-type :any mode)
+  :returns
+  :any
+  :body
+  (?
+    (!= mode null)
+    mode
+    (?
+      (or
+        (= scale-type "HarmonicMinor")
+        (= scale-type "MelodicMinor")
+        (= scale-type "Blues")
+        (= scale-type "PentatonicMinor"))
+      scale-type
+      null)))
+
+(func
+  scale-note-error
+  :args
+  (:any cause)
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "Note" :family "Scale" :cause cause)))
+
+(func
+  scale-notes
+  :args
+  (:object scale)
+  :returns
+  :any
+  :body
+  (assert-scale-shape scale)
+  (bind root-result (make-note scale:tonic scale:octave))
+  (if
+    (= root-result:tag "Err")
+    (return (Err (scale-note-error root-result:error))))
+  (bind
+    key-result
+    (make-key-signature
+      (obj :tonic scale:tonic :mode (effective-mode scale:scale-type scale:mode))))
+  (if
+    (= key-result:tag "Err")
+    (throw (new TypeError "Invalid internal Scale KeySignature")))
+  (bind pcs (scale-pitch-classes scale))
+  (bind target (cell (absolute-semitones root-result:value)))
+  (bind notes (cell (array (copy-validated-note root-result:value))))
+  (for-of
+    (array index ignored)
+    (scale:intervals:entries)
+    (bind
+      step-index
+      (? (= scale:direction "Ascending") index (- scale:intervals:length index 1)))
+    (bind interval (get scale:intervals step-index))
+    (bind
+      next-target
+      (?
+        (= scale:direction "Ascending")
+        (+ (express target) interval:semitone-count)
+        (- (express target) interval:semitone-count)))
+    (reset! target next-target)
+    (bind pc-pitch-result (pitch-from-u8 (get pcs (+ index 1))))
+    (if
+      (= pc-pitch-result:tag "Err")
+      (throw (new TypeError "Invalid internal Scale pitch class")))
+    (bind symbol (preferred-key-spelling key-result:value pc-pitch-result:value))
+    (bind spelling-result (pitch-from-symbol symbol))
+    (if
+      (= spelling-result:tag "Err")
+      (throw (new TypeError "Invalid internal key spelling")))
+    (bind
+      note-result
+      (note-from-spelling-and-absolute spelling-result:value next-target))
+    (if
+      (= note-result:tag "Err")
+      (return (Err (scale-note-error note-result:error))))
+    (swap! notes (fn (:array values) (conj values note-result:value))))
+  (Ok (Object:freeze (express notes))))
+
+(func
+  with-scale-tonic
+  :args
+  (:object scale :any tonic)
+  :returns
+  :any
+  :body
+  (assert-scale-shape scale)
+  (if
+    (not (pitch-shape? tonic))
+    (return (Err (invalid-input "tonic" tonic "Pitch"))))
+  (make-scale
+    (obj
+      :scale-type
+      scale:scale-type
+      :tonic
+      tonic
+      :octave
+      scale:octave
+      :mode
+      scale:mode
+      :direction
+      scale:direction)))
+
+(func
+  with-scale-octave
+  :args
+  (:object scale :any octave)
+  :returns
+  :any
+  :body
+  (assert-scale-shape scale)
+  (if
+    (not (valid-byte? octave))
+    (return (Err (invalid-input "octave" octave "integer 0..255"))))
+  (make-scale
+    (obj
+      :scale-type
+      scale:scale-type
+      :tonic
+      scale:tonic
+      :octave
+      octave
+      :mode
+      scale:mode
+      :direction
+      scale:direction)))
+
+(func
+  with-scale-pattern
+  :args
+  (:object scale :any scale-type :any mode :any direction)
+  :returns
+  :any
+  :body
+  (assert-scale-shape scale)
+  (if
+    (not (scale-type-value? scale-type))
+    (return (Err (invalid-input "scaleType" scale-type "ScaleType"))))
+  (if
+    (and (!= mode null) (not (mode-value? mode)))
+    (return (Err (invalid-input "mode" mode "Mode or null"))))
+  (if
+    (not (direction-value? direction))
+    (return (Err (invalid-input "direction" direction "Direction"))))
+  (if
+    (not (compatible-pattern? scale-type mode))
+    (return (Err (incompatible-mode scale-type mode))))
+  (make-scale
+    (obj
+      :scale-type
+      scale-type
+      :tonic
+      scale:tonic
+      :octave
+      scale:octave
+      :mode
+      mode
+      :direction
+      direction)))

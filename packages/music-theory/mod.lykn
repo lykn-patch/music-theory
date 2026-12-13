@@ -95,7 +95,27 @@
     interval-error-equal?
     chord-error-equal?
     format-notes-output-error
-    notes-output-error-cause))
+    notes-output-error-cause
+    format-scale-error
+    scale-error-cause
+    scale-error-equal?))
+
+(export
+  "./scale.js"
+  (names
+    make-scale
+    default-scale
+    scale-equal?
+    scale-pitch-classes
+    scale-notes
+    scale-absolute-intervals
+    with-scale-tonic
+    with-scale-octave
+    with-scale-pattern))
+
+(export
+  "./scale-recognition.js"
+  (names parse-mode-prefix parse-scale parse-scale-in-direction identify-scales))
 
 (export "./result.js" (names Ok Err))
 

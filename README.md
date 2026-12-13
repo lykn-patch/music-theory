@@ -776,3 +776,610 @@ The provisional local identity `@lykn/music-theory` 0.1.0 is not a registry
 availability, ownership, publication, or host-compatibility claim. The core has
 no Deno or Bitwig API dependency; a Lykn build or test does not establish that
 a particular Bitwig version loads the package.
+
+
+## Scales and recognition
+
+A Scale keeps the original tonic spelling, written octave, exact scale type, nullable Mode, direction-selected stored Interval recipe, and traversal Direction. Its cached intervals are owned frozen copies. Ascending and descending note traversal are spelled sequences; descending MelodicMinor stores the natural-minor motion. `scale-absolute-intervals` remains the ascending prefix list and omits the closing octave. Neither construction nor symbolic note realization applies the finite MIDI range.
+
+The public scale signatures are:
+
+| Function | Signature and result |
+|---|---|
+| `make-scale` | `make-scale(options: any) -> Result<Scale>` |
+| `default-scale` | `default-scale() -> Scale` |
+| `scale-equal?` | `scale-equal?(a: Scale, b: Scale) -> boolean` |
+| `scale-pitch-classes` | `scale-pitch-classes(scale: Scale) -> array<number>`; includes the tonic closure |
+| `scale-notes` | `scale-notes(scale: Scale) -> Result<array<Note>>` |
+| `scale-absolute-intervals` | `scale-absolute-intervals(scale: Scale) -> array<Interval>`; ascending stored prefixes, no final12 |
+| `with-scale-tonic` | `with-scale-tonic(scale: Scale, tonic: any) -> Result<Scale>` |
+| `with-scale-octave` | `with-scale-octave(scale: Scale, octave: any) -> Result<Scale>` |
+| `with-scale-pattern` | `with-scale-pattern(scale: Scale, scaleType: any, mode: any, direction: any) -> Result<Scale>` |
+
+`make-scale` requires an options object with own `scaleType` and `tonic`. `octave` defaults to4, `mode` defaults to `null`, and `direction` defaults to `Ascending`; an explicitly `undefined` optional value has the same default. Only `mode` accepts explicit `null`. ScaleType, nonnull Mode, Direction, and octave are checked against their ordered vocabularies and finite integer byte domain. The first InvalidInput preserves the offending value and reports these exact field/expected pairs: `options`/`object`, `scaleType`/`ScaleType`, `tonic`/`Pitch`, `octave`/`integer 0..255`, `mode`/`Mode or null`, or `direction`/`Direction`. A well-formed but disallowed type/Mode pair returns `IncompatibleMode`. `default-scale()` is C4 Diatonic/Ionian with a nonnull Ionian mode, so it differs from the factory's nullable-mode default.
+
+`with-scale-pattern` requires all three replacement arguments: `scaleType`, `mode`, and `direction`. It does not inherit the factory's omitted/undefined defaults; an undefined required value returns InvalidInput for that field.
+
+All successful Scales, copied tonic Pitches, Interval records, cached Interval arrays, pitch-class arrays, absolute-prefix arrays, and successful note arrays are frozen. Caller options, tonic, mutable structural Scale values and error payloads stay caller-owned. `with-scale-*` validates the existing Scale, creates a fresh canonical cache on success, and leaves the prior value intact on failure. Typed Scale queries and error consumers raise `TypeError` for malformed shapes; exact annotation-versus-body TypeError message order is not promised.
+
+Realized notes retain the raw tonic as the first Note, then spell every later pitch-class traversal—including the closing tonic—through KeySignature preference and checked PitchSymbol conversion. The finite major-key table covers exactly fourteen rows; other spellings use the source's bounded raw-tonic fallback, so this API does not promise theoretical letter-correct spelling for every tonic/mode. For example, Ab Aeolian4 ends on G-sharp, while raw C+13 Ionian ends on D-flat after its initial raw C with thirteen sharps spelling. Written spelling, register and signed sound remain separate, and MIDI conversion remains its own finite 0–127 check.
+
+Recognition and query signatures are:
+
+| Function | Signature and result |
+|---|---|
+| `parse-mode-prefix` | `parse-mode-prefix(text: any) -> Result<Prefix>`; preserves the captured token, origin, suffix and UTF-16/UTF-8 spans |
+| `parse-scale` | `parse-scale(text: any) -> Result<Scale>`; default traversal is ascending |
+| `parse-scale-in-direction` | `parse-scale-in-direction(text: any, direction: any) -> Result<Scale>` |
+| `identify-scales` | `identify-scales(pitches: any) -> Result<array<[Pitch, Mode]>>` |
+| `format-scale-error` | `format-scale-error(error: object) -> string` |
+| `scale-error-cause` | `scale-error-cause(error: object) -> any` |
+| `scale-error-equal?` | `scale-error-equal?(a: object, b: object) -> boolean` |
+
+The parser accepts only Unicode scalar strings. Text validation reports `text`/`string` or `text`/`Unicode scalar string`; direction validation reports `direction`/`Direction`. It follows the source mode-pattern priority and Rust `White_Space` set; NEL is whitespace and BOM is not. The case-sensitive `M` and `m` short forms require source whitespace or end-of-input; short `har minor` and `mel minor` aliases use one literal ASCII space. Thus `major harmonic minor` selects Ionian with capture `maj`, and `minor blues` selects Blues. `parse-scale` trims the complete text once, reads the maximal Pitch prefix, and matches the exact remaining suffix. A missing mode is an error; there is no implicit Ionian fallback or octave syntax. Text/scalar validation precedes Direction validation. Root `InvalidPitch` becomes `InvalidRegex`; other Note errors remain `Scale.Note`; a missing Mode is `ModeFromRegex`.
+
+`identify-scales` validates the array and every Pitch left-to-right. Invalid input reports `pitches`/`array` or `pitches[i]`/`Pitch`. It then compares pitch-class sets, visiting canonical sharp tonic pitches in C, C-sharp, D … B order and the exact Mode order, keeping only candidates whose set contains the input set, and stable-sorting by set size. It returns every matching frozen `[Pitch, Mode]` pair in a frozen array; permutations and enharmonic duplicates do not change the list. Empty input returns `Ok([])`. This is a set query, not an ordered chord or scale match.
+
+Scale errors are passive records with own `tag` and `family: "Scale"`: `InvalidInterval` formats as `cannot determine scale intervals`; `ModeFromRegex` as `cannot determine mode`; `InvalidRegex` as `invalid scale regex`; `IncompatibleMode` includes its exact ScaleType and Mode; and `Note` retains the exact nested NoteError and delegates its display and equality. `scale-error-cause` returns that exact nested cause for `Note`, otherwise `null`. A valid `IncompatibleMode` diagnostic may describe a pair that would be accepted by the factory. Unknown tags, wrong families, missing or malformed fields, and malformed nested NoteErrors throw `TypeError`; the caller's object is not frozen.
+
+Rust `Scale::new` and `Default` map to `make-scale` and `default-scale`; read-only fields (`tonic`, `octave`, `scale_type`, `mode`, `intervals`, and `direction`) map to Scale fields; immutable tonic/octave/pattern replacement maps to `with-scale-tonic`, `with-scale-octave`, and `with-scale-pattern`. `Mode::from_regex` maps to `parse-mode-prefix`; `Scale::from_regex` and `Scale::from_regex_in_direction` map to `parse-scale` and `parse-scale-in-direction`; `Scale::identify` maps to `identify-scales`. Source Display/error helpers map to `format-scale-error`, `scale-error-cause`, and `scale-error-equal?`. Slice07 owns raw Scale wire/serde adapters; this API makes no serialization or host-compatibility claim.
+
+The complete public consumer below is also [examples/scale-realization.lykn](examples/scale-realization.lykn). It parses C-sharp Ionian, realizes written register and sound separately, shows raw C+13 spelling and key-preference differences, and carries a C255 terminal spelling failure through the Notes producer without calling the sink.
+
+```lykn,run
+(import
+  "music-theory"
+  (make-pitch
+    make-note
+    make-scale
+    scale-pitch-classes
+    scale-notes
+    scale-absolute-intervals
+    with-scale-pattern
+    parse-scale
+    parse-scale-in-direction
+    identify-scales
+    make-key-signature
+    key-signature-for-chord
+    preferred-key-spelling
+    pitch-from-u8-with-scale-context
+    pitch-from-symbol
+    format-pitch
+    format-note
+    absolute-semitones
+    pitch-class
+    note-equal?
+    format-scale-error
+    scale-error-cause
+    format-produced-notes
+    write-produced-notes
+    Ok))
+
+(func
+  require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func
+  value-of
+  :args
+  (:object result :string context)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (throw (new Error (+ context " expected Ok with own value"))))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result :string context)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error (+ context " expected Err with own error"))))
+  result:error)
+
+(func
+  note-record
+  :args
+  (:object note)
+  :returns
+  :array
+  :body
+  (bind written-pitch note:pitch)
+  (array
+    written-pitch:letter
+    written-pitch:accidental
+    note:octave
+    (absolute-semitones note)
+    (pitch-class written-pitch)))
+
+(func
+  same-array?
+  :args
+  (:array _left :array right)
+  :returns
+  :boolean
+  :body
+  (if (!= _left:length right:length) (return false))
+  (bind matches (cell true))
+  (for-of
+    (array index value)
+    (_left:entries)
+    (if (!= value (get right index)) (reset! matches false)))
+  (express matches))
+
+(bind
+  c-sharp-ionian
+  (value-of (parse-scale "C# Ionian") "parsed C-sharp Ionian scale"))
+
+(bind c-sharp-pcs (scale-pitch-classes c-sharp-ionian))
+
+(bind _expected-pcs (array 1 3 5 6 8 10 0 1))
+
+(require (= c-sharp-pcs:length _expected-pcs:length) "C-sharp pitch-class length")
+
+(bind
+  _c-sharp-key
+  (value-of
+    (make-key-signature
+      (obj
+        :tonic
+        (value-of (make-pitch "C" 1) "C-sharp key tonic")
+        :mode
+        "Ionian"))
+    "C-sharp Ionian key"))
+
+(bind _expected-symbols (array "Cs" "Ds" "Es" "Fs" "Gs" "As" "Bs"))
+
+(bind _expected-spellings (array "C#" "D#" "E#" "F#" "G#" "A#" "B#"))
+
+(bind written-symbols (cell (array)))
+
+(bind written-scale (cell (array)))
+
+(for-of
+  (array index pc)
+  (c-sharp-pcs:entries)
+  (require (= pc (get _expected-pcs index)) "C-sharp exact pitch classes")
+  (if
+    (< index 7)
+    (do
+      (bind
+        contextual
+        (value-of
+          (pitch-from-u8-with-scale-context pc "Ionian" "Descending")
+          "C-sharp contextual pitch"))
+      (bind symbol (preferred-key-spelling _c-sharp-key contextual))
+      (bind spelled (value-of (pitch-from-symbol symbol) "key-spelled Pitch"))
+      (swap! written-symbols (fn (:array values) (conj values symbol)))
+      (swap!
+        written-scale
+        (fn (:array values) (conj values (format-pitch spelled))))
+      (require (= symbol (get _expected-symbols index)) "C-sharp key symbol")
+      (require
+        (= (format-pitch spelled) (get _expected-spellings index))
+        "C-sharp written name"))))
+
+(bind
+  _c-sharp-notes
+  (value-of (scale-notes c-sharp-ionian) "C-sharp scale notes"))
+
+(bind
+  c-sharp-note-spellings
+  (_c-sharp-notes:map
+    (fn (:object note) (bind pitch note:pitch) (format-pitch pitch))))
+
+(require
+  (same-array?
+    c-sharp-note-spellings
+    (array "C#" "D#" "E#" "F#" "G#" "A#" "B#" "C#"))
+  "C-sharp realization includes written octave closure")
+
+(bind
+  _expected-c-sharp-notes
+  (array
+    (array "C" 1 4 61 1)
+    (array "D" 1 4 63 3)
+    (array "E" 1 4 65 5)
+    (array "F" 1 4 66 6)
+    (array "G" 1 4 68 8)
+    (array "A" 1 4 70 10)
+    (array "B" 1 4 72 0)
+    (array "C" 1 5 73 1)))
+
+(bind c-sharp-records (_c-sharp-notes:map note-record))
+
+(require
+  (= c-sharp-records:length _expected-c-sharp-notes:length)
+  "C-sharp written note count")
+
+(for-of
+  (array index expected)
+  (_expected-c-sharp-notes:entries)
+  (bind actual-row (get c-sharp-records index))
+  (require (= actual-row:length expected:length) "C-sharp note row length")
+  (for-of
+    (array column expected-value)
+    (expected:entries)
+    (require
+      (= (get (get c-sharp-records index) column) expected-value)
+      "C-sharp complete written/sound/PC row")))
+
+(bind
+  b-sharp4
+  (value-of (make-note (value-of (make-pitch "B" 1) "B-sharp") 4) "B-sharp 4"))
+
+(bind c5 (value-of (make-note (value-of (make-pitch "C" 0) "C-natural") 5) "C 5"))
+
+(require (= (absolute-semitones b-sharp4) 72) "B-sharp 4 signed sound")
+
+(require (= (absolute-semitones c5) 72) "C 5 signed sound")
+
+(require
+  (not (note-equal? b-sharp4 c5))
+  "Equal sound does not erase written identity")
+
+(require (= b-sharp4:octave 4) "B-sharp written octave")
+
+(require (= c5:octave 5) "C written octave")
+
+(bind
+  _minor-derived-key
+  (value-of
+    (key-signature-for-chord
+      (value-of (make-pitch "C" 0) "Minor-chord root")
+      "Minor")
+    "Minor-chord key signature"))
+
+(require (= _minor-derived-key:mode "Aeolian") "Minor chord selects Aeolian")
+
+(bind
+  raw-thirteen
+  (value-of
+    (make-scale
+      (obj
+        :scale-type
+        "Diatonic"
+        :tonic
+        (value-of (make-pitch "C" 13) "raw C plus thirteen tonic")
+        :octave
+        4
+        :mode
+        "Ionian"))
+    "raw C plus thirteen scale"))
+
+(bind
+  _raw-thirteen-notes
+  (value-of (scale-notes raw-thirteen) "raw C plus thirteen notes"))
+
+(bind
+  _expected-raw-thirteen
+  (array
+    (array "C" 13 4 73 1)
+    (array "E" -1 5 75 3)
+    (array "F" 0 5 77 5)
+    (array "G" -1 5 78 6)
+    (array "A" -1 5 80 8)
+    (array "B" -1 5 82 10)
+    (array "C" 0 6 84 0)
+    (array "D" -1 6 85 1)))
+
+(bind raw-thirteen-records (_raw-thirteen-notes:map note-record))
+
+(require
+  (= raw-thirteen-records:length _expected-raw-thirteen:length)
+  "raw tonic full vector length")
+
+(for-of
+  (array index expected)
+  (_expected-raw-thirteen:entries)
+  (for-of
+    (array column expected-value)
+    (expected:entries)
+    (require
+      (= (get (get raw-thirteen-records index) column) expected-value)
+      "raw tonic full written/register/sound/PC vector")))
+
+(bind
+  raw-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 13) "raw key tonic") :mode "Ionian"))
+    "raw C plus thirteen key"))
+
+(bind db (value-of (pitch-from-symbol "Db") "D-flat preferred spelling"))
+
+(require
+  (= (preferred-key-spelling raw-key db) "Db")
+  "raw key preferred spelling stays flat")
+
+(bind
+  contextual-thirteen
+  (value-of
+    (pitch-from-u8-with-scale-context 13 "Ionian" "Ascending")
+    "contextual byte thirteen"))
+
+(require
+  (= (format-pitch contextual-thirteen) "C#")
+  "contextual byte uses C-sharp")
+
+(bind parsed (value-of (parse-scale "C melodic minor") "parse melodic minor"))
+
+(bind
+  descending
+  (value-of
+    (parse-scale-in-direction "C melodic minor" "Descending")
+    "parse descending melodic minor"))
+
+(bind
+  _descending-notes
+  (value-of (scale-notes descending) "descending melodic-minor notes"))
+
+(bind descending-sounds (_descending-notes:map absolute-semitones))
+
+(require
+  (same-array? descending-sounds (array 60 58 56 55 53 51 50 48))
+  "descending traversal uses natural-minor motion")
+
+(bind _stored-prefixes (scale-absolute-intervals descending))
+
+(require
+  (same-array?
+    (_stored-prefixes:map (fn (:object interval) interval:semitone-count))
+    (array 0 2 3 5 7 8 10))
+  "stored absolute intervals remain ascending prefixes")
+
+(bind
+  _replaced
+  (value-of
+    (with-scale-pattern parsed "MelodicMinor" "MelodicMinor" "Descending")
+    "successful immutable pattern replacement"))
+
+(require (= parsed:direction "Ascending") "original Scale remains unchanged")
+
+(require
+  (= _replaced:direction "Descending")
+  "replacement has requested direction")
+
+(bind
+  failed-replacement
+  (with-scale-pattern parsed "Diatonic" "Blues" "Ascending"))
+
+(bind
+  _failed-replacement-error
+  (error-of failed-replacement "failed pattern replacement"))
+
+(require
+  (= _failed-replacement-error:tag "IncompatibleMode")
+  "failed replacement reports incompatibility")
+
+(require
+  (= parsed:mode "MelodicMinor")
+  "failed replacement leaves original intact")
+
+(bind
+  c-major
+  (value-of
+    (make-scale
+      (obj
+        :scale-type
+        "Diatonic"
+        :tonic
+        (value-of (make-pitch "C" 0) "C-major tonic")
+        :octave
+        4
+        :mode
+        "Ionian"))
+    "C-major scale"))
+
+(bind _c-major-pcs (scale-pitch-classes c-major))
+
+(bind c-major-pitches (cell (array)))
+
+(for-of
+  (array ignored pc)
+  (_c-major-pcs:entries)
+  (bind
+    pitch
+    (value-of
+      (pitch-from-u8-with-scale-context pc "Ionian" "Ascending")
+      "C-major pitch"))
+  (swap! c-major-pitches (fn (:array values) (conj values pitch))))
+
+(bind
+  _identified
+  (value-of
+    (identify-scales (express c-major-pitches))
+    "identify C major pitches"))
+
+(bind
+  expected-nineteen
+  (array
+    (array "C" 0 "Ionian")
+    (array "D" 0 "Dorian")
+    (array "E" 0 "Phrygian")
+    (array "F" 0 "Lydian")
+    (array "G" 0 "Mixolydian")
+    (array "A" 0 "Aeolian")
+    (array "B" 0 "Locrian")
+    (array "C" 0 "Chromatic")
+    (array "C" 1 "Chromatic")
+    (array "D" 0 "Chromatic")
+    (array "D" 1 "Chromatic")
+    (array "E" 0 "Chromatic")
+    (array "F" 0 "Chromatic")
+    (array "F" 1 "Chromatic")
+    (array "G" 0 "Chromatic")
+    (array "G" 1 "Chromatic")
+    (array "A" 0 "Chromatic")
+    (array "A" 1 "Chromatic")
+    (array "B" 0 "Chromatic")))
+
+(require
+  (= _identified:length expected-nineteen:length)
+  "C-major identify result has exact ordered population")
+
+(for-of
+  (array index expected)
+  (expected-nineteen:entries)
+  (bind pair (get _identified index))
+  (bind tonic (get pair 0))
+  (require (= tonic:letter (get expected 0)) "identify tonic letter")
+  (require (= tonic:accidental (get expected 1)) "identify tonic accidental")
+  (require (= (get pair 1) (get expected 2)) "identify mode"))
+
+(bind
+  c255
+  (value-of
+    (make-scale
+      (obj
+        :scale-type
+        "Diatonic"
+        :tonic
+        (value-of (make-pitch "C" 0) "C255 tonic")
+        :octave
+        255
+        :mode
+        "Ionian"))
+    "C255 Scale"))
+
+(bind c255-result (scale-notes c255))
+
+(bind c255-error (error-of c255-result "C255 scale notes"))
+
+(require (= c255-error:tag "Note") "C255 retains Scale.Note")
+
+(require (= c255-error:family "Scale") "C255 error family")
+
+(require (Object:hasOwn c255-error "cause") "Scale.Note owns exact NoteError")
+
+(bind c255-cause (scale-error-cause c255-error))
+
+(require
+  (= c255-cause c255-error:cause)
+  "Scale cause accessor preserves own field identity")
+
+(require (= c255-cause:tag "UnrepresentableNote") "C255 retains Note error")
+
+(require (Object:hasOwn c255-cause "pitch") "NoteError owns its Pitch")
+
+(require
+  (Object:hasOwn c255-cause "absoluteSemitones")
+  "NoteError owns its signed target")
+
+(bind _c255-cause-pitch c255-cause:pitch)
+
+(require (= _c255-cause-pitch:letter "C") "C255 exact failed spelling")
+
+(require (= c255-cause:absolute-semitones 3084) "C255 exact failed sound")
+
+(require
+  (=
+    (format-scale-error c255-error)
+    "pitch C cannot represent absolute semitone 3084 in a written octave")
+  "Scale error formatting is exact")
+
+(bind formatted-failure (format-produced-notes (fn () c255-result)))
+
+(bind forwarded-error (error-of formatted-failure "format-produced-notes"))
+
+(require
+  (= forwarded-error c255-error)
+  "formatting preserves the original Scale error")
+
+(bind sink-calls (cell 0))
+
+(bind
+  production
+  (write-produced-notes
+    (fn () c255-result)
+    (fn
+      (:string text)
+      (swap! sink-calls (fn (:number count) (+ count 1)))
+      (Ok null))))
+
+(bind _production-error (error-of production "write-produced-notes"))
+
+(require (= _production-error:tag "Production") "C255 fails in producer phase")
+
+(require (= _production-error:family "NotesOutput") "Production error family")
+
+(require (Object:hasOwn _production-error "cause") "Production owns Scale cause")
+
+(bind production-cause _production-error:cause)
+
+(require
+  (= production-cause c255-error)
+  "Production retains exact Scale error identity")
+
+(bind _production-scale-cause (scale-error-cause production-cause))
+
+(require
+  (= _production-scale-cause c255-cause)
+  "Production retains exact NoteError identity")
+
+(require
+  (Object:hasOwn _production-scale-cause "pitch")
+  "Production NoteError owns Pitch")
+
+(require
+  (Object:hasOwn _production-scale-cause "absoluteSemitones")
+  "Production NoteError owns target")
+
+(bind _production-note-cause-pitch _production-scale-cause:pitch)
+
+(require
+  (= _production-scale-cause:tag "UnrepresentableNote")
+  "Production retains exact Note cause")
+
+(require
+  (= _production-note-cause-pitch:letter "C")
+  "Production retains C spelling")
+
+(require
+  (= _production-scale-cause:absolute-semitones 3084)
+  "Production retains C3084")
+
+(require (= (express sink-calls) 0) "failed producer never calls sink")
+
+(console:log "C# Ionian pitch classes:" c-sharp-pcs)
+
+(console:log "C# Ionian key symbols:" (express written-symbols))
+
+(console:log "C# Ionian written names:" (express written-scale))
+
+(console:log "C# Ionian realized note spellings:" c-sharp-note-spellings)
+
+(console:log "C# scale register/sound/PC rows:" c-sharp-records)
+
+(console:log
+  "B#4 and C5 sounds:"
+  (absolute-semitones b-sharp4)
+  (absolute-semitones c5))
+
+(console:log "raw C+13 terminal vector:" raw-thirteen-records)
+
+(console:log
+  "C+13 preferred/contextual byte 13:"
+  (preferred-key-spelling raw-key db)
+  (format-pitch contextual-thirteen))
+
+(console:log
+  "descending melodic-minor sounds/prefixes:"
+  descending-sounds
+  (scale-absolute-intervals descending))
+
+(console:log "ordered C-major identify pairs:" expected-nineteen)
+
+(console:log "C255 error:" (format-scale-error c255-error))
+```

@@ -1,0 +1,430 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (make-prefix-result
+    parse-pitch-prefix
+    pitch-shape?
+    copy-validated-pitch
+    pitch-class
+    pitch-from-u8
+    unicode-scalar-string?))
+
+(import "./note.js" (rust-whitespace? trim-rust-whitespace))
+
+(import "./scale-vocabulary.js" (MODES scale-type-from-mode direction-value?))
+
+(import "./scale.js" (make-scale scale-pitch-classes))
+
+(exports parse-mode-prefix parse-scale parse-scale-in-direction identify-scales)
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  invalid-regex
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "InvalidRegex" :family "Scale")))
+
+(func
+  mode-from-regex
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "ModeFromRegex" :family "Scale")))
+
+(func
+  note-error
+  :args
+  (:any cause)
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "Note" :family "Scale" :cause cause)))
+
+(func
+  text-ingress-error
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (cond
+    ((!= (js:typeof text) "string") (Err (invalid-input "text" text "string")))
+    ((not (unicode-scalar-string? text))
+      (Err (invalid-input "text" text "Unicode scalar string")))
+    (:else null)))
+
+(func
+  trim-rust-whitespace-end
+  :args
+  (:string text)
+  :returns
+  :string
+  :body
+  (bind characters (Array:from text))
+  (bind end (cell text:length))
+  (bind trailing? (cell true))
+  (for-of
+    character
+    (characters:toReversed)
+    (if
+      (and (express trailing?) (rust-whitespace? character))
+      (reset! end (- (express end) character:length))
+      (reset! trailing? false)))
+  (text:substring 0 (express end)))
+
+(func
+  leading-rust-whitespace-length
+  :args
+  (:string text)
+  :returns
+  :number
+  :body
+  (bind start (cell 0))
+  (bind leading? (cell true))
+  (for-of
+    character
+    text
+    (if
+      (and (express leading?) (rust-whitespace? character))
+      (reset! start (+ (express start) character:length))
+      (reset! leading? false)))
+  (express start))
+
+(func
+  mode-match
+  :args
+  (:string search :number offset :string mode :any pattern)
+  :returns
+  :any
+  :body
+  (bind matched (search:match pattern))
+  (?
+    (= matched null)
+    null
+    (array mode (+ offset (get matched "index")) (get matched 1))))
+
+(func
+  prefix-from-mode-match
+  :args
+  (:string text :any matched)
+  :returns
+  :object
+  :body
+  (bind mode (get matched 0))
+  (bind start (get matched 1))
+  (bind token (get matched 2))
+  (make-prefix-result mode text start (+ start token:length)))
+
+(func mode-prefix-error :args () :returns :any :body (Err (mode-from-regex)))
+
+(func
+  parse-mode-prefix
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind input-error (text-ingress-error text))
+  (if (!= input-error null) (return input-error))
+  (bind search (trim-rust-whitespace-end text))
+  (bind leading (leading-rust-whitespace-length search))
+  (bind anchored (search:substring leading))
+  (bind
+    ionian-short-match
+    (mode-match
+      anchored
+      leading
+      "Ionian"
+      (regex
+        "^(M[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+|M$)"
+        "u")))
+  (if
+    (!= ionian-short-match null)
+    (return (Ok (prefix-from-mode-match text ionian-short-match))))
+  (bind
+    ionian-name-match
+    (mode-match anchored leading "Ionian" (regex "^(maj|major|ionian)" "iu")))
+  (if
+    (!= ionian-name-match null)
+    (return (Ok (prefix-from-mode-match text ionian-name-match))))
+  (bind
+    harmonic-match
+    (mode-match
+      search
+      0
+      "HarmonicMinor"
+      (regex
+        "(har minor|harmonicminor|harmonic[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+minor)"
+        "iu")))
+  (if
+    (!= harmonic-match null)
+    (return (Ok (prefix-from-mode-match text harmonic-match))))
+  (bind
+    melodic-match
+    (mode-match
+      search
+      0
+      "MelodicMinor"
+      (regex
+        "(mel minor|melodicminor|melodic[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+minor)"
+        "iu")))
+  (if
+    (!= melodic-match null)
+    (return (Ok (prefix-from-mode-match text melodic-match))))
+  (bind
+    pentatonic-major-match
+    (mode-match
+      search
+      0
+      "PentatonicMajor"
+      (regex
+        "(pentatonic[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+major|pentatonic[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+maj|pent[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+maj|pent[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+major)"
+        "iu")))
+  (if
+    (!= pentatonic-major-match null)
+    (return (Ok (prefix-from-mode-match text pentatonic-major-match))))
+  (bind
+    pentatonic-minor-match
+    (mode-match
+      search
+      0
+      "PentatonicMinor"
+      (regex
+        "(pentatonic[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+minor|pentatonic[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+min|pent[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+min|pent[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+minor)"
+        "iu")))
+  (if
+    (!= pentatonic-minor-match null)
+    (return (Ok (prefix-from-mode-match text pentatonic-minor-match))))
+  (bind blues-match (mode-match search 0 "Blues" (regex "(blues)" "iu")))
+  (if
+    (!= blues-match null)
+    (return (Ok (prefix-from-mode-match text blues-match))))
+  (bind
+    chromatic-match
+    (mode-match search 0 "Chromatic" (regex "(chromatic)" "iu")))
+  (if
+    (!= chromatic-match null)
+    (return (Ok (prefix-from-mode-match text chromatic-match))))
+  (bind
+    whole-tone-match
+    (mode-match
+      search
+      0
+      "WholeTone"
+      (regex
+        "(whole[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+tone|wholetone)"
+        "iu")))
+  (if
+    (!= whole-tone-match null)
+    (return (Ok (prefix-from-mode-match text whole-tone-match))))
+  (bind
+    aeolian-short-match
+    (mode-match
+      anchored
+      leading
+      "Aeolian"
+      (regex
+        "^(m[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+|m$)"
+        "u")))
+  (if
+    (!= aeolian-short-match null)
+    (return (Ok (prefix-from-mode-match text aeolian-short-match))))
+  (bind
+    aeolian-name-match
+    (mode-match anchored leading "Aeolian" (regex "^(min|minor|aeolian)" "iu")))
+  (if
+    (!= aeolian-name-match null)
+    (return (Ok (prefix-from-mode-match text aeolian-name-match))))
+  (bind
+    dorian-match
+    (mode-match anchored leading "Dorian" (regex "^(dorian)" "iu")))
+  (if
+    (!= dorian-match null)
+    (return (Ok (prefix-from-mode-match text dorian-match))))
+  (bind
+    locrian-match
+    (mode-match anchored leading "Locrian" (regex "^(locrian)" "iu")))
+  (if
+    (!= locrian-match null)
+    (return (Ok (prefix-from-mode-match text locrian-match))))
+  (bind
+    mixolydian-match
+    (mode-match anchored leading "Mixolydian" (regex "^(mixolydian)" "iu")))
+  (if
+    (!= mixolydian-match null)
+    (return (Ok (prefix-from-mode-match text mixolydian-match))))
+  (bind
+    phrygian-match
+    (mode-match anchored leading "Phrygian" (regex "^(phrygian)" "iu")))
+  (if
+    (!= phrygian-match null)
+    (return (Ok (prefix-from-mode-match text phrygian-match))))
+  (bind
+    lydian-match
+    (mode-match anchored leading "Lydian" (regex "^(lydian)" "iu")))
+  (if
+    (!= lydian-match null)
+    (return (Ok (prefix-from-mode-match text lydian-match))))
+  (mode-prefix-error))
+
+(func
+  parse-scale-in-direction
+  :args
+  (:any text :any direction)
+  :returns
+  :any
+  :body
+  (bind input-error (text-ingress-error text))
+  (if (!= input-error null) (return input-error))
+  (if
+    (not (direction-value? direction))
+    (return (Err (invalid-input "direction" direction "Direction"))))
+  (bind input (trim-rust-whitespace text))
+  (bind root-result (parse-pitch-prefix input))
+  (if
+    (= root-result:tag "Err")
+    (if
+      (= root-result:error:tag "InvalidPitch")
+      (return (Err (invalid-regex)))
+      (return (Err (note-error root-result:error)))))
+  (bind root-prefix root-result:value)
+  (bind mode-result (parse-mode-prefix root-prefix:suffix))
+  (if (= mode-result:tag "Err") (return mode-result))
+  (bind mode-prefix mode-result:value)
+  (make-scale
+    (obj
+      :scale-type
+      (scale-type-from-mode mode-prefix:value)
+      :tonic
+      root-prefix:value
+      :octave
+      4
+      :mode
+      mode-prefix:value
+      :direction
+      direction)))
+
+(func
+  parse-scale
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (parse-scale-in-direction text "Ascending"))
+
+(func
+  contains-all-pcs?
+  :args
+  (:array needed :array available)
+  :returns
+  :boolean
+  :body
+  (bind found? (cell true))
+  (for-of pc needed (if (not (available:includes pc)) (reset! found? false)))
+  (express found?))
+
+(func
+  distinct-pcs
+  :args
+  (:array pcs)
+  :returns
+  :array
+  :body
+  (bind result (cell (array)))
+  (for-of
+    pc
+    pcs
+    (bind current (express result))
+    (if
+      (not (current:includes pc))
+      (swap! result (fn (:array values) (conj values pc)))))
+  (express result))
+
+(func
+  identify-scales
+  :args
+  (:any pitches)
+  :returns
+  :any
+  :body
+  (if
+    (not (Array:isArray pitches))
+    (return (Err (invalid-input "pitches" pitches "array"))))
+  (bind pcs (cell (array)))
+  (for-of
+    (array index pitch)
+    (pitches:entries)
+    (if
+      (not (pitch-shape? pitch))
+      (return (Err (invalid-input (template "pitches[" index "]") pitch "Pitch"))))
+    (swap! pcs (fn (:array values) (conj values (pitch-class pitch)))))
+  (bind needed (distinct-pcs (express pcs)))
+  (if (= needed:length 0) (return (Ok (Object:freeze (array)))))
+  (bind candidates (cell (array)))
+  (for-of
+    tonic-pc
+    (array 0 1 2 3 4 5 6 7 8 9 10 11)
+    (bind tonic-result (pitch-from-u8 tonic-pc))
+    (if
+      (= tonic-result:tag "Err")
+      (throw (new TypeError "Invalid canonical Scale tonic")))
+    (for-of
+      mode
+      MODES
+      (bind
+        scale-result
+        (make-scale
+          (obj
+            :scale-type
+            (scale-type-from-mode mode)
+            :tonic
+            tonic-result:value
+            :octave
+            4
+            :mode
+            mode
+            :direction
+            "Ascending")))
+      (if
+        (= scale-result:tag "Err")
+        (throw (new TypeError "Invalid canonical recognition Scale")))
+      (bind candidate-pcs (distinct-pcs (scale-pitch-classes scale-result:value)))
+      (if
+        (contains-all-pcs? needed candidate-pcs)
+        (swap!
+          candidates
+          (fn
+            (:array values)
+            (conj
+              values
+              (array
+                (copy-validated-pitch tonic-result:value)
+                mode
+                candidate-pcs:length)))))))
+  (bind candidate-values (express candidates))
+  (bind
+    sorted
+    (candidate-values:toSorted (fn (:array a :array b) (- (get a 2) (get b 2)))))
+  (bind
+    pairs
+    (sorted:map
+      (fn
+        (:array candidate)
+        (Object:freeze (array (get candidate 0) (get candidate 1))))))
+  (Ok (Object:freeze pairs)))

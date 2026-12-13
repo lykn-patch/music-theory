@@ -1,5 +1,9 @@
 (import "./pitch.js" (pitch-shape? format-pitch unicode-scalar-string?))
 
+(import
+  "./scale-vocabulary.js"
+  (mode-value? scale-type-value? format-mode format-scale-type))
+
 (exports
   format-note-error
   format-interval-error
@@ -11,7 +15,10 @@
   interval-error-equal?
   chord-error-equal?
   format-notes-output-error
-  notes-output-error-cause)
+  notes-output-error-cause
+  format-scale-error
+  scale-error-cause
+  scale-error-equal?)
 
 (func
   valid-object?
@@ -303,6 +310,90 @@
     (= error:family "NotesOutput")
     (or (= error:tag "Production") (= error:tag "Output"))
     (Object:hasOwn error "cause")))
+
+(func
+  valid-scale-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (Object:hasOwn error "tag")
+    (Object:hasOwn error "family")
+    (= error:family "Scale")
+    (cond
+      ((= error:tag "InvalidInterval") true)
+      ((= error:tag "ModeFromRegex") true)
+      ((= error:tag "InvalidRegex") true)
+      ((= error:tag "IncompatibleMode")
+        (and
+          (Object:hasOwn error "scaleType")
+          (scale-type-value? error:scale-type)
+          (Object:hasOwn error "mode")
+          (mode-value? error:mode)))
+      ((= error:tag "Note")
+        (and (Object:hasOwn error "cause") (valid-note-error? error:cause)))
+      (:else false))))
+
+(func
+  assert-scale-error
+  :args
+  (:any error)
+  :returns
+  :void
+  :body
+  (if
+    (not (valid-scale-error? error))
+    (throw (new TypeError "Expected a valid ScaleError value"))))
+
+(func
+  format-scale-error
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (assert-scale-error error)
+  (cond
+    ((= error:tag "InvalidInterval") "cannot determine scale intervals")
+    ((= error:tag "ModeFromRegex") "cannot determine mode")
+    ((= error:tag "InvalidRegex") "invalid scale regex")
+    ((= error:tag "IncompatibleMode")
+      (template
+        "mode "
+        (format-mode error:mode)
+        " is incompatible with scale type "
+        (format-scale-type error:scale-type)))
+    (:else (format-note-error error:cause))))
+
+(func
+  scale-error-cause
+  :args
+  (:object error)
+  :returns
+  :any
+  :body
+  (assert-scale-error error)
+  (? (= error:tag "Note") error:cause null))
+
+(func
+  scale-error-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-scale-error a)
+  (assert-scale-error b)
+  (and
+    (= a:tag b:tag)
+    (cond
+      ((= a:tag "IncompatibleMode")
+        (and (= a:scale-type b:scale-type) (= a:mode b:mode)))
+      ((= a:tag "Note") (note-error-equal? a:cause b:cause))
+      (:else true))))
 
 (func
   assert-notes-output-error

@@ -1,0 +1,370 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (MODES
+    make-pitch
+    pitch-from-u8
+    parse-mode-prefix
+    parse-scale
+    parse-scale-in-direction
+    identify-scales
+    format-scale-error
+    scale-error-cause
+    scale-error-equal?))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (throw (new Error "expected Ok Result with own value payload")))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err Result with own error payload")))
+  result:error)
+
+(func
+  prefix-record
+  :args
+  (:object prefix)
+  :returns
+  :array
+  :body
+  (array
+    prefix:value
+    prefix:token
+    prefix:suffix
+    prefix:start-utf16
+    prefix:end-utf16
+    prefix:start-utf8
+    prefix:end-utf8))
+
+(func
+  pairs-records
+  :args
+  (:array pairs)
+  :returns
+  :array
+  :body
+  (pairs:map
+    (fn
+      (:array pair)
+      (bind tonic (get pair 0))
+      (array tonic:letter tonic:accidental (get pair 1)))))
+
+(func
+  pitches-from-u8
+  :args
+  (:array pcs)
+  :returns
+  :array
+  :body
+  (pcs:map (fn (:number pc) (value-of (pitch-from-u8 pc)))))
+
+(test
+  "all primary Mode aliases preserve exact mode and captured token"
+  (bind
+    aliases
+    (array
+      (array "M" "Ionian" "M")
+      (array "M " "Ionian" "M")
+      (array "M x" "Ionian" "M ")
+      (array "maj" "Ionian" "maj")
+      (array "major" "Ionian" "maj")
+      (array "ionian" "Ionian" "ionian")
+      (array "har minor" "HarmonicMinor" "har minor")
+      (array "harmonicminor" "HarmonicMinor" "harmonicminor")
+      (array "harmonic minor" "HarmonicMinor" "harmonic minor")
+      (array "mel minor" "MelodicMinor" "mel minor")
+      (array "melodicminor" "MelodicMinor" "melodicminor")
+      (array "melodic minor" "MelodicMinor" "melodic minor")
+      (array "pentatonic major" "PentatonicMajor" "pentatonic major")
+      (array "pentatonic maj" "PentatonicMajor" "pentatonic maj")
+      (array "pent maj" "PentatonicMajor" "pent maj")
+      (array "pent major" "PentatonicMajor" "pent maj")
+      (array "pentatonic minor" "PentatonicMinor" "pentatonic minor")
+      (array "pentatonic min" "PentatonicMinor" "pentatonic min")
+      (array "pent min" "PentatonicMinor" "pent min")
+      (array "pent minor" "PentatonicMinor" "pent min")
+      (array "blues" "Blues" "blues")
+      (array "chromatic" "Chromatic" "chromatic")
+      (array "whole tone" "WholeTone" "whole tone")
+      (array "wholetone" "WholeTone" "wholetone")
+      (array "m" "Aeolian" "m")
+      (array "m " "Aeolian" "m")
+      (array "m x" "Aeolian" "m ")
+      (array "min" "Aeolian" "min")
+      (array "minor" "Aeolian" "min")
+      (array "aeolian" "Aeolian" "aeolian")
+      (array "dorian" "Dorian" "dorian")
+      (array "locrian" "Locrian" "locrian")
+      (array "mixolydian" "Mixolydian" "mixolydian")
+      (array "phrygian" "Phrygian" "phrygian")
+      (array "lydian" "Lydian" "lydian")))
+  (for-of
+    (array input expected-mode expected-token)
+    aliases
+    (bind prefix (value-of (parse-mode-prefix input)))
+    (is-equal prefix:value expected-mode)
+    (is-equal prefix:token expected-token)
+    (is-equal prefix:origin input)))
+
+(test
+  "first matching row priority and short-form boundaries match the primary recipe"
+  (is-equal
+    (prefix-record (value-of (parse-mode-prefix "major blues")))
+    (array "Ionian" "maj" "or blues" 0 3 0 3))
+  (is-equal
+    (prefix-record (value-of (parse-mode-prefix "minor blues")))
+    (array "Blues" "blues" "" 6 11 6 11))
+  (is-equal
+    (prefix-record (value-of (parse-mode-prefix "dorian chromatic")))
+    (array "Chromatic" "chromatic" "" 7 16 7 16))
+  (is-equal
+    (prefix-record (value-of (parse-mode-prefix "junk blues harmonic minor")))
+    (array "HarmonicMinor" "harmonic minor" "" 11 25 11 25))
+  (is-equal
+    (prefix-record (value-of (parse-mode-prefix " M invalid")))
+    (array "Ionian" "M " "invalid" 1 3 1 3))
+  (bind no-mode (error-of (parse-mode-prefix "Mxylophone")))
+  (is-equal no-mode:tag "ModeFromRegex")
+  (is-equal no-mode:family "Scale")
+  (is-equal (format-scale-error no-mode) "cannot determine mode")
+  (is-equal (scale-error-cause no-mode) null)
+  (is-equal
+    (scale-error-equal?
+      (obj :tag "ModeFromRegex" :family "Scale")
+      (obj :tag "ModeFromRegex" :family "Scale"))
+    true)
+  (bind short-m-error (error-of (parse-mode-prefix "myx")))
+  (is-equal short-m-error:tag "ModeFromRegex"))
+
+(test
+  "only the exact short ASCII aliases accept one space while long forms use source whitespace"
+  (bind doubled-har (error-of (parse-mode-prefix "har  minor")))
+  (is-equal doubled-har:tag "ModeFromRegex")
+  (bind nel-har (String:fromCharCode 133))
+  (bind
+    spaced-har
+    (error-of (parse-mode-prefix (template "har" nel-har "minor"))))
+  (is-equal spaced-har:tag "ModeFromRegex")
+  (bind harmonic-nel (String:fromCharCode 133))
+  (bind
+    long-harmonic
+    (value-of (parse-mode-prefix (template "harmonic" harmonic-nel "minor"))))
+  (is-equal long-harmonic:value "HarmonicMinor")
+  (bind doubled-mel (error-of (parse-mode-prefix "mel  minor")))
+  (is-equal doubled-mel:tag "ModeFromRegex")
+  (bind nel-mel (String:fromCharCode 133))
+  (bind
+    spaced-mel
+    (error-of (parse-mode-prefix (template "mel" nel-mel "minor"))))
+  (is-equal spaced-mel:tag "ModeFromRegex")
+  (bind melodic-nel (String:fromCharCode 133))
+  (bind
+    long-melodic
+    (value-of (parse-mode-prefix (template "melodic" melodic-nel "minor"))))
+  (is-equal long-melodic:value "MelodicMinor"))
+
+(test
+  "Prefix coordinates preserve supplementary scalars, suffix, NEL and BOM asymmetry"
+  (bind supplementary (value-of (parse-mode-prefix (template "😀 blueſ  "))))
+  (is-equal (prefix-record supplementary) (array "Blues" "blueſ" "  " 3 8 5 11))
+  (bind NEL (String:fromCharCode 133))
+  (bind nel-prefix (value-of (parse-mode-prefix (template NEL "dorian"))))
+  (is-equal (prefix-record nel-prefix) (array "Dorian" "dorian" "" 1 7 2 8))
+  (bind BOM (String:fromCharCode 65279))
+  (bind bom-prefix (value-of (parse-mode-prefix (template BOM "blues"))))
+  (is-equal (prefix-record bom-prefix) (array "Blues" "blues" "" 1 6 3 8))
+  (bind bom-dorian (error-of (parse-mode-prefix (template BOM "dorian"))))
+  (is-equal bom-dorian:tag "ModeFromRegex")
+  (is-equal
+    (prefix-record (value-of (parse-mode-prefix (template "😀 blues  "))))
+    (array "Blues" "blues" "  " 3 8 5 10))
+  (bind lone-surrogate (String:fromCharCode 55296))
+  (bind invalid (error-of (parse-mode-prefix lone-surrogate)))
+  (is-equal invalid:field "text")
+  (is-equal invalid:expected "Unicode scalar string"))
+
+(test
+  "Scale text parsing preserves root and suffix error channels and direction order"
+  (bind default-parse (value-of (parse-scale " C major ")))
+  (is-equal default-parse:scale-type "Diatonic")
+  (is-equal default-parse:mode "Ionian")
+  (is-equal default-parse:octave 4)
+  (is-equal default-parse:direction "Ascending")
+  (bind harmonic (value-of (parse-scale "C nonsense blues")))
+  (is-equal harmonic:scale-type "Blues")
+  (is-equal harmonic:mode "Blues")
+  (bind no-mode (error-of (parse-scale "C7")))
+  (is-equal no-mode:tag "ModeFromRegex")
+  (bind invalid-root (error-of (parse-scale "? nonsense blues")))
+  (is-equal invalid-root:tag "InvalidRegex")
+  (bind invalid-direction (error-of (parse-scale-in-direction "C major" "Up")))
+  (is-equal invalid-direction:field "direction")
+  (is-equal invalid-direction:value "Up")
+  (bind invalid-text-first (error-of (parse-scale-in-direction 1 "Up")))
+  (is-equal invalid-text-first:field "text")
+  (bind
+    directional
+    (value-of (parse-scale-in-direction "C melodic minor" "Descending")))
+  (is-equal directional:scale-type "MelodicMinor")
+  (is-equal directional:direction "Descending")
+  (bind
+    lower
+    (value-of (parse-scale-in-direction "C melodic minor" "Descending")))
+  (bind
+    lower-counts
+    (lower:intervals:map (fn (:object interval) interval:semitone-count)))
+  (is-equal lower-counts (array 2 1 2 2 1 2 2)))
+
+(bind
+  EXPECTED-19
+  (array
+    (array "C" 0 "Ionian")
+    (array "D" 0 "Dorian")
+    (array "E" 0 "Phrygian")
+    (array "F" 0 "Lydian")
+    (array "G" 0 "Mixolydian")
+    (array "A" 0 "Aeolian")
+    (array "B" 0 "Locrian")
+    (array "C" 0 "Chromatic")
+    (array "C" 1 "Chromatic")
+    (array "D" 0 "Chromatic")
+    (array "D" 1 "Chromatic")
+    (array "E" 0 "Chromatic")
+    (array "F" 0 "Chromatic")
+    (array "F" 1 "Chromatic")
+    (array "G" 0 "Chromatic")
+    (array "G" 1 "Chromatic")
+    (array "A" 0 "Chromatic")
+    (array "A" 1 "Chromatic")
+    (array "B" 0 "Chromatic")))
+
+(bind
+  EXPECTED-40
+  (array
+    (array "C" 0 "PentatonicMajor")
+    (array "A" 0 "PentatonicMinor")
+    (array "A" 0 "Blues")
+    (array "C" 0 "Ionian")
+    (array "C" 0 "Lydian")
+    (array "C" 0 "Mixolydian")
+    (array "D" 0 "Dorian")
+    (array "D" 0 "Mixolydian")
+    (array "D" 0 "Aeolian")
+    (array "E" 0 "Phrygian")
+    (array "E" 0 "Aeolian")
+    (array "E" 0 "Locrian")
+    (array "E" 0 "HarmonicMinor")
+    (array "F" 0 "Ionian")
+    (array "F" 0 "Lydian")
+    (array "F" 0 "HarmonicMinor")
+    (array "F" 0 "MelodicMinor")
+    (array "F" 1 "Locrian")
+    (array "G" 0 "Ionian")
+    (array "G" 0 "Dorian")
+    (array "G" 0 "Mixolydian")
+    (array "G" 0 "MelodicMinor")
+    (array "A" 0 "Dorian")
+    (array "A" 0 "Phrygian")
+    (array "A" 0 "Aeolian")
+    (array "A" 1 "Lydian")
+    (array "B" 0 "Phrygian")
+    (array "B" 0 "Locrian")
+    (array "C" 0 "Chromatic")
+    (array "C" 1 "Chromatic")
+    (array "D" 0 "Chromatic")
+    (array "D" 1 "Chromatic")
+    (array "E" 0 "Chromatic")
+    (array "F" 0 "Chromatic")
+    (array "F" 1 "Chromatic")
+    (array "G" 0 "Chromatic")
+    (array "G" 1 "Chromatic")
+    (array "A" 0 "Chromatic")
+    (array "A" 1 "Chromatic")
+    (array "B" 0 "Chromatic")))
+
+(test
+  "identify-scales returns exact independent nineteen and forty ordered literal pairs"
+  (bind major (pitches-from-u8 (array 0 2 4 5 7 9 11)))
+  (is-equal (pairs-records (value-of (identify-scales major))) EXPECTED-19)
+  (bind triad (pitches-from-u8 (array 0 4 7)))
+  (is-equal (pairs-records (value-of (identify-scales triad))) EXPECTED-40)
+  (bind permutation (pitches-from-u8 (array 7 4 0)))
+  (is-equal (pairs-records (value-of (identify-scales permutation))) EXPECTED-40)
+  (bind
+    enharmonic
+    (array
+      (get triad 0)
+      (get triad 1)
+      (get triad 2)
+      (value-of (make-pitch "B" 1))))
+  (is-equal (pairs-records (value-of (identify-scales enharmonic))) EXPECTED-40)
+  (is-equal (identify-scales (array)) (obj :tag "Ok" :value (array)))
+  (bind all-pcs (pitches-from-u8 (array 0 1 2 3 4 5 6 7 8 9 10 11)))
+  (bind all-result (pairs-records (value-of (identify-scales all-pcs))))
+  (is-equal all-result (EXPECTED-19:slice 7)))
+
+(test
+  "recognition ingress reports exact first error and leaves caller values untouched"
+  (bind not-array (error-of (identify-scales "C")))
+  (is-equal not-array:field "pitches")
+  (is-equal not-array:expected "array")
+  (bind invalid-pitch (obj :tag "Pitch" :letter "H" :accidental 0))
+  (bind bad-list (array (value-of (make-pitch "C" 0)) invalid-pitch))
+  (bind bad (error-of (identify-scales bad-list)))
+  (is-equal bad:field "pitches[1]")
+  (is-equal bad:expected "Pitch")
+  (is-equal bad:value invalid-pitch)
+  (is-equal (Object:isFrozen invalid-pitch) false))
+
+(test
+  "whole Scale parsing preserves NEL and BOM root-versus-mode boundaries"
+  (bind NEL (String:fromCharCode 133))
+  (bind BOM (String:fromCharCode 65279))
+  (bind nel-mode (value-of (parse-scale (template "C" NEL "dorian"))))
+  (bind nel-tonic nel-mode:tonic)
+  (is-equal nel-tonic:letter "C")
+  (is-equal nel-mode:mode "Dorian")
+  (bind bom-root (error-of (parse-scale (template BOM "C major"))))
+  (is-equal bom-root:tag "InvalidRegex")
+  (bind bom-dorian (error-of (parse-scale (template "C" BOM "dorian"))))
+  (is-equal bom-dorian:tag "ModeFromRegex")
+  (bind bom-blues (value-of (parse-scale (template "C" BOM "blues"))))
+  (is-equal bom-blues:mode "Blues"))
+
+(test
+  "identify output owns and freezes its complete snapshot while preserving mutable input"
+  (bind c (obj :tag "Pitch" :letter "C" :accidental 0))
+  (bind e (obj :tag "Pitch" :letter "E" :accidental 0))
+  (bind g (obj :tag "Pitch" :letter "G" :accidental 0))
+  (bind input (array c e g))
+  (bind result (value-of (identify-scales input)))
+  (is-equal (Object:isFrozen input) false)
+  (is-equal (Object:isFrozen c) false)
+  (is-equal (Object:isFrozen result) true)
+  (bind first-pair (get result 0))
+  (bind first-tonic (get first-pair 0))
+  (is-equal (Object:isFrozen first-pair) true)
+  (is-equal (Object:isFrozen first-tonic) true)
+  (set! c:accidental 1)
+  (is-equal (get input 0) c)
+  (is-equal c:accidental 1)
+  (is-equal (Object:isFrozen input) false)
+  (is-equal (pairs-records result) EXPECTED-40)
+  (is-equal (Object:isFrozen result) true))

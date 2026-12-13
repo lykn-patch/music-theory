@@ -1,0 +1,1252 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (MODES
+    SCALE-TYPES
+    DIRECTIONS
+    make-pitch
+    format-pitch
+    pitch-class
+    pitch-from-u8-with-direction
+    make-scale
+    default-scale
+    scale-equal?
+    scale-pitch-classes
+    scale-notes
+    scale-absolute-intervals
+    with-scale-tonic
+    with-scale-octave
+    with-scale-pattern
+    absolute-semitones
+    midi-pitch))
+
+(import "music-theory/scale.js" (scale-shape?))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (throw (new Error "expected Ok Result with own value payload")))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err Result with own error payload")))
+  result:error)
+
+(func
+  notes-records
+  :args
+  (:array notes)
+  :returns
+  :array
+  :body
+  (notes:map
+    (fn
+      (:object note)
+      (bind pitch note:pitch)
+      (array
+        pitch:letter
+        pitch:accidental
+        note:octave
+        (absolute-semitones note)
+        (pitch-class note:pitch)))))
+
+(func
+  interval-oracle
+  :args
+  (:number count)
+  :returns
+  :array
+  :body
+  (if
+    (not (or (= count 1) (= count 2) (= count 3)))
+    (throw (new Error "unexpected recipe step")))
+  (?
+    (= count 1)
+    (array "Minor" "Second" "Half")
+    (? (= count 2) (array "Major" "Second" "Whole") (array "Minor" "Third" null))))
+
+(func
+  spellings-for-scale
+  :args
+  (:object scale)
+  :returns
+  :array
+  :body
+  (bind notes-result (scale-notes scale))
+  (if
+    (or (!= notes-result:tag "Ok") (not (Object:hasOwn notes-result "value")))
+    (throw (new Error "expected scale-notes Ok with own value")))
+  (bind notes notes-result:value)
+  (notes:map (fn (:object note) (bind pitch note:pitch) (format-pitch pitch))))
+
+(bind
+  PATTERN-ROWS
+  (array
+    (array "Diatonic" "Ionian" "Ascending" (array 2 2 1 2 2 2 1))
+    (array "Diatonic" "Dorian" "Ascending" (array 2 1 2 2 2 1 2))
+    (array "Diatonic" "Phrygian" "Ascending" (array 1 2 2 2 1 2 2))
+    (array "Diatonic" "Lydian" "Ascending" (array 2 2 2 1 2 2 1))
+    (array "Diatonic" "Mixolydian" "Ascending" (array 2 2 1 2 2 1 2))
+    (array "Diatonic" "Aeolian" "Ascending" (array 2 1 2 2 1 2 2))
+    (array "Diatonic" "Locrian" "Ascending" (array 1 2 2 1 2 2 2))
+    (array "HarmonicMinor" "HarmonicMinor" "Ascending" (array 2 1 2 2 1 3 1))
+    (array "MelodicMinor" "MelodicMinor" "Ascending" (array 2 1 2 2 2 2 1))
+    (array "MelodicMinor" "MelodicMinor" "Descending" (array 2 1 2 2 1 2 2))
+    (array "PentatonicMajor" "PentatonicMajor" "Ascending" (array 2 2 3 2 3))
+    (array "PentatonicMinor" "PentatonicMinor" "Ascending" (array 3 2 2 3 2))
+    (array "Blues" "Blues" "Ascending" (array 3 2 1 1 3 2))
+    (array "Chromatic" "Chromatic" "Ascending" (array 1 1 1 1 1 1 1 1 1 1 1 1))
+    (array "WholeTone" "WholeTone" "Ascending" (array 2 2 2 2 2 2))
+    (array "Octatonic" null "Ascending" (array 1 2 1 2 1 2 1 2))))
+
+(bind
+  COMPATIBLE-ROWS
+  (array
+    (array
+      "Diatonic"
+      (array
+        null
+        "Ionian"
+        "Dorian"
+        "Phrygian"
+        "Lydian"
+        "Mixolydian"
+        "Aeolian"
+        "Locrian"))
+    (array "MelodicMinor" (array null "MelodicMinor"))
+    (array "HarmonicMinor" (array null "HarmonicMinor"))
+    (array "PentatonicMajor" (array null "PentatonicMajor"))
+    (array "PentatonicMinor" (array null "PentatonicMinor"))
+    (array "Blues" (array null "Blues"))
+    (array "Chromatic" (array null "Chromatic"))
+    (array "WholeTone" (array null "WholeTone"))
+    (array "Octatonic" (array null))))
+
+(func
+  expected-counts
+  :args
+  (:string scale-type :any mode :string direction)
+  :returns
+  :array
+  :body
+  (bind
+    mode-label
+    (?
+      (= mode null)
+      (?
+        (= scale-type "Diatonic")
+        "Ionian"
+        (? (= scale-type "Octatonic") null scale-type))
+      mode))
+  (bind direction-label (? (= scale-type "MelodicMinor") direction "Ascending"))
+  (bind found (cell null))
+  (for-of
+    (array row-type row-mode row-direction counts)
+    PATTERN-ROWS
+    (if
+      (and
+        (= scale-type row-type)
+        (= mode-label row-mode)
+        (= direction-label row-direction))
+      (reset! found counts)))
+  (if
+    (= (express found) null)
+    (throw
+      (new
+        Error
+        (template
+          "missing literal Scale recipe: "
+          scale-type
+          "/"
+          mode
+          "/"
+          direction))))
+  (express found))
+
+(test
+  "all 270 Scale type mode direction requests match the literal compatibility matrix"
+  (bind
+    mode-requests
+    (array
+      null
+      "Ionian"
+      "Dorian"
+      "Phrygian"
+      "Lydian"
+      "Mixolydian"
+      "Aeolian"
+      "Locrian"
+      "HarmonicMinor"
+      "MelodicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone"))
+  (bind accepted (cell 0))
+  (bind rejected (cell 0))
+  (for-of
+    scale-type
+    SCALE-TYPES
+    (bind allowed (cell (array)))
+    (for-of
+      (array row-type row-modes)
+      COMPATIBLE-ROWS
+      (if (= scale-type row-type) (reset! allowed row-modes)))
+    (for-of
+      mode
+      mode-requests
+      (for-of
+        direction
+        DIRECTIONS
+        (bind allowed-values (express allowed))
+        (bind should-work (allowed-values:includes mode))
+        (bind
+          result
+          (make-scale
+            (obj
+              :scale-type
+              scale-type
+              :tonic
+              (value-of (make-pitch "C" 0))
+              :octave
+              4
+              :mode
+              mode
+              :direction
+              direction)))
+        (if
+          should-work
+          (do
+            (is-equal result:tag "Ok")
+            (bind scale-value result:value)
+            (bind expected (expected-counts scale-type mode direction))
+            (is-equal
+              (scale-value:intervals:map
+                (fn (:object interval) interval:semitone-count))
+              expected)
+            (for-of
+              (array index count)
+              (expected:entries)
+              (bind fields (interval-oracle count))
+              (bind actual (get scale-value:intervals index))
+              (is-equal actual:quality (get fields 0))
+              (is-equal actual:number (get fields 1))
+              (is-equal actual:step (get fields 2)))
+            (is-equal (scale-shape? scale-value) true)
+            (swap! accepted (fn (:number count) (+ count 1))))
+          (do
+            (bind error (error-of result))
+            (is-equal (Object:isFrozen error) true)
+            (is-equal error:tag "IncompatibleMode")
+            (is-equal error:family "Scale")
+            (is-equal error:scale-type scale-type)
+            (is-equal error:mode mode)
+            (swap! rejected (fn (:number count) (+ count 1))))))))
+  (is-equal (express accepted) 46)
+  (is-equal (express rejected) 224))
+
+(test
+  "all sixteen stored recipe rows and every raw canonical Interval field are literal"
+  (for-of
+    (array scale-type mode direction counts)
+    PATTERN-ROWS
+    (bind
+      scale
+      (value-of
+        (make-scale
+          (obj
+            :scale-type
+            scale-type
+            :tonic
+            (value-of (make-pitch "C" 0))
+            :mode
+            mode
+            :direction
+            direction))))
+    (is-equal (Object:isFrozen scale) true)
+    (is-equal (Object:isFrozen scale:intervals) true)
+    (is-equal
+      (scale:intervals:map (fn (:object interval) interval:semitone-count))
+      counts)
+    (for-of
+      (array index count)
+      (counts:entries)
+      (bind expected (interval-oracle count))
+      (bind actual (get scale:intervals index))
+      (is-equal actual:quality (get expected 0))
+      (is-equal actual:number (get expected 1))
+      (is-equal actual:step (get expected 2))
+      (is-equal (Object:isFrozen actual) true)))
+  (for-of
+    scale-type
+    SCALE-TYPES
+    (bind
+      scale
+      (value-of
+        (make-scale
+          (obj :scale-type scale-type :tonic (value-of (make-pitch "C" 0))))))
+    (is-equal scale:mode null)
+    (is-equal (scale-shape? scale) true))
+  (bind default-scale-value (default-scale))
+  (bind
+    null-diatonic
+    (value-of
+      (make-scale
+        (obj :scale-type "Diatonic" :tonic (value-of (make-pitch "C" 0))))))
+  (is-equal default-scale-value:mode "Ionian")
+  (is-equal null-diatonic:mode null)
+  (is-equal (scale-equal? default-scale-value null-diatonic) false))
+
+(test
+  "directed PC and stored ascending-prefix views remain distinct"
+  (bind c-sharp (value-of (make-pitch "C" 1)))
+  (bind
+    ascending
+    (value-of
+      (make-scale (obj :scale-type "Diatonic" :tonic c-sharp :mode "Ionian"))))
+  (bind
+    descending
+    (value-of (with-scale-pattern ascending "Diatonic" "Ionian" "Descending")))
+  (is-equal (scale-pitch-classes ascending) (array 1 3 5 6 8 10 0 1))
+  (is-equal (scale-pitch-classes descending) (array 1 0 10 8 6 5 3 1))
+  (bind ascending-prefixes (scale-absolute-intervals ascending))
+  (is-equal
+    (ascending-prefixes:map (fn (:object interval) interval:semitone-count))
+    (array 0 2 4 5 7 9 11))
+  (bind
+    melodic
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "MelodicMinor"
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :mode
+          null
+          :direction
+          "Descending"))))
+  (is-equal (scale-pitch-classes melodic) (array 0 10 8 7 5 3 2 0))
+  (bind melodic-prefixes (scale-absolute-intervals melodic))
+  (is-equal
+    (melodic-prefixes:map (fn (:object interval) interval:semitone-count))
+    (array 0 2 3 5 7 8 10)))
+
+(test
+  "spelled notes preserve register, first raw tonic, closure, and MIDI separation"
+  (bind
+    c-sharp
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (value-of (make-pitch "C" 1))
+          :mode
+          "Ionian"))))
+  (is-equal
+    (notes-records (value-of (scale-notes c-sharp)))
+    (array
+      (array "C" 1 4 61 1)
+      (array "D" 1 4 63 3)
+      (array "E" 1 4 65 5)
+      (array "F" 1 4 66 6)
+      (array "G" 1 4 68 8)
+      (array "A" 1 4 70 10)
+      (array "B" 1 4 72 0)
+      (array "C" 1 5 73 1)))
+  (bind
+    raw-c
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (value-of (make-pitch "C" 13))
+          :mode
+          "Ionian"))))
+  (is-equal
+    (notes-records (value-of (scale-notes raw-c)))
+    (array
+      (array "C" 13 4 73 1)
+      (array "E" -1 5 75 3)
+      (array "F" 0 5 77 5)
+      (array "G" -1 5 78 6)
+      (array "A" -1 5 80 8)
+      (array "B" -1 5 82 10)
+      (array "C" 0 6 84 0)
+      (array "D" -1 6 85 1)))
+  (bind
+    c255
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :octave
+          255
+          :mode
+          "Ionian"))))
+  (is-equal (scale-pitch-classes c255) (array 0 2 4 5 7 9 11 0))
+  (bind note-error (error-of (scale-notes c255)))
+  (bind cause note-error:cause)
+  (bind cause-pitch cause:pitch)
+  (is-equal note-error:tag "Note")
+  (is-equal note-error:family "Scale")
+  (is-equal cause:tag "UnrepresentableNote")
+  (is-equal cause-pitch:letter "C")
+  (is-equal cause-pitch:accidental 0)
+  (is-equal cause:absolute-semitones 3084)
+  (bind
+    c9
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :octave
+          9
+          :mode
+          "Ionian"))))
+  (bind high-note (get (value-of (scale-notes c9)) 7))
+  (is-equal (absolute-semitones high-note) 132)
+  (bind midi-error (error-of (midi-pitch high-note)))
+  (is-equal midi-error:tag "MidiPitchOutOfRange")
+  (is-equal midi-error:absolute-semitones 132))
+
+(test
+  "updates own mutable inputs, rebuild caches, and leave old values atomic"
+  (bind mutable-tonic (obj :tag "Pitch" :letter "C" :accidental 0))
+  (bind
+    created
+    (value-of
+      (make-scale
+        (obj :scale-type "Diatonic" :tonic mutable-tonic :mode "Ionian"))))
+  (is-equal (Object:isFrozen mutable-tonic) false)
+  (set! mutable-tonic:accidental 7)
+  (is-equal created:tonic:accidental 0)
+  (bind
+    changed-tonic
+    (value-of (with-scale-tonic created (value-of (make-pitch "G" 0)))))
+  (is-equal created:tonic:letter "C")
+  (is-equal changed-tonic:tonic:letter "G")
+  (bind octave-changed (value-of (with-scale-octave created 8)))
+  (is-equal created:octave 4)
+  (is-equal octave-changed:octave 8)
+  (bind
+    melodic-up
+    (value-of
+      (with-scale-pattern created "MelodicMinor" "MelodicMinor" "Ascending")))
+  (bind
+    melodic-down
+    (value-of
+      (with-scale-pattern created "MelodicMinor" "MelodicMinor" "Descending")))
+  (is-equal
+    (created:intervals:map (fn (:object interval) interval:semitone-count))
+    (array 2 2 1 2 2 2 1))
+  (is-equal
+    (melodic-up:intervals:map (fn (:object interval) interval:semitone-count))
+    (array 2 1 2 2 2 2 1))
+  (is-equal
+    (melodic-down:intervals:map (fn (:object interval) interval:semitone-count))
+    (array 2 1 2 2 1 2 2))
+  (bind failure (with-scale-pattern created "Diatonic" "Blues" "Ascending"))
+  (bind failure-error (error-of failure))
+  (is-equal failure-error:tag "IncompatibleMode")
+  (is-equal (scale-shape? created) true)
+  (is-equal created:mode "Ionian"))
+
+(test
+  "shape guards require owned canonical cache and typed queries reject stale values"
+  (bind
+    scale
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :mode
+          "Ionian"))))
+  (bind
+    missing-mode
+    (obj
+      :tag
+      "Scale"
+      :tonic
+      scale:tonic
+      :octave
+      scale:octave
+      :scale-type
+      scale:scale-type
+      :intervals
+      scale:intervals
+      :direction
+      scale:direction))
+  (is-equal (scale-shape? missing-mode) false)
+  (is-thrown (scale-pitch-classes missing-mode) TypeError)
+  (is-thrown (scale-notes missing-mode) TypeError)
+  (is-thrown (scale-absolute-intervals missing-mode) TypeError)
+  (is-thrown
+    (with-scale-tonic missing-mode (value-of (make-pitch "D" 0)))
+    TypeError)
+  (is-thrown (with-scale-octave missing-mode 5) TypeError)
+  (is-thrown
+    (with-scale-pattern missing-mode "Diatonic" "Ionian" "Ascending")
+    TypeError)
+  (bind original-step (get scale:intervals 0))
+  (bind
+    forged-step
+    (obj
+      :tag
+      "Interval"
+      :semitone-count
+      original-step:semitone-count
+      :quality
+      original-step:quality
+      :number
+      original-step:number
+      :step
+      "Half"))
+  (bind
+    stale
+    (obj
+      :tag
+      "Scale"
+      :tonic
+      scale:tonic
+      :octave
+      scale:octave
+      :scale-type
+      scale:scale-type
+      :mode
+      scale:mode
+      :intervals
+      (array
+        forged-step
+        (get scale:intervals 1)
+        (get scale:intervals 2)
+        (get scale:intervals 3)
+        (get scale:intervals 4)
+        (get scale:intervals 5)
+        (get scale:intervals 6))
+      :direction
+      scale:direction))
+  (is-equal (scale-shape? stale) false)
+  (is-thrown (scale-equal? scale stale) TypeError)
+  (is-thrown (scale-pitch-classes stale) TypeError)
+  (is-thrown (scale-notes stale) TypeError)
+  (is-thrown (scale-absolute-intervals stale) TypeError)
+  (bind
+    forged-quality
+    (obj
+      :tag
+      "Interval"
+      :semitone-count
+      original-step:semitone-count
+      :quality
+      "Minor"
+      :number
+      original-step:number
+      :step
+      original-step:step))
+  (bind
+    same-count-quality
+    (obj
+      :tag
+      "Scale"
+      :tonic
+      scale:tonic
+      :octave
+      scale:octave
+      :scale-type
+      scale:scale-type
+      :mode
+      scale:mode
+      :intervals
+      (array
+        forged-quality
+        (get scale:intervals 1)
+        (get scale:intervals 2)
+        (get scale:intervals 3)
+        (get scale:intervals 4)
+        (get scale:intervals 5)
+        (get scale:intervals 6))
+      :direction
+      scale:direction))
+  (is-equal (scale-shape? same-count-quality) false)
+  (is-thrown (scale-pitch-classes same-count-quality) TypeError)
+  (is-thrown (scale-notes same-count-quality) TypeError)
+  (is-thrown (scale-absolute-intervals same-count-quality) TypeError)
+  (bind
+    forged-number
+    (obj
+      :tag
+      "Interval"
+      :semitone-count
+      original-step:semitone-count
+      :quality
+      original-step:quality
+      :number
+      "Third"
+      :step
+      original-step:step))
+  (bind
+    same-count-number
+    (obj
+      :tag
+      "Scale"
+      :tonic
+      scale:tonic
+      :octave
+      scale:octave
+      :scale-type
+      scale:scale-type
+      :mode
+      scale:mode
+      :intervals
+      (array
+        forged-number
+        (get scale:intervals 1)
+        (get scale:intervals 2)
+        (get scale:intervals 3)
+        (get scale:intervals 4)
+        (get scale:intervals 5)
+        (get scale:intervals 6))
+      :direction
+      scale:direction))
+  (is-equal (scale-shape? same-count-number) false)
+  (is-thrown (scale-pitch-classes same-count-number) TypeError)
+  (is-thrown (scale-notes same-count-number) TypeError)
+  (is-thrown (scale-absolute-intervals same-count-number) TypeError))
+
+(test
+  "factory validation preserves exact first-error order and own InvalidInput payloads"
+  (bind options-value (array))
+  (bind options-error (error-of (make-scale options-value)))
+  (is-equal options-error:tag "InvalidInput")
+  (is-equal options-error:field "options")
+  (is-equal options-error:value options-value)
+  (is-equal (Object:hasOwn options-error "value") true)
+  (is-equal options-error:expected "object")
+  (is-equal (Object:isFrozen options-value) false)
+  (bind primitive-options (error-of (make-scale true)))
+  (is-equal primitive-options:field "options")
+  (is-equal primitive-options:value true)
+  (is-equal primitive-options:expected "object")
+  (bind
+    inherited-options
+    (Object:create
+      (obj :scaleType "Diatonic" :tonic (value-of (make-pitch "C" 0)))))
+  (bind inherited-type (error-of (make-scale inherited-options)))
+  (is-equal (Object:hasOwn inherited-options "scaleType") false)
+  (is-equal inherited-type:field "scaleType")
+  (is-equal inherited-type:value undefined)
+  (is-equal inherited-type:expected "ScaleType")
+  (bind
+    missing-type
+    (error-of
+      (make-scale
+        (obj
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :octave
+          1.5
+          :mode
+          "Octatonic"
+          :direction
+          "Up"))))
+  (is-equal missing-type:field "scaleType")
+  (is-equal (Object:hasOwn missing-type "value") true)
+  (is-equal missing-type:value undefined)
+  (is-equal missing-type:expected "ScaleType")
+  (bind
+    bad-type
+    (error-of
+      (make-scale
+        (obj
+          :scale-type
+          "Mystery"
+          :tonic
+          "bad"
+          :octave
+          1.5
+          :mode
+          "Octatonic"
+          :direction
+          "Up"))))
+  (is-equal bad-type:field "scaleType")
+  (is-equal bad-type:value "Mystery")
+  (is-equal bad-type:expected "ScaleType")
+  (bind
+    missing-tonic
+    (error-of
+      (make-scale (obj :scale-type "Diatonic" :octave 1.5 :mode "Octatonic"))))
+  (is-equal missing-tonic:field "tonic")
+  (is-equal (Object:hasOwn missing-tonic "value") true)
+  (is-equal missing-tonic:value undefined)
+  (is-equal missing-tonic:expected "Pitch")
+  (bind tonic-value (obj :tag "Pitch" :letter "C" :accidental 0))
+  (bind
+    bad-tonic
+    (error-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          "bad"
+          :octave
+          1.5
+          :mode
+          "Octatonic"
+          :direction
+          "Up"))))
+  (is-equal bad-tonic:field "tonic")
+  (is-equal bad-tonic:value "bad")
+  (is-equal bad-tonic:expected "Pitch")
+  (bind
+    bad-octave
+    (error-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          tonic-value
+          :octave
+          1.5
+          :mode
+          "Octatonic"
+          :direction
+          "Up"))))
+  (is-equal bad-octave:field "octave")
+  (is-equal bad-octave:value 1.5)
+  (is-equal bad-octave:expected "integer 0..255")
+  (bind
+    bad-mode
+    (error-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          tonic-value
+          :octave
+          4
+          :mode
+          "Octatonic"
+          :direction
+          "Up"))))
+  (is-equal bad-mode:field "mode")
+  (is-equal bad-mode:value "Octatonic")
+  (is-equal bad-mode:expected "Mode or null")
+  (bind
+    bad-direction
+    (error-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          tonic-value
+          :octave
+          4
+          :mode
+          "Ionian"
+          :direction
+          "Up"))))
+  (is-equal bad-direction:field "direction")
+  (is-equal bad-direction:value "Up")
+  (is-equal bad-direction:expected "Direction")
+  (bind
+    incompatible
+    (error-of
+      (make-scale (obj :scale-type "Diatonic" :tonic tonic-value :mode "Blues"))))
+  (is-equal incompatible:tag "IncompatibleMode")
+  (is-equal incompatible:family "Scale")
+  (is-equal incompatible:scaleType "Diatonic")
+  (is-equal incompatible:mode "Blues"))
+
+(test
+  "all sixteen pattern rows spell the complete literal C-root traversal"
+  (bind tonic (value-of (make-pitch "C" 0)))
+  (bind
+    rows
+    (array
+      (array
+        "Diatonic"
+        "Ionian"
+        "Ascending"
+        "Ionian"
+        (array "C" "D" "E" "F" "G" "A" "B" "C"))
+      (array
+        "Diatonic"
+        "Dorian"
+        "Ascending"
+        "Dorian"
+        (array "C" "D" "Eb" "F" "G" "A" "Bb" "C"))
+      (array
+        "Diatonic"
+        "Phrygian"
+        "Ascending"
+        "Phrygian"
+        (array "C" "Db" "Eb" "F" "G" "Ab" "Bb" "C"))
+      (array
+        "Diatonic"
+        "Lydian"
+        "Ascending"
+        "Lydian"
+        (array "C" "D" "E" "F#" "G" "A" "B" "C"))
+      (array
+        "Diatonic"
+        "Mixolydian"
+        "Ascending"
+        "Mixolydian"
+        (array "C" "D" "E" "F" "G" "A" "Bb" "C"))
+      (array
+        "Diatonic"
+        "Aeolian"
+        "Ascending"
+        "Aeolian"
+        (array "C" "D" "Eb" "F" "G" "Ab" "Bb" "C"))
+      (array
+        "Diatonic"
+        "Locrian"
+        "Ascending"
+        "Locrian"
+        (array "C" "Db" "Eb" "F" "Gb" "Ab" "Bb" "C"))
+      (array
+        "HarmonicMinor"
+        "HarmonicMinor"
+        "Ascending"
+        "HarmonicMinor"
+        (array "C" "D" "Eb" "F" "G" "Ab" "B" "C"))
+      (array
+        "MelodicMinor"
+        "MelodicMinor"
+        "Ascending"
+        "MelodicMinor"
+        (array "C" "D" "Eb" "F" "G" "A" "B" "C"))
+      (array
+        "MelodicMinor"
+        "MelodicMinor"
+        "Descending"
+        "MelodicMinor"
+        (array "C" "Bb" "Ab" "G" "F" "Eb" "D" "C"))
+      (array
+        "PentatonicMajor"
+        "PentatonicMajor"
+        "Ascending"
+        "PentatonicMajor"
+        (array "C" "D" "E" "G" "A" "C"))
+      (array
+        "PentatonicMinor"
+        "PentatonicMinor"
+        "Ascending"
+        "PentatonicMinor"
+        (array "C" "Eb" "F" "G" "Bb" "C"))
+      (array
+        "Blues"
+        "Blues"
+        "Ascending"
+        "Blues"
+        (array "C" "Eb" "F" "Gb" "G" "Bb" "C"))
+      (array
+        "Chromatic"
+        "Chromatic"
+        "Ascending"
+        "Chromatic"
+        (array "C" "C#" "D" "D#" "E" "F" "F#" "G" "G#" "A" "A#" "B" "C"))
+      (array
+        "WholeTone"
+        "WholeTone"
+        "Ascending"
+        "WholeTone"
+        (array "C" "D" "E" "F#" "G#" "A#" "C"))
+      (array
+        "Octatonic"
+        null
+        "Ascending"
+        null
+        (array "C" "C#" "D#" "E" "F#" "G" "A" "A#" "C"))))
+  (for-of
+    (array scale-type mode direction _key-mode expected)
+    rows
+    (bind
+      scale
+      (value-of
+        (make-scale
+          (obj
+            :scale-type
+            scale-type
+            :tonic
+            tonic
+            :mode
+            mode
+            :direction
+            direction))))
+    (is-equal (spellings-for-scale scale) expected)
+    (if
+      (!= scale-type "MelodicMinor")
+      (do
+        (bind
+          descending
+          (value-of
+            (make-scale
+              (obj
+                :scale-type
+                scale-type
+                :tonic
+                tonic
+                :mode
+                mode
+                :direction
+                "Descending"))))
+        (is-equal (spellings-for-scale descending) (expected:toReversed)))))
+  (bind
+    none
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          tonic
+          :mode
+          null
+          :direction
+          "Ascending"))))
+  (bind
+    ionian
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          tonic
+          :mode
+          "Ionian"
+          :direction
+          "Ascending"))))
+  (is-equal (spellings-for-scale none) (spellings-for-scale ionian)))
+
+(test
+  "special raw-relative spelling and complete registered vectors remain source exact"
+  (bind csharp (value-of (make-pitch "C" 1)))
+  (bind
+    csharp-down
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          csharp
+          :octave
+          4
+          :mode
+          "Ionian"
+          :direction
+          "Descending"))))
+  (is-equal
+    (notes-records (value-of (scale-notes csharp-down)))
+    (array
+      (array "C" 1 4 61 1)
+      (array "B" 1 3 60 0)
+      (array "A" 1 3 58 10)
+      (array "G" 1 3 56 8)
+      (array "F" 1 3 54 6)
+      (array "E" 1 3 53 5)
+      (array "D" 1 3 51 3)
+      (array "C" 1 3 49 1)))
+  (bind gb (value-of (make-pitch "G" -1)))
+  (bind
+    gb-scale
+    (value-of
+      (make-scale (obj :scale-type "Diatonic" :tonic gb :octave 4 :mode "Ionian"))))
+  (bind gb-notes (value-of (scale-notes gb-scale)))
+  (bind gb-degree-four (get gb-notes 3))
+  (bind gb-degree-pitch gb-degree-four:pitch)
+  (is-equal gb-degree-pitch:letter "C")
+  (is-equal gb-degree-pitch:accidental -1)
+  (is-equal gb-degree-four:octave 5)
+  (is-equal (absolute-semitones gb-degree-four) 71)
+  (bind ab (value-of (make-pitch "A" -1)))
+  (bind
+    ab-scale
+    (value-of
+      (make-scale
+        (obj :scale-type "Diatonic" :tonic ab :octave 4 :mode "Aeolian"))))
+  (is-equal
+    (notes-records (value-of (scale-notes ab-scale)))
+    (array
+      (array "A" -1 4 68 8)
+      (array "A" 1 4 70 10)
+      (array "B" 0 4 71 11)
+      (array "C" 1 5 73 1)
+      (array "D" 1 5 75 3)
+      (array "E" 0 5 76 4)
+      (array "F" 1 5 78 6)
+      (array "G" 1 5 80 8)))
+  (bind
+    a-blues
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Blues"
+          :tonic
+          (value-of (make-pitch "A" 0))
+          :octave
+          4
+          :mode
+          null))))
+  (bind
+    e-blues
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Blues"
+          :tonic
+          (value-of (make-pitch "E" 0))
+          :octave
+          4
+          :mode
+          null))))
+  (is-equal (spellings-for-scale a-blues) (array "A" "C" "D" "D#" "E" "G" "A"))
+  (is-equal (spellings-for-scale e-blues) (array "E" "G" "A" "A#" "B" "D" "E"))
+  (bind
+    chromatic-down
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Chromatic"
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :mode
+          null
+          :direction
+          "Descending"))))
+  (is-equal
+    (spellings-for-scale chromatic-down)
+    (array "C" "B" "A#" "A" "G#" "G" "F#" "F" "E" "D#" "D" "C#" "C"))
+  (bind contextual-flat-row (cell (array)))
+  (for-of
+    pc
+    (scale-pitch-classes chromatic-down)
+    (bind contextual-result (pitch-from-u8-with-direction pc "Descending"))
+    (if
+      (or
+        (!= contextual-result:tag "Ok")
+        (not (Object:hasOwn contextual-result "value")))
+      (throw (new Error "expected contextual descending Pitch")))
+    (swap!
+      contextual-flat-row
+      (fn (:array values) (conj values (format-pitch contextual-result:value)))))
+  (is-equal
+    (express contextual-flat-row)
+    (array "C" "B" "Bb" "A" "Ab" "G" "Gb" "F" "E" "Eb" "D" "Db" "C")))
+
+(test
+  "optional defaults distinguish undefined from explicit null and invalid numeric domains"
+  (bind tonic (value-of (make-pitch "C" 0)))
+  (bind omitted (value-of (make-scale (obj :scale-type "Diatonic" :tonic tonic))))
+  (bind
+    undefined-options
+    (obj
+      :scaleType
+      "Diatonic"
+      :tonic
+      tonic
+      :octave
+      undefined
+      :mode
+      undefined
+      :direction
+      undefined))
+  (bind undefined-defaults (value-of (make-scale undefined-options)))
+  (bind
+    explicit-null
+    (value-of (make-scale (obj :scale-type "Diatonic" :tonic tonic :mode null))))
+  (is-equal omitted:octave 4)
+  (is-equal omitted:mode null)
+  (is-equal omitted:direction "Ascending")
+  (is-equal undefined-defaults:octave 4)
+  (is-equal undefined-defaults:mode null)
+  (is-equal undefined-defaults:direction "Ascending")
+  (is-equal explicit-null:mode null)
+  (is-equal (scale-equal? omitted explicit-null) true)
+  (for-of
+    value
+    (array null "4" -1 256 1.5 NaN Infinity)
+    (bind
+      invalid
+      (error-of
+        (make-scale (obj :scale-type "Diatonic" :tonic tonic :octave value))))
+    (is-equal invalid:field "octave")
+    (is-equal (Object:hasOwn invalid "value") true)
+    (is-equal invalid:value value)
+    (is-equal invalid:expected "integer 0..255")))
+
+(test
+  "pattern replacement validates all required arguments in order and guards Scale first"
+  (bind
+    scale
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :mode
+          "Ionian"))))
+  (bind bad-type (error-of (with-scale-pattern scale "Nope" "Octatonic" "Up")))
+  (is-equal bad-type:field "scaleType")
+  (is-equal bad-type:value "Nope")
+  (is-equal bad-type:expected "ScaleType")
+  (bind
+    missing-type
+    (error-of (with-scale-pattern scale undefined "Ionian" "Ascending")))
+  (is-equal missing-type:field "scaleType")
+  (is-equal missing-type:value undefined)
+  (is-equal missing-type:expected "ScaleType")
+  (bind bad-mode (error-of (with-scale-pattern scale "Diatonic" undefined "Up")))
+  (is-equal bad-mode:field "mode")
+  (is-equal bad-mode:value undefined)
+  (is-equal bad-mode:expected "Mode or null")
+  (bind
+    bad-direction
+    (error-of (with-scale-pattern scale "Diatonic" null undefined)))
+  (is-equal bad-direction:field "direction")
+  (is-equal bad-direction:value undefined)
+  (is-equal bad-direction:expected "Direction")
+  (is-thrown
+    (with-scale-pattern "forged" "Diatonic" "Ionian" "Ascending")
+    TypeError)
+  (is-thrown (with-scale-tonic "forged" (value-of (make-pitch "D" 0))) TypeError)
+  (bind malformed-scale (obj :tag "Scale"))
+  (is-thrown (with-scale-pattern malformed-scale "Nope" undefined "Up") TypeError)
+  (is-thrown (with-scale-tonic malformed-scale "bad") TypeError)
+  (is-thrown (with-scale-octave malformed-scale -1) TypeError))
+
+(test
+  "typed queries accept complete mutable structural Scale records without claiming callers"
+  (bind
+    canonical
+    (value-of
+      (make-scale
+        (obj
+          :scale-type
+          "Diatonic"
+          :tonic
+          (value-of (make-pitch "C" 0))
+          :octave
+          4
+          :mode
+          "Ionian"))))
+  (bind caller-tonic (obj :tag "Pitch" :letter "C" :accidental 0))
+  (bind
+    caller-intervals
+    (canonical:intervals:map
+      (fn
+        (:object interval)
+        (obj
+          :tag
+          "Interval"
+          :semitone-count
+          interval:semitone-count
+          :quality
+          interval:quality
+          :number
+          interval:number
+          :step
+          interval:step))))
+  (bind
+    caller-scale
+    (obj
+      :tag
+      "Scale"
+      :tonic
+      caller-tonic
+      :octave
+      4
+      :scale-type
+      "Diatonic"
+      :mode
+      "Ionian"
+      :intervals
+      caller-intervals
+      :direction
+      "Ascending"))
+  (is-equal (scale-shape? caller-scale) true)
+  (is-equal (scale-pitch-classes caller-scale) (array 0 2 4 5 7 9 11 0))
+  (bind caller-notes-result (scale-notes caller-scale))
+  (is-equal caller-notes-result:tag "Ok")
+  (bind caller-prefixes (scale-absolute-intervals caller-scale))
+  (is-equal caller-prefixes:length 7)
+  (is-equal (scale-equal? caller-scale canonical) true)
+  (bind
+    copy-result
+    (with-scale-tonic caller-scale (obj :tag "Pitch" :letter "G" :accidental 0)))
+  (is-equal copy-result:tag "Ok")
+  (is-equal (Object:hasOwn copy-result "value") true)
+  (bind copied copy-result:value)
+  (is-equal (Object:isFrozen copied) true)
+  (is-equal (Object:isFrozen copied:tonic) true)
+  (is-equal (Object:isFrozen caller-scale) false)
+  (is-equal (Object:isFrozen caller-tonic) false)
+  (is-equal (Object:isFrozen caller-intervals) false)
+  (is-equal (Object:isFrozen (get caller-intervals 0)) false)
+  (set! caller-tonic:accidental 1)
+  (is-equal caller-tonic:accidental 1)
+  (is-equal copied:tonic:letter "G")
+  (is-equal caller-scale:tonic:accidental 1)
+  (bind
+    inherited-fields
+    (Object:create
+      (obj
+        :tag
+        "Scale"
+        :tonic
+        canonical:tonic
+        :octave
+        canonical:octave
+        :scale-type
+        canonical:scale-type
+        :mode
+        canonical:mode
+        :intervals
+        canonical:intervals
+        :direction
+        canonical:direction)))
+  (is-equal (Object:hasOwn inherited-fields "tag") false)
+  (is-equal (scale-shape? inherited-fields) false)
+  (is-thrown (scale-pitch-classes inherited-fields) TypeError))
