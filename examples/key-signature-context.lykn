@@ -1,0 +1,341 @@
+(import
+  "music-theory"
+  (MODES
+    SCALE-TYPES
+    DIRECTIONS
+    format-mode
+    format-scale-type
+    format-direction
+    mode-diatonic?
+    scale-type-from-mode
+    make-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    format-note
+    format-pitch
+    pitch-from-symbol
+    make-key-signature
+    key-signature-for-chord
+    key-signature-equal?
+    preferred-key-spelling
+    pitch-from-u8-with-scale-context
+    pitch-from-u8-with-direction
+    make-interval
+    pitch-from-interval-with-context
+    pitch-from-interval-down-with-context))
+
+(func
+  require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func
+  value-of
+  :args
+  (:object _result :string context)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= _result:tag "Ok") (not (Object:hasOwn _result "value")))
+    (throw (new Error (+ context " must be an Ok Result with its own value"))))
+  _result:value)
+
+(bind
+  _modes
+  (array
+    "Ionian"
+    "Dorian"
+    "Phrygian"
+    "Lydian"
+    "Mixolydian"
+    "Aeolian"
+    "Locrian"
+    "HarmonicMinor"
+    "MelodicMinor"
+    "PentatonicMajor"
+    "PentatonicMinor"
+    "Blues"
+    "Chromatic"
+    "WholeTone"))
+
+(bind
+  _scale-types
+  (array
+    "Diatonic"
+    "MelodicMinor"
+    "HarmonicMinor"
+    "PentatonicMajor"
+    "PentatonicMinor"
+    "Blues"
+    "Chromatic"
+    "WholeTone"
+    "Octatonic"))
+
+(bind _directions (array "Ascending" "Descending"))
+
+(require (= MODES:length 14) "Mode vocabulary length")
+
+(require (= SCALE-TYPES:length 9) "Scale type vocabulary length")
+
+(for-of
+  (array index name)
+  (_modes:entries)
+  (require (= (get MODES index) name) "Exact ordered Mode vocabulary"))
+
+(for-of
+  (array index name)
+  (_scale-types:entries)
+  (require (= (get SCALE-TYPES index) name) "Exact ordered ScaleType vocabulary"))
+
+(for-of
+  (array index name)
+  (_directions:entries)
+  (require (= (get DIRECTIONS index) name) "Exact ordered Direction vocabulary"))
+
+(require (= (format-mode "Dorian") "Dorian") "Mode formatter")
+
+(require (= (format-scale-type "Octatonic") "Octatonic") "Scale type formatter")
+
+(require (= (format-direction "Descending") "Descending") "Direction formatter")
+
+(require (mode-diatonic? "Dorian") "Dorian is diatonic")
+
+(require (= (scale-type-from-mode "Dorian") "Diatonic") "Dorian scale type")
+
+(bind
+  d-sharp-minor
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "D" 1) "D-sharp tonic") :mode "Aeolian"))
+    "D-sharp Aeolian key"))
+
+(bind
+  e-flat-minor
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "E" -1) "E-flat tonic") :mode "Aeolian"))
+    "E-flat Aeolian key"))
+
+(bind f-natural (value-of (pitch-from-symbol "F") "F pitch symbol"))
+
+(bind d-sharp-preference (preferred-key-spelling d-sharp-minor f-natural))
+
+(bind e-flat-preference (preferred-key-spelling e-flat-minor f-natural))
+
+(require (= d-sharp-preference "Es") "D-sharp Aeolian retains E-sharp spelling")
+
+(require (= e-flat-preference "F") "E-flat Aeolian retains F spelling")
+
+(bind
+  c-dorian-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 0) "C tonic") :mode "Dorian"))
+    "C Dorian key"))
+
+(bind
+  c-default-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 0) "C default tonic")))
+    "C key with omitted mode"))
+
+(bind
+  c-ionian-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 0) "C Ionian tonic") :mode "Ionian"))
+    "C Ionian key"))
+
+(require (= c-default-key:mode null) "Omitted key mode defaults to null")
+
+(require
+  (not (key-signature-equal? c-default-key c-ionian-key))
+  "Raw null and Ionian key modes remain distinct")
+
+(bind
+  c-dorian-context
+  (value-of
+    (pitch-from-u8-with-scale-context 1 "Dorian" "Descending")
+    "C Dorian PC 1"))
+
+(require
+  (= (preferred-key-spelling c-dorian-key c-dorian-context) "Db")
+  "C Dorian key preference is Db")
+
+(require (= (format-pitch c-dorian-context) "C#") "C Dorian context uses C-sharp")
+
+(bind
+  _c-sharp-ionian
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 1) "C-sharp tonic") :mode "Ionian"))
+    "C-sharp Ionian key"))
+
+(bind _c-sharp-pcs (array 1 3 5 6 8 10 0))
+
+(bind _c-sharp-symbols (array "Cs" "Ds" "Es" "Fs" "Gs" "As" "Bs"))
+
+(bind c-sharp-formatted (array "C#" "D#" "E#" "F#" "G#" "A#" "B#"))
+
+(for-of
+  (array index pc)
+  (_c-sharp-pcs:entries)
+  (bind
+    pc-pitch
+    (value-of
+      (pitch-from-u8-with-scale-context pc "Ionian" "Ascending")
+      "C-sharp Ionian PC"))
+  (bind key-symbol (preferred-key-spelling _c-sharp-ionian pc-pitch))
+  (require
+    (= key-symbol (get _c-sharp-symbols index))
+    "C-sharp Ionian exact PitchSymbol names")
+  (bind
+    spelled-pitch
+    (value-of (pitch-from-symbol key-symbol) "C-sharp Ionian spelled Pitch"))
+  (require
+    (= (format-pitch spelled-pitch) (get c-sharp-formatted index))
+    "C-sharp Ionian written scale"))
+
+(bind
+  b-sharp4
+  (value-of
+    (make-note (value-of (make-pitch "B" 1) "B-sharp pitch") 4)
+    "B-sharp 4"))
+
+(bind c5 (value-of (make-note (value-of (make-pitch "C" 0) "C pitch") 5) "C 5"))
+
+(require (= b-sharp4:pitch:letter "B") "B-sharp keeps its written letter")
+
+(require (= b-sharp4:pitch:accidental 1) "B-sharp keeps its accidental")
+
+(require (= b-sharp4:octave 4) "B-sharp keeps written octave 4")
+
+(require (= c5:octave 5) "C keeps written octave 5")
+
+(require (= (absolute-semitones b-sharp4) 72) "B-sharp 4 sounds at 72")
+
+(require (= (absolute-semitones c5) 72) "C 5 sounds at 72")
+
+(require
+  (not (note-equal? b-sharp4 c5))
+  "B-sharp 4 and C 5 remain different written notes")
+
+(bind
+  c-thirteen-ionian
+  (value-of
+    (make-key-signature
+      (obj
+        :tonic
+        (value-of (make-pitch "C" 13) "C plus thirteen tonic")
+        :mode
+        "Ionian"))
+    "C plus thirteen Ionian key"))
+
+(bind db-pitch (value-of (pitch-from-symbol "Db") "D-flat pitch"))
+
+(bind
+  c-sharp-context
+  (value-of
+    (pitch-from-u8-with-scale-context 13 "Ionian" "Ascending")
+    "Ionian byte 13"))
+
+(require
+  (= (preferred-key-spelling c-thirteen-ionian db-pitch) "Db")
+  "C plus thirteen key fallback stays flat")
+
+(require
+  (= (format-pitch c-sharp-context) "C#")
+  "Ionian context byte 13 stays sharp")
+
+(bind
+  _minor-from-chord
+  (value-of
+    (key-signature-for-chord
+      (value-of (make-pitch "C" 1) "C-sharp chord root")
+      "Minor")
+    "Minor chord key signature"))
+
+(require (= _minor-from-chord:mode "Aeolian") "Minor chord selects Aeolian")
+
+(bind
+  raw-255
+  (value-of
+    (make-interval
+      (obj :semitoneCount 255 :quality "Major" :number "Third" :step "Half"))
+    "raw 255 interval"))
+
+(bind g (value-of (pitch-from-symbol "G") "G pitch"))
+
+(bind g-up (pitch-from-interval-with-context g raw-255 "Dorian" "Descending"))
+
+(bind
+  g-down
+  (pitch-from-interval-down-with-context g raw-255 "Dorian" "Ascending"))
+
+(bind g-up-null (pitch-from-interval-with-context g raw-255 null "Descending"))
+
+(bind
+  g-down-null
+  (pitch-from-interval-down-with-context g raw-255 null "Ascending"))
+
+(require (= (format-pitch g-up) "Bb") "up G by raw 255, Dorian spells Bb")
+
+(require (= (format-pitch g-down) "E") "down G by raw 255, Dorian spells E")
+
+(require (= (format-pitch g-up-null) "Bb") "null-mode crossed up spells Bb")
+
+(require (= (format-pitch g-down-null) "E") "null-mode crossed down spells E")
+
+(bind
+  byte-descending
+  (value-of
+    (pitch-from-u8-with-direction 255 "Descending")
+    "null-mode descending byte 255"))
+
+(require
+  (= (format-pitch byte-descending) "Eb")
+  "byte 255 is PC 3 and descends to Eb")
+
+(require (= raw-255:semitone-count 255) "raw Interval metadata remains unchanged")
+
+(require (= raw-255:quality "Major") "raw Interval quality remains unchanged")
+
+(require (= raw-255:number "Third") "raw Interval number remains unchanged")
+
+(require (= raw-255:step "Half") "raw Interval step remains unchanged")
+
+(console:log
+  "D# Aeolian and Eb Aeolian prefer:"
+  d-sharp-preference
+  e-flat-preference)
+
+(console:log
+  "C Dorian key/context spellings:"
+  "Db"
+  (format-pitch c-dorian-context))
+
+(console:log "C# Ionian written scale:" c-sharp-formatted)
+
+(console:log
+  "B#4 and C5 written notes/sound:"
+  (format-note b-sharp4)
+  (format-note c5)
+  (absolute-semitones b-sharp4)
+  (absolute-semitones c5))
+
+(console:log
+  "C+13 key/context PC1:"
+  (preferred-key-spelling c-thirteen-ionian db-pitch)
+  (format-pitch c-sharp-context))
+
+(console:log
+  "Crossed-direction G motion:"
+  (format-pitch g-up)
+  (format-pitch g-down))

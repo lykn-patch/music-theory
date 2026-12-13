@@ -98,3 +98,31 @@
     notes-output-error-cause))
 
 (export "./result.js" (names Ok Err))
+
+(export
+  "./scale-vocabulary.js"
+  (names
+    MODES
+    SCALE-TYPES
+    DIRECTIONS
+    format-mode
+    format-scale-type
+    format-direction
+    mode-diatonic?
+    scale-type-from-mode))
+
+(export
+  "./key-signature.js"
+  (names
+    make-key-signature
+    key-signature-for-chord
+    key-signature-equal?
+    preferred-key-spelling))
+
+(export
+  "./contextual-pitch.js"
+  (names
+    pitch-from-u8-with-scale-context
+    pitch-from-u8-with-direction
+    pitch-from-interval-with-context
+    pitch-from-interval-down-with-context))

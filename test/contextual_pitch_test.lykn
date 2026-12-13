@@ -1,0 +1,323 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (MODES
+    DIRECTIONS
+    pitch-from-symbol
+    pitch-class
+    make-interval
+    pitch-from-u8-with-scale-context
+    pitch-from-u8-with-direction
+    pitch-from-interval-with-context
+    pitch-from-interval-down-with-context))
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err Result with own error payload")))
+  result:error)
+
+(bind
+  BYTE-VALUES
+  (Array:from (obj :length 256) (fn (:any ignored :number index) index)))
+
+(bind
+  MODE-ROWS
+  (array
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Eb" "E" "F" "Fs" "G" "Gs" "A" "Bb" "B")
+    (array "C" "Db" "D" "Eb" "E" "F" "Fs" "G" "Ab" "A" "Bb" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "Bb" "B")
+    (array "C" "Cs" "D" "Eb" "E" "F" "Fs" "G" "Ab" "A" "Bb" "B")
+    (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")
+    (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")))
+
+(bind
+  SPELLING-PARTS
+  (array
+    (array "C" "C" 0)
+    (array "Cs" "C" 1)
+    (array "D" "D" 0)
+    (array "Ds" "D" 1)
+    (array "E" "E" 0)
+    (array "F" "F" 0)
+    (array "Fs" "F" 1)
+    (array "G" "G" 0)
+    (array "Gs" "G" 1)
+    (array "A" "A" 0)
+    (array "As" "A" 1)
+    (array "B" "B" 0)
+    (array "Db" "D" -1)
+    (array "Eb" "E" -1)
+    (array "Gb" "G" -1)
+    (array "Ab" "A" -1)
+    (array "Bb" "B" -1)))
+
+(bind NULL-UP (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+
+(bind NULL-DOWN (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B"))
+
+(func
+  parts-for
+  :args
+  (:string symbol)
+  :returns
+  :array
+  :body
+  (for-of
+    (array name letter accidental)
+    SPELLING-PARTS
+    (if (= name symbol) (return (array letter accidental))))
+  (array "?" 99))
+
+(test
+  "all byte inputs follow each absolute mode and null-direction spelling row"
+  (bind
+    modes
+    (array
+      null
+      "Ionian"
+      "Dorian"
+      "Phrygian"
+      "Lydian"
+      "Mixolydian"
+      "Aeolian"
+      "Locrian"
+      "HarmonicMinor"
+      "MelodicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone"))
+  (for-of
+    (array mode-index mode)
+    (modes:entries)
+    (for-of
+      (array direction-index direction)
+      (DIRECTIONS:entries)
+      (bind
+        row
+        (?
+          (= mode null)
+          (? (= direction "Ascending") NULL-UP NULL-DOWN)
+          (get MODE-ROWS (- mode-index 1))))
+      (for-of
+        (array value pc)
+        (BYTE-VALUES:entries)
+        (bind result (pitch-from-u8-with-scale-context value mode direction))
+        (bind expected (parts-for (get row (% value 12))))
+        (is-equal result:tag "Ok")
+        (is-equal result:value:letter (get expected 0))
+        (is-equal result:value:accidental (get expected 1))
+        (is-equal (Object:isFrozen result:value) true)))))
+
+(test
+  "byte and enum factories reject without coercion in first-error order"
+  (bind bad-byte (pitch-from-u8-with-scale-context 256 "NotAMode" "Up"))
+  (bind bad-mode (pitch-from-u8-with-scale-context 1 "NotAMode" "Up"))
+  (bind bad-direction (pitch-from-u8-with-scale-context 1 null "Up"))
+  (bind bad-value-direction (pitch-from-u8-with-direction -1 "Up"))
+  (bind bad-direction-only (pitch-from-u8-with-direction 1 undefined))
+  (bind undefined-mode (pitch-from-u8-with-scale-context 1 undefined "Ascending"))
+  (bind fractional (pitch-from-u8-with-scale-context 1.5 null "Ascending"))
+  (bind numeric-string (pitch-from-u8-with-scale-context "1" null "Ascending"))
+  (bind not-finite (pitch-from-u8-with-direction NaN "Ascending"))
+  (is-equal bad-byte:error:field "value")
+  (is-equal bad-mode:error:field "mode")
+  (is-equal bad-direction:error:field "direction")
+  (is-equal bad-value-direction:error:field "value")
+  (is-equal bad-direction-only:error:field "direction")
+  (is-equal undefined-mode:error:field "mode")
+  (is-equal fractional:error:field "value")
+  (is-equal numeric-string:error:field "value")
+  (is-equal not-finite:error:field "value")
+  (bind max-byte (pitch-from-u8-with-scale-context 255 null "Descending"))
+  (bind max-byte-direction (pitch-from-u8-with-direction 255 "Ascending"))
+  (bind bad-byte-error (error-of bad-byte))
+  (bind bad-mode-error (error-of bad-mode))
+  (bind bad-direction-error (error-of bad-direction))
+  (bind bad-value-direction-error (error-of bad-value-direction))
+  (bind bad-direction-only-error (error-of bad-direction-only))
+  (bind undefined-mode-error (error-of undefined-mode))
+  (bind fractional-error (error-of fractional))
+  (bind numeric-string-error (error-of numeric-string))
+  (bind not-finite-error (error-of not-finite))
+  (is-equal (Object:hasOwn bad-byte "error") true)
+  (is-equal bad-byte-error:tag "InvalidInput")
+  (is-equal bad-byte-error:field "value")
+  (is-equal (Object:is bad-byte-error:value 256) true)
+  (is-equal bad-byte-error:expected "integer 0..255")
+  (is-equal bad-mode-error:field "mode")
+  (is-equal (Object:is bad-mode-error:value "NotAMode") true)
+  (is-equal bad-mode-error:expected "Mode or null")
+  (is-equal bad-direction-error:field "direction")
+  (is-equal (Object:is bad-direction-error:value "Up") true)
+  (is-equal bad-direction-error:expected "Direction")
+  (is-equal bad-value-direction-error:field "value")
+  (is-equal (Object:is bad-value-direction-error:value -1) true)
+  (is-equal bad-value-direction-error:expected "integer 0..255")
+  (is-equal bad-direction-only-error:field "direction")
+  (is-equal (Object:hasOwn bad-direction-only-error "value") true)
+  (is-equal (Object:is bad-direction-only-error:value undefined) true)
+  (is-equal bad-direction-only-error:expected "Direction")
+  (is-equal undefined-mode-error:field "mode")
+  (is-equal (Object:is undefined-mode-error:value undefined) true)
+  (is-equal undefined-mode-error:expected "Mode or null")
+  (is-equal fractional-error:field "value")
+  (is-equal (Object:is fractional-error:value 1.5) true)
+  (is-equal numeric-string-error:field "value")
+  (is-equal (Object:is numeric-string-error:value "1") true)
+  (is-equal not-finite-error:field "value")
+  (is-equal (Object:is not-finite-error:value NaN) true)
+  (is-equal not-finite-error:expected "integer 0..255")
+  (is-equal max-byte:tag "Ok")
+  (is-equal max-byte-direction:tag "Ok"))
+
+(test
+  "up and down motion use arithmetic direction independently of spelling direction"
+  (bind g (get (pitch-from-symbol "G") "value"))
+  (bind
+    raw
+    (get
+      (make-interval
+        (obj :semitoneCount 255 :quality "Major" :number "Third" :step "Half"))
+      "value"))
+  (bind up-named (pitch-from-interval-with-context g raw "Dorian" "Descending"))
+  (bind
+    down-named
+    (pitch-from-interval-down-with-context g raw "Dorian" "Ascending"))
+  (bind up-null (pitch-from-interval-with-context g raw null "Descending"))
+  (bind down-null (pitch-from-interval-down-with-context g raw null "Ascending"))
+  (is-equal up-named:letter "B")
+  (is-equal up-named:accidental -1)
+  (is-equal down-named:letter "E")
+  (is-equal down-named:accidental 0)
+  (is-equal up-null:letter "B")
+  (is-equal up-null:accidental -1)
+  (is-equal down-null:letter "E")
+  (is-equal down-null:accidental 0)
+  (is-equal raw:semitone-count 255)
+  (is-equal raw:quality "Major")
+  (is-equal raw:number "Third")
+  (is-equal raw:step "Half")
+  (is-equal (Object:isFrozen up-named) true))
+
+(test
+  "zero motion canonicalizes an unusual valid Pitch and preserves both mutable inputs"
+  (bind raw-pitch (obj :tag "Pitch" :letter "C" :accidental 13))
+  (bind
+    raw-interval
+    (obj
+      :tag
+      "Interval"
+      :semitoneCount
+      0
+      :quality
+      "Major"
+      :number
+      "Unison"
+      :step
+      null))
+  (bind
+    up
+    (pitch-from-interval-with-context
+      raw-pitch
+      raw-interval
+      "Ionian"
+      "Descending"))
+  (bind
+    down
+    (pitch-from-interval-down-with-context
+      raw-pitch
+      raw-interval
+      "Ionian"
+      "Ascending"))
+  (is-equal up:letter "C")
+  (is-equal up:accidental 1)
+  (is-equal down:letter "C")
+  (is-equal down:accidental 1)
+  (is-equal (Object:is up raw-pitch) false)
+  (is-equal (Object:is down raw-pitch) false)
+  (is-equal (Object:isFrozen up) true)
+  (is-equal (Object:isFrozen down) true)
+  (is-equal raw-pitch:letter "C")
+  (is-equal raw-pitch:accidental 13)
+  (is-equal raw-interval:semitoneCount 0)
+  (is-equal raw-interval:quality "Major")
+  (is-equal raw-interval:number "Unison")
+  (is-equal raw-interval:step null)
+  (is-equal (Object:isFrozen raw-pitch) false)
+  (is-equal (Object:isFrozen raw-interval) false))
+
+(test
+  "all pitch classes and raw interval bytes drive up and down motion"
+  (bind canonical (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+  (for-of
+    (array start-pc symbol)
+    (canonical:entries)
+    (bind pitch (get (pitch-from-symbol symbol) "value"))
+    (for-of
+      (array count ignored)
+      (BYTE-VALUES:entries)
+      (bind
+        interval
+        (get
+          (make-interval
+            (obj
+              :semitoneCount
+              count
+              :quality
+              "Major"
+              :number
+              "Third"
+              :step
+              "Half"))
+          "value"))
+      (bind up (pitch-from-interval-with-context pitch interval null "Ascending"))
+      (bind
+        down
+        (pitch-from-interval-down-with-context pitch interval null "Descending"))
+      (bind up-name (get NULL-UP (% (+ start-pc count) 12)))
+      (bind down-name (get NULL-DOWN (% (+ (- start-pc count) 3072) 12)))
+      (bind up-parts (parts-for up-name))
+      (bind down-parts (parts-for down-name))
+      (is-equal up:letter (get up-parts 0))
+      (is-equal up:accidental (get up-parts 1))
+      (is-equal down:letter (get down-parts 0))
+      (is-equal down:accidental (get down-parts 1)))))
+
+(test
+  "typed motion queries keep persistent shape guards after assertions strip"
+  (bind c (get (pitch-from-symbol "C") "value"))
+  (bind
+    interval
+    (get
+      (make-interval
+        (obj :semitoneCount 0 :quality "Major" :number "Unison" :step null))
+      "value"))
+  (is-thrown
+    (pitch-from-interval-with-context null interval null "Ascending")
+    TypeError)
+  (is-thrown (pitch-from-interval-with-context c null null "Ascending") TypeError)
+  (is-thrown
+    (pitch-from-interval-with-context c interval "bad" "Ascending")
+    TypeError)
+  (is-thrown (pitch-from-interval-with-context c interval null "bad") TypeError)
+  (is-thrown
+    (pitch-from-interval-down-with-context c interval null undefined)
+    TypeError))

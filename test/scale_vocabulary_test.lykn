@@ -1,0 +1,85 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (MODES
+    SCALE-TYPES
+    DIRECTIONS
+    format-mode
+    format-scale-type
+    format-direction
+    mode-diatonic?
+    scale-type-from-mode))
+
+(import
+  "music-theory/scale-vocabulary.js"
+  (mode-value? scale-type-value? direction-value?))
+
+(test
+  "scale vocabulary arrays are exact, ordered and frozen"
+  (is-equal
+    MODES
+    (array
+      "Ionian"
+      "Dorian"
+      "Phrygian"
+      "Lydian"
+      "Mixolydian"
+      "Aeolian"
+      "Locrian"
+      "HarmonicMinor"
+      "MelodicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone"))
+  (is-equal
+    SCALE-TYPES
+    (array
+      "Diatonic"
+      "MelodicMinor"
+      "HarmonicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone"
+      "Octatonic"))
+  (is-equal DIRECTIONS (array "Ascending" "Descending"))
+  (is-equal (Object:isFrozen MODES) true)
+  (is-equal (Object:isFrozen SCALE-TYPES) true)
+  (is-equal (Object:isFrozen DIRECTIONS) true))
+
+(test
+  "mode predicates and scale type mapping preserve the exact vocabulary"
+  (for-of
+    (array index mode)
+    (MODES:entries)
+    (is-equal (format-mode mode) mode)
+    (is-equal (mode-diatonic? mode) (< index 7))
+    (is-equal (mode-value? mode) true)
+    (is-equal (scale-type-from-mode mode) (? (< index 7) "Diatonic" mode)))
+  (for-of
+    type
+    SCALE-TYPES
+    (is-equal (format-scale-type type) type)
+    (is-equal (scale-type-value? type) true))
+  (for-of
+    direction
+    DIRECTIONS
+    (is-equal (format-direction direction) direction)
+    (is-equal (direction-value? direction) true))
+  (is-equal (mode-value? null) false)
+  (is-equal (scale-type-value? "Ionian") false)
+  (is-equal (direction-value? "Up") false)
+  (is-thrown (format-mode "Octatonic") TypeError)
+  (is-thrown (format-mode 1) TypeError)
+  (is-thrown (format-scale-type "Ionian") TypeError)
+  (is-thrown (format-scale-type 1) TypeError)
+  (is-thrown (format-direction "Up") TypeError)
+  (is-thrown (format-direction 1) TypeError)
+  (is-thrown (mode-diatonic? "Octatonic") TypeError)
+  (is-thrown (mode-diatonic? 1) TypeError)
+  (is-thrown (scale-type-from-mode "Octatonic") TypeError)
+  (is-thrown (scale-type-from-mode 1) TypeError))

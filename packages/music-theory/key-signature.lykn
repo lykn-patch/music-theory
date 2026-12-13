@@ -1,0 +1,331 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (pitch-shape? copy-validated-pitch pitch-class pitch-from-symbol))
+
+(import "./scale-vocabulary.js" (MODES))
+
+(import "./chord.js" (CHORD-QUALITIES))
+
+(exports
+  make-key-signature
+  key-signature-for-chord
+  key-signature-equal?
+  preferred-key-spelling
+  key-signature-shape?
+  copy-validated-key-signature)
+
+(type KeySignature (KeySignature :object tonic :any mode))
+
+(bind
+  MAJOR-KEYS
+  (Object:freeze
+    (array
+      (Object:freeze
+        (array "C" 0 (Object:freeze (array "C" "D" "E" "F" "G" "A" "B"))))
+      (Object:freeze
+        (array "G" 0 (Object:freeze (array "G" "A" "B" "C" "D" "E" "Fs"))))
+      (Object:freeze
+        (array "D" 0 (Object:freeze (array "D" "E" "Fs" "G" "A" "B" "Cs"))))
+      (Object:freeze
+        (array "A" 0 (Object:freeze (array "A" "B" "Cs" "D" "E" "Fs" "Gs"))))
+      (Object:freeze
+        (array "E" 0 (Object:freeze (array "E" "Fs" "Gs" "A" "B" "Cs" "Ds"))))
+      (Object:freeze
+        (array "B" 0 (Object:freeze (array "B" "Cs" "Ds" "E" "Fs" "Gs" "As"))))
+      (Object:freeze
+        (array "F" 0 (Object:freeze (array "F" "G" "A" "Bb" "C" "D" "E"))))
+      (Object:freeze
+        (array "B" -1 (Object:freeze (array "Bb" "C" "D" "Eb" "F" "G" "A"))))
+      (Object:freeze
+        (array "E" -1 (Object:freeze (array "Eb" "F" "G" "Ab" "Bb" "C" "D"))))
+      (Object:freeze
+        (array "A" -1 (Object:freeze (array "Ab" "Bb" "C" "Db" "Eb" "F" "G"))))
+      (Object:freeze
+        (array "D" -1 (Object:freeze (array "Db" "Eb" "F" "Gb" "Ab" "Bb" "C"))))
+      (Object:freeze
+        (array "G" -1 (Object:freeze (array "Gb" "Ab" "Bb" "Cb" "Db" "Eb" "F"))))
+      (Object:freeze
+        (array "F" 1 (Object:freeze (array "Fs" "Gs" "As" "B" "Cs" "Ds" "Es"))))
+      (Object:freeze
+        (array "C" 1 (Object:freeze (array "Cs" "Ds" "Es" "Fs" "Gs" "As" "Bs")))))))
+
+(bind
+  SHARP-PC
+  (Object:freeze (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")))
+
+(bind
+  FLAT-PC
+  (Object:freeze (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B")))
+
+(bind SHARP-KEY-INDICES (Object:freeze (array 0 1 2 3 4 5 12 13)))
+
+(bind
+  AEOLIAN-CHORD-QUALITIES
+  (Object:freeze (array "Minor" "Diminished" "HalfDiminished")))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  valid-object?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  key-signature-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? value)
+    (= value:tag "KeySignature")
+    (Object:hasOwn value "tonic")
+    (Object:hasOwn value "mode")
+    (pitch-shape? value:tonic)
+    (or (= value:mode null) (MODES:includes value:mode))))
+
+(func
+  assert-key-signature-shape
+  :args
+  (:object value)
+  :returns
+  :void
+  :body
+  (if
+    (not (key-signature-shape? value))
+    (throw (new TypeError "Expected a valid KeySignature value"))))
+
+(func
+  copy-validated-key-signature
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-key-signature-shape value)
+  (Object:freeze (KeySignature (copy-validated-pitch value:tonic) value:mode)))
+
+(func
+  make-key-signature
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-object? options))
+    (return (Err (invalid-input "options" options "object"))))
+  (bind tonic (? (Object:hasOwn options "tonic") options:tonic undefined))
+  (if
+    (or (not (Object:hasOwn options "tonic")) (not (pitch-shape? tonic)))
+    (return (Err (invalid-input "tonic" tonic "Pitch"))))
+  (bind mode (? (= options:mode undefined) null options:mode))
+  (if
+    (and (!= mode null) (not (MODES:includes mode)))
+    (return (Err (invalid-input "mode" mode "Mode or null"))))
+  (Ok
+    (copy-validated-key-signature
+      (KeySignature (copy-validated-pitch tonic) mode))))
+
+(func
+  key-signature-for-chord
+  :args
+  (:any root :any quality)
+  :returns
+  :any
+  :body
+  (if
+    (not (pitch-shape? root))
+    (return (Err (invalid-input "root" root "Pitch"))))
+  (if
+    (not (CHORD-QUALITIES:includes quality))
+    (return (Err (invalid-input "quality" quality "ChordQuality"))))
+  (bind mode (? (AEOLIAN-CHORD-QUALITIES:includes quality) "Aeolian" null))
+  (make-key-signature (obj :tonic root :mode mode)))
+
+(func
+  key-signature-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-key-signature-shape a)
+  (assert-key-signature-shape b)
+  (and
+    (= a:tonic:letter b:tonic:letter)
+    (= a:tonic:accidental b:tonic:accidental)
+    (= a:mode b:mode)))
+
+(func
+  pitch-from-known-symbol
+  :args
+  (:string symbol)
+  :returns
+  :object
+  :body
+  (bind result (pitch-from-symbol symbol))
+  (if
+    (!= result:tag "Ok")
+    (throw (new TypeError "Invalid PitchSymbol in key table")))
+  result:value)
+
+(func
+  spelling-for-row
+  :args
+  (:number row-index :number pc)
+  :returns
+  :any
+  :body
+  (bind names (get (get MAJOR-KEYS row-index) 2))
+  (for-of
+    symbol
+    names
+    (if (= (pitch-class (pitch-from-known-symbol symbol)) pc) (return symbol)))
+  null)
+
+(func
+  wrap-pc
+  :args
+  (:number value)
+  :returns
+  :number
+  :body
+  (% (+ (% (+ value 12) 12) 12) 12))
+
+(func
+  find-major-key-index
+  :args
+  (:string letter :number accidental)
+  :returns
+  :number
+  :body
+  (for-of
+    (array index row)
+    (MAJOR-KEYS:entries)
+    (if (and (= (get row 0) letter) (= (get row 1) accidental)) (return index)))
+  -1)
+
+(func
+  sharp-for-ambiguous-major?
+  :args
+  (:object tonic)
+  :returns
+  :boolean
+  :body
+  (or
+    (> tonic:accidental 0)
+    (and
+      (>= tonic:accidental 0)
+      (or
+        (= tonic:letter "G")
+        (= tonic:letter "D")
+        (= tonic:letter "A")
+        (= tonic:letter "E")
+        (= tonic:letter "B")))))
+
+(func
+  canonical-major-key-index
+  :args
+  (:number pc :object raw-tonic)
+  :returns
+  :number
+  :body
+  (cond
+    ((= pc 0) 0)
+    ((= pc 1) (? (sharp-for-ambiguous-major? raw-tonic) 13 10))
+    ((= pc 2) 2)
+    ((= pc 3) 8)
+    ((= pc 4) 4)
+    ((= pc 5) 6)
+    ((= pc 6) (? (sharp-for-ambiguous-major? raw-tonic) 12 11))
+    ((= pc 7) 1)
+    ((= pc 8) 9)
+    ((= pc 9) 3)
+    ((= pc 10) 7)
+    (:else 5)))
+
+(func
+  relative-mode-offset
+  :args
+  (:string mode)
+  :returns
+  :number
+  :body
+  (cond
+    ((= mode "Dorian") -2)
+    ((= mode "Phrygian") -4)
+    ((= mode "Lydian") -5)
+    ((= mode "Mixolydian") -7)
+    ((= mode "Locrian") -11)
+    (:else 3)))
+
+(func
+  relative-mode?
+  :args
+  (:any mode)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= mode null)
+    (!= mode "Ionian")
+    (!= mode "PentatonicMajor")
+    (!= mode "Chromatic")
+    (!= mode "WholeTone")))
+
+(func
+  resolved-major-key-index
+  :args
+  (:object key)
+  :returns
+  :number
+  :body
+  (bind
+    raw-key-index
+    (find-major-key-index key:tonic:letter key:tonic:accidental))
+  (if (not (relative-mode? key:mode)) (return raw-key-index))
+  (bind
+    relative-major-pc
+    (wrap-pc (+ (pitch-class key:tonic) (relative-mode-offset key:mode))))
+  (canonical-major-key-index relative-major-pc key:tonic))
+
+(func
+  fallback-spelling
+  :args
+  (:number row-index :number pc)
+  :returns
+  :string
+  :body
+  (get (? (SHARP-KEY-INDICES:includes row-index) SHARP-PC FLAT-PC) pc))
+
+(func
+  preferred-key-spelling
+  :args
+  (:object key :object pitch)
+  :returns
+  :string
+  :body
+  (assert-key-signature-shape key)
+  (if
+    (not (pitch-shape? pitch))
+    (throw (new TypeError "Expected a valid Pitch value")))
+  (bind row-index (resolved-major-key-index key))
+  (bind pc (pitch-class pitch))
+  (bind row-spelling (? (>= row-index 0) (spelling-for-row row-index pc) null))
+  (?? row-spelling (fallback-spelling row-index pc)))

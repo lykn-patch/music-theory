@@ -316,8 +316,9 @@ Interval and Chord errors are family-qualified so equal tag names from different
 
 ## Rust API mapping and current ownership
 
-The first four slices cover the Rust Pitch, Note, Interval, recognized and
-programmatic Chord, Notes output, and source error surfaces:
+The first five slices cover the Rust Pitch, Note, Interval, key-signature and
+contextual-pitch, recognized and programmatic Chord, Notes output, and source
+error surfaces:
 
 | Rust API | Lykn surface |
 |---|---|
@@ -336,6 +337,9 @@ programmatic Chord, Notes output, and source error surfaces:
 | `Interval::between` / display | `interval-between` / `format-interval` and component formatters |
 | spelled Note motion / interval sequences | `second-note-from`, `second-note-down-from`, `intervals-to-notes`, `intervals-to-notes-reverse` |
 | Pitch transposition / `pitch_from_interval` | `transpose-pitch-up`, `transpose-pitch-down`, `pitch-from-interval`, `pitch-from-interval-down` |
+| Scale vocabulary | `MODES`, `SCALE-TYPES`, `DIRECTIONS`, `format-mode`, `format-scale-type`, `format-direction`, `mode-diatonic?`, `scale-type-from-mode` |
+| Key-signature preference | `make-key-signature`, `key-signature-for-chord`, `key-signature-equal?`, `preferred-key-spelling` |
+| Contextual pitch | `pitch-from-u8-with-scale-context`, `pitch-from-u8-with-direction`, `pitch-from-interval-with-context`, `pitch-from-interval-down-with-context` |
 | `Chord::new` / `Default` | `make-chord(options)` / `default-chord()` |
 | chord kind and realized tones | `chord-intervals-for-kind(quality, number)`, `chord-pitch-classes(chord)`, `chord-notes(chord)` |
 | immutable Chord replacement | `with-chord-root(chord, pitch)`, `with-chord-octave(chord, octave)`, `with-chord-kind(chord, quality, number)`, `with-chord-inversion(chord, inversion)` |
@@ -353,12 +357,420 @@ out-of-MIDI sound (`MidiPitchOutOfRange`).
 Interval spelling is preserved for raw values, while count-based construction
 uses the canonical 0–24 table. Note motion has a spelling-preserving zero
 case and uses the full count with canonical target spelling for nonzero motion;
-Pitch transposition uses modulo 12. `KeySignature` and contextual Pitch helpers
-remain later Arc01 owners. Raw Pitch, Note, Interval and Chord wire adapters
-belong to Slice07. Chord recognition, generic Notes formatting/output and
+Pitch transposition uses modulo 12. Raw Pitch, Note, Interval, Chord and
+KeySignature wire adapters belong to Slice07. Chord recognition, generic Notes formatting/output and
 error Display belong to Slice04. The source reference
 is `music-comp-mt` 0.7.0 at `b5fc62a80ecf242abe8596e52b31655f44e3589a`;
 derived source and data retain its MIT notice in [LICENSE](LICENSE).
+
+## Key signatures and contextual pitch
+
+The three frozen vocabularies are exact ordered string arrays:
+
+- `MODES = [Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian, HarmonicMinor, MelodicMinor, PentatonicMajor, PentatonicMinor, Blues, Chromatic, WholeTone]`
+- `SCALE-TYPES = [Diatonic, MelodicMinor, HarmonicMinor, PentatonicMajor, PentatonicMinor, Blues, Chromatic, WholeTone, Octatonic]`
+- `DIRECTIONS = [Ascending, Descending]`
+
+Their function signatures are `format-mode(mode: Mode) -> Mode`,
+`format-scale-type(type: ScaleType) -> ScaleType`,
+`format-direction(direction: Direction) -> Direction`,
+`mode-diatonic?(mode: Mode) -> boolean`, and
+`scale-type-from-mode(mode: Mode) -> ScaleType`. Formatters validate and
+return the exact vocabulary string. `mode-diatonic?` is true for the first
+seven modes, and `scale-type-from-mode` maps those seven to `Diatonic` while
+mapping each remaining mode to its same-named scale type.
+
+The key API signatures are `make-key-signature(options) -> Result<KeySignature>`,
+`key-signature-for-chord(root, quality) -> Result<KeySignature>`,
+`key-signature-equal?(a, b) -> boolean`, and
+`preferred-key-spelling(key, pitch) -> PitchSymbol`. A key signature retains
+the raw tonic spelling and nullable mode. Its required `tonic` must be a valid
+Pitch; an omitted or `undefined` options mode defaults to `null`, while an
+explicit mode must be in `MODES`. Chord-derived keys map Minor, Diminished, and
+HalfDiminished to Aeolian. Factory errors are `Err(InvalidInput)` with stable
+first-error order (`options` then `tonic` then `mode`; chord `root` then
+`quality`); successful keys and copied tonic pitches are frozen, and
+caller-owned inputs or error values are not frozen. Equality compares raw
+tonic letter, accidental, and mode. Preferred spelling returns the exact
+PitchSymbol name. Relative modes resolve by their reference offsets from the
+raw tonic: Dorian −2, Phrygian −4, Lydian −5, Mixolydian −7, Aeolian +3,
+HarmonicMinor +3, MelodicMinor +3, PentatonicMinor +3, Blues +3, and Locrian
+−11 semitones. Ionian, PentatonicMajor, Chromatic, WholeTone, and null retain
+the raw tonic pair. The 14 exact major-key rows are checked before fallback;
+fallback prefers sharps only for the exact raw keys C/G/D/A/E/B natural and
+F-sharp/C-sharp, and flats otherwise. This preserves distinctions such as
+D-sharp versus E-flat Aeolian and does not canonicalize unusual tonic spellings.
+
+The contextual signatures are
+`pitch-from-u8-with-scale-context(value, mode, direction) -> Result<Pitch>`,
+`pitch-from-u8-with-direction(value, direction) -> Result<Pitch>`,
+`pitch-from-interval-with-context(pitch, interval, mode, direction) -> Pitch`,
+and `pitch-from-interval-down-with-context(pitch, interval, mode, direction) -> Pitch`.
+The first two accept only finite integer byte values 0–255; this is distinct
+from finite MIDI's 0–127 domain. The scale-context `mode` is required even
+though it may explicitly be `null`; `undefined` is invalid. Only null mode uses
+Direction to select the all-sharp or all-flat spelling row. Named-mode spelling
+ignores Direction. In the typed motion functions, the up/down function chooses
+arithmetic and Direction chooses spelling; only raw `interval.semitoneCount`
+modulo 12 is used. They return a new frozen Pitch and leave both inputs
+unchanged. Their explicit shape guards persist after assertion stripping and
+raise `TypeError`. Factory validation order is byte then mode then direction,
+or byte then direction for the convenience function. Typed queries manually
+guard Pitch, raw Interval, mode, then direction; development annotations may
+run first, so neither an exact TypeError message nor annotation-versus-body
+precedence is promised. Context results use absolute pitch class, not a tonic
+degree. For example, the ascending/descending null rows are respectively
+`[C,Cs,D,Ds,E,F,Fs,G,Gs,A,As,B]` and
+`[C,Db,D,Eb,E,F,Gb,G,Ab,A,Bb,B]`.
+
+D-sharp Aeolian and E-flat Aeolian sound alike but retain different relative
+major spellings. C Dorian's key preference is D-flat while its contextual
+pitch at byte 1 is C-sharp. In C-sharp Ionian, a seven-pitch spelling sequence
+and B-sharp/C register comparison keep written identity distinct from sound:
+
+```lykn,run
+(import
+  "music-theory"
+  (MODES
+    SCALE-TYPES
+    DIRECTIONS
+    format-mode
+    format-scale-type
+    format-direction
+    mode-diatonic?
+    scale-type-from-mode
+    make-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    format-note
+    format-pitch
+    pitch-from-symbol
+    make-key-signature
+    key-signature-for-chord
+    key-signature-equal?
+    preferred-key-spelling
+    pitch-from-u8-with-scale-context
+    pitch-from-u8-with-direction
+    make-interval
+    pitch-from-interval-with-context
+    pitch-from-interval-down-with-context))
+
+(func
+  require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func
+  value-of
+  :args
+  (:object _result :string context)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= _result:tag "Ok") (not (Object:hasOwn _result "value")))
+    (throw (new Error (+ context " must be an Ok Result with its own value"))))
+  _result:value)
+
+(bind
+  _modes
+  (array
+    "Ionian"
+    "Dorian"
+    "Phrygian"
+    "Lydian"
+    "Mixolydian"
+    "Aeolian"
+    "Locrian"
+    "HarmonicMinor"
+    "MelodicMinor"
+    "PentatonicMajor"
+    "PentatonicMinor"
+    "Blues"
+    "Chromatic"
+    "WholeTone"))
+
+(bind
+  _scale-types
+  (array
+    "Diatonic"
+    "MelodicMinor"
+    "HarmonicMinor"
+    "PentatonicMajor"
+    "PentatonicMinor"
+    "Blues"
+    "Chromatic"
+    "WholeTone"
+    "Octatonic"))
+
+(bind _directions (array "Ascending" "Descending"))
+
+(require (= MODES:length 14) "Mode vocabulary length")
+
+(require (= SCALE-TYPES:length 9) "Scale type vocabulary length")
+
+(for-of
+  (array index name)
+  (_modes:entries)
+  (require (= (get MODES index) name) "Exact ordered Mode vocabulary"))
+
+(for-of
+  (array index name)
+  (_scale-types:entries)
+  (require (= (get SCALE-TYPES index) name) "Exact ordered ScaleType vocabulary"))
+
+(for-of
+  (array index name)
+  (_directions:entries)
+  (require (= (get DIRECTIONS index) name) "Exact ordered Direction vocabulary"))
+
+(require (= (format-mode "Dorian") "Dorian") "Mode formatter")
+
+(require (= (format-scale-type "Octatonic") "Octatonic") "Scale type formatter")
+
+(require (= (format-direction "Descending") "Descending") "Direction formatter")
+
+(require (mode-diatonic? "Dorian") "Dorian is diatonic")
+
+(require (= (scale-type-from-mode "Dorian") "Diatonic") "Dorian scale type")
+
+(bind
+  d-sharp-minor
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "D" 1) "D-sharp tonic") :mode "Aeolian"))
+    "D-sharp Aeolian key"))
+
+(bind
+  e-flat-minor
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "E" -1) "E-flat tonic") :mode "Aeolian"))
+    "E-flat Aeolian key"))
+
+(bind f-natural (value-of (pitch-from-symbol "F") "F pitch symbol"))
+
+(bind d-sharp-preference (preferred-key-spelling d-sharp-minor f-natural))
+
+(bind e-flat-preference (preferred-key-spelling e-flat-minor f-natural))
+
+(require (= d-sharp-preference "Es") "D-sharp Aeolian retains E-sharp spelling")
+
+(require (= e-flat-preference "F") "E-flat Aeolian retains F spelling")
+
+(bind
+  c-dorian-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 0) "C tonic") :mode "Dorian"))
+    "C Dorian key"))
+
+(bind
+  c-default-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 0) "C default tonic")))
+    "C key with omitted mode"))
+
+(bind
+  c-ionian-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 0) "C Ionian tonic") :mode "Ionian"))
+    "C Ionian key"))
+
+(require (= c-default-key:mode null) "Omitted key mode defaults to null")
+
+(require
+  (not (key-signature-equal? c-default-key c-ionian-key))
+  "Raw null and Ionian key modes remain distinct")
+
+(bind
+  c-dorian-context
+  (value-of
+    (pitch-from-u8-with-scale-context 1 "Dorian" "Descending")
+    "C Dorian PC 1"))
+
+(require
+  (= (preferred-key-spelling c-dorian-key c-dorian-context) "Db")
+  "C Dorian key preference is Db")
+
+(require (= (format-pitch c-dorian-context) "C#") "C Dorian context uses C-sharp")
+
+(bind
+  _c-sharp-ionian
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "C" 1) "C-sharp tonic") :mode "Ionian"))
+    "C-sharp Ionian key"))
+
+(bind _c-sharp-pcs (array 1 3 5 6 8 10 0))
+
+(bind _c-sharp-symbols (array "Cs" "Ds" "Es" "Fs" "Gs" "As" "Bs"))
+
+(bind c-sharp-formatted (array "C#" "D#" "E#" "F#" "G#" "A#" "B#"))
+
+(for-of
+  (array index pc)
+  (_c-sharp-pcs:entries)
+  (bind
+    pc-pitch
+    (value-of
+      (pitch-from-u8-with-scale-context pc "Ionian" "Ascending")
+      "C-sharp Ionian PC"))
+  (bind key-symbol (preferred-key-spelling _c-sharp-ionian pc-pitch))
+  (require
+    (= key-symbol (get _c-sharp-symbols index))
+    "C-sharp Ionian exact PitchSymbol names")
+  (bind
+    spelled-pitch
+    (value-of (pitch-from-symbol key-symbol) "C-sharp Ionian spelled Pitch"))
+  (require
+    (= (format-pitch spelled-pitch) (get c-sharp-formatted index))
+    "C-sharp Ionian written scale"))
+
+(bind
+  b-sharp4
+  (value-of
+    (make-note (value-of (make-pitch "B" 1) "B-sharp pitch") 4)
+    "B-sharp 4"))
+
+(bind c5 (value-of (make-note (value-of (make-pitch "C" 0) "C pitch") 5) "C 5"))
+
+(require (= b-sharp4:pitch:letter "B") "B-sharp keeps its written letter")
+
+(require (= b-sharp4:pitch:accidental 1) "B-sharp keeps its accidental")
+
+(require (= b-sharp4:octave 4) "B-sharp keeps written octave 4")
+
+(require (= c5:octave 5) "C keeps written octave 5")
+
+(require (= (absolute-semitones b-sharp4) 72) "B-sharp 4 sounds at 72")
+
+(require (= (absolute-semitones c5) 72) "C 5 sounds at 72")
+
+(require
+  (not (note-equal? b-sharp4 c5))
+  "B-sharp 4 and C 5 remain different written notes")
+
+(bind
+  c-thirteen-ionian
+  (value-of
+    (make-key-signature
+      (obj
+        :tonic
+        (value-of (make-pitch "C" 13) "C plus thirteen tonic")
+        :mode
+        "Ionian"))
+    "C plus thirteen Ionian key"))
+
+(bind db-pitch (value-of (pitch-from-symbol "Db") "D-flat pitch"))
+
+(bind
+  c-sharp-context
+  (value-of
+    (pitch-from-u8-with-scale-context 13 "Ionian" "Ascending")
+    "Ionian byte 13"))
+
+(require
+  (= (preferred-key-spelling c-thirteen-ionian db-pitch) "Db")
+  "C plus thirteen key fallback stays flat")
+
+(require
+  (= (format-pitch c-sharp-context) "C#")
+  "Ionian context byte 13 stays sharp")
+
+(bind
+  _minor-from-chord
+  (value-of
+    (key-signature-for-chord
+      (value-of (make-pitch "C" 1) "C-sharp chord root")
+      "Minor")
+    "Minor chord key signature"))
+
+(require (= _minor-from-chord:mode "Aeolian") "Minor chord selects Aeolian")
+
+(bind
+  raw-255
+  (value-of
+    (make-interval
+      (obj :semitoneCount 255 :quality "Major" :number "Third" :step "Half"))
+    "raw 255 interval"))
+
+(bind g (value-of (pitch-from-symbol "G") "G pitch"))
+
+(bind g-up (pitch-from-interval-with-context g raw-255 "Dorian" "Descending"))
+
+(bind
+  g-down
+  (pitch-from-interval-down-with-context g raw-255 "Dorian" "Ascending"))
+
+(bind g-up-null (pitch-from-interval-with-context g raw-255 null "Descending"))
+
+(bind
+  g-down-null
+  (pitch-from-interval-down-with-context g raw-255 null "Ascending"))
+
+(require (= (format-pitch g-up) "Bb") "up G by raw 255, Dorian spells Bb")
+
+(require (= (format-pitch g-down) "E") "down G by raw 255, Dorian spells E")
+
+(require (= (format-pitch g-up-null) "Bb") "null-mode crossed up spells Bb")
+
+(require (= (format-pitch g-down-null) "E") "null-mode crossed down spells E")
+
+(bind
+  byte-descending
+  (value-of
+    (pitch-from-u8-with-direction 255 "Descending")
+    "null-mode descending byte 255"))
+
+(require
+  (= (format-pitch byte-descending) "Eb")
+  "byte 255 is PC 3 and descends to Eb")
+
+(require (= raw-255:semitone-count 255) "raw Interval metadata remains unchanged")
+
+(require (= raw-255:quality "Major") "raw Interval quality remains unchanged")
+
+(require (= raw-255:number "Third") "raw Interval number remains unchanged")
+
+(require (= raw-255:step "Half") "raw Interval step remains unchanged")
+
+(console:log
+  "D# Aeolian and Eb Aeolian prefer:"
+  d-sharp-preference
+  e-flat-preference)
+
+(console:log
+  "C Dorian key/context spellings:"
+  "Db"
+  (format-pitch c-dorian-context))
+
+(console:log "C# Ionian written scale:" c-sharp-formatted)
+
+(console:log
+  "B#4 and C5 written notes/sound:"
+  (format-note b-sharp4)
+  (format-note c5)
+  (absolute-semitones b-sharp4)
+  (absolute-semitones c5))
+
+(console:log
+  "C+13 key/context PC1:"
+  (preferred-key-spelling c-thirteen-ionian db-pitch)
+  (format-pitch c-sharp-context))
+
+(console:log
+  "Crossed-direction G motion:"
+  (format-pitch g-up)
+  (format-pitch g-down))
+```
 
 The provisional local identity `@lykn/music-theory` 0.1.0 is not a registry
 availability, ownership, publication, or host-compatibility claim. The core has

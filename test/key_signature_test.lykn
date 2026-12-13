@@ -1,0 +1,357 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (MODES
+    PITCH-SYMBOLS
+    make-pitch
+    pitch-from-symbol
+    make-key-signature
+    key-signature-for-chord
+    key-signature-equal?
+    preferred-key-spelling
+    CHORD-QUALITIES))
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err Result with own error payload")))
+  result:error)
+
+(test
+  "the complete literal 14 by 7 table and independent 14 by 12 spellings"
+  (bind
+    rows
+    (array
+      (array "C" 0 (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+      (array "G" 0 (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+      (array "D" 0 (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+      (array "A" 0 (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+      (array "E" 0 (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+      (array "B" 0 (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+      (array "F" 0 (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B"))
+      (array "B" -1 (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B"))
+      (array "E" -1 (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B"))
+      (array "A" -1 (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B"))
+      (array "D" -1 (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B"))
+      (array "G" -1 (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "Cb"))
+      (array "F" 1 (array "C" "Cs" "D" "Ds" "E" "Es" "Fs" "G" "Gs" "A" "As" "B"))
+      (array "C" 1 (array "Bs" "Cs" "D" "Ds" "E" "Es" "Fs" "G" "Gs" "A" "As" "B"))))
+  (bind
+    seven-rows
+    (array
+      (array "C" 0 (array "C" "D" "E" "F" "G" "A" "B"))
+      (array "G" 0 (array "G" "A" "B" "C" "D" "E" "Fs"))
+      (array "D" 0 (array "D" "E" "Fs" "G" "A" "B" "Cs"))
+      (array "A" 0 (array "A" "B" "Cs" "D" "E" "Fs" "Gs"))
+      (array "E" 0 (array "E" "Fs" "Gs" "A" "B" "Cs" "Ds"))
+      (array "B" 0 (array "B" "Cs" "Ds" "E" "Fs" "Gs" "As"))
+      (array "F" 0 (array "F" "G" "A" "Bb" "C" "D" "E"))
+      (array "B" -1 (array "Bb" "C" "D" "Eb" "F" "G" "A"))
+      (array "E" -1 (array "Eb" "F" "G" "Ab" "Bb" "C" "D"))
+      (array "A" -1 (array "Ab" "Bb" "C" "Db" "Eb" "F" "G"))
+      (array "D" -1 (array "Db" "Eb" "F" "Gb" "Ab" "Bb" "C"))
+      (array "G" -1 (array "Gb" "Ab" "Bb" "Cb" "Db" "Eb" "F"))
+      (array "F" 1 (array "Fs" "Gs" "As" "B" "Cs" "Ds" "Es"))
+      (array "C" 1 (array "Cs" "Ds" "Es" "Fs" "Gs" "As" "Bs"))))
+  (bind pcs (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+  (bind
+    seven-input-pcs
+    (array
+      (array 0 2 4 5 7 9 11)
+      (array 7 9 11 0 2 4 6)
+      (array 2 4 6 7 9 11 1)
+      (array 9 11 1 2 4 6 8)
+      (array 4 6 8 9 11 1 3)
+      (array 11 1 3 4 6 8 10)
+      (array 5 7 9 10 0 2 4)
+      (array 10 0 2 3 5 7 9)
+      (array 3 5 7 8 10 0 2)
+      (array 8 10 0 1 3 5 7)
+      (array 1 3 5 6 8 10 0)
+      (array 6 8 10 11 1 3 5)
+      (array 6 8 10 11 1 3 5)
+      (array 1 3 5 6 8 10 0)))
+  (for-of
+    (array tonic accidental expected)
+    rows
+    (bind
+      key
+      (get
+        (make-key-signature
+          (obj :tonic (get (make-pitch tonic accidental) "value")))
+        "value"))
+    (is-equal (Object:isFrozen key) true)
+    (is-equal (Object:isFrozen key:tonic) true)
+    (for-of
+      (array pc symbol)
+      (pcs:entries)
+      (bind pitch (get (pitch-from-symbol symbol) "value"))
+      (is-equal (preferred-key-spelling key pitch) (get expected pc))))
+  (for-of
+    (array row-index row)
+    (seven-rows:entries)
+    (bind
+      key
+      (get
+        (make-key-signature
+          (obj :tonic (get (make-pitch (get row 0) (get row 1)) "value")))
+        "value"))
+    (bind input-pcs (get seven-input-pcs row-index))
+    (for-of
+      (array degree pc)
+      (input-pcs:entries)
+      (bind pitch (get (pitch-from-symbol (get pcs pc)) "value"))
+      (is-equal (preferred-key-spelling key pitch) (get (get row 2) degree)))))
+
+(test
+  "key signature policy retains raw identity, modes and unusual tonic spellings"
+  (bind c (get (make-pitch "C" 0) "value"))
+  (bind c-null (get (make-key-signature (obj :tonic c)) "value"))
+  (bind c-ionian (get (make-key-signature (obj :tonic c :mode "Ionian")) "value"))
+  (bind c-thirteen (get (make-pitch "C" 13) "value"))
+  (bind
+    c-thirteen-key
+    (get (make-key-signature (obj :tonic c-thirteen :mode "Ionian")) "value"))
+  (bind pc-one (get (pitch-from-symbol "Cs") "value"))
+  (bind pc-eleven (get (pitch-from-symbol "B") "value"))
+  (is-equal c-null:mode null)
+  (is-equal (key-signature-equal? c-null c-ionian) false)
+  (is-equal (preferred-key-spelling c-thirteen-key pc-one) "Db")
+  (is-equal (preferred-key-spelling c-thirteen-key pc-eleven) "B")
+  (bind
+    c-sharp-key
+    (get
+      (make-key-signature (obj :tonic (get (make-pitch "C" 1) "value")))
+      "value"))
+  (is-equal
+    (preferred-key-spelling c-sharp-key (get (pitch-from-symbol "F") "value"))
+    "Es")
+  (is-equal
+    (preferred-key-spelling c-sharp-key (get (pitch-from-symbol "C") "value"))
+    "Bs"))
+
+(test
+  "relative minor resolution uses the raw accidental and preserves enharmonic key distinctions"
+  (bind
+    d-sharp
+    (get
+      (make-key-signature
+        (obj :tonic (get (make-pitch "D" 1) "value") :mode "Aeolian"))
+      "value"))
+  (bind
+    e-flat
+    (get
+      (make-key-signature
+        (obj :tonic (get (make-pitch "E" -1) "value") :mode "Aeolian"))
+      "value"))
+  (bind
+    a-sharp
+    (get
+      (make-key-signature
+        (obj :tonic (get (make-pitch "A" 1) "value") :mode "Aeolian"))
+      "value"))
+  (bind
+    b-flat
+    (get
+      (make-key-signature
+        (obj :tonic (get (make-pitch "B" -1) "value") :mode "Aeolian"))
+      "value"))
+  (is-equal
+    (preferred-key-spelling d-sharp (get (pitch-from-symbol "F") "value"))
+    "Es")
+  (is-equal
+    (preferred-key-spelling e-flat (get (pitch-from-symbol "F") "value"))
+    "F")
+  (is-equal
+    (preferred-key-spelling e-flat (get (pitch-from-symbol "B") "value"))
+    "Cb")
+  (is-equal
+    (preferred-key-spelling a-sharp (get (pitch-from-symbol "C") "value"))
+    "Bs")
+  (is-equal
+    (preferred-key-spelling b-flat (get (pitch-from-symbol "C") "value"))
+    "C"))
+
+(test
+  "every exact Mode is accepted without imposing ScaleType compatibility"
+  (bind tonic (get (make-pitch "C" 0) "value"))
+  (for-of
+    mode
+    MODES
+    (bind result (make-key-signature (obj :tonic tonic :mode mode)))
+    (is-equal result:tag "Ok")
+    (is-equal result:value:mode mode))
+  (bind pc-five (get (pitch-from-symbol "F") "value"))
+  (bind pc-eleven (get (pitch-from-symbol "B") "value"))
+  (for-of
+    (array sharp-letter sharp-accidental flat-letter flat-accidental mode)
+    (array
+      (array "G" 1 "A" -1 "Dorian")
+      (array "A" 1 "B" -1 "Phrygian")
+      (array "B" 0 "C" -1 "Lydian")
+      (array "C" 1 "D" -1 "Mixolydian")
+      (array "E" 1 "F" 0 "Locrian"))
+    (bind
+      sharp-key
+      (get
+        (make-key-signature
+          (obj
+            :tonic
+            (get (make-pitch sharp-letter sharp-accidental) "value")
+            :mode
+            mode))
+        "value"))
+    (bind
+      flat-key
+      (get
+        (make-key-signature
+          (obj
+            :tonic
+            (get (make-pitch flat-letter flat-accidental) "value")
+            :mode
+            mode))
+        "value"))
+    (is-equal sharp-key:mode mode)
+    (is-equal flat-key:mode mode)
+    (is-equal (preferred-key-spelling sharp-key pc-five) "Es")
+    (is-equal (preferred-key-spelling flat-key pc-eleven) "Cb"))
+  (for-of
+    mode
+    (array "Aeolian" "HarmonicMinor" "MelodicMinor" "Blues" "PentatonicMinor")
+    (bind
+      sharp-key
+      (get
+        (make-key-signature
+          (obj :tonic (get (make-pitch "D" 1) "value") :mode mode))
+        "value"))
+    (bind
+      flat-key
+      (get
+        (make-key-signature
+          (obj :tonic (get (make-pitch "E" -1) "value") :mode mode))
+        "value"))
+    (is-equal (preferred-key-spelling sharp-key pc-five) "Es")
+    (is-equal (preferred-key-spelling flat-key pc-eleven) "Cb"))
+  (bind c-thirteen (get (make-pitch "C" 13) "value"))
+  (for-of
+    mode
+    (array null "Ionian" "PentatonicMajor" "Chromatic" "WholeTone")
+    (bind
+      options
+      (? (= mode null) (obj :tonic c-thirteen) (obj :tonic c-thirteen :mode mode)))
+    (bind key (get (make-key-signature options) "value"))
+    (is-equal
+      (preferred-key-spelling key (get (pitch-from-symbol "Cs") "value"))
+      "Db")))
+
+(test
+  "preferred spelling and equality validate KeySignature and Pitch shapes without mutation"
+  (bind raw-pitch (obj :tag "Pitch" :letter "C" :accidental 13))
+  (bind raw-key (obj :tag "KeySignature" :tonic raw-pitch :mode null))
+  (bind same-key (obj :tag "KeySignature" :tonic raw-pitch :mode null))
+  (bind db (get (pitch-from-symbol "Db") "value"))
+  (is-equal (preferred-key-spelling raw-key db) "Db")
+  (is-equal (key-signature-equal? raw-key same-key) true)
+  (is-equal (Object:isFrozen raw-key) false)
+  (is-equal (Object:isFrozen raw-pitch) false)
+  (is-thrown
+    (preferred-key-spelling (obj :tag "KeySignature" :tonic raw-pitch) db)
+    TypeError)
+  (is-thrown
+    (preferred-key-spelling
+      (obj :tag "KeySignature" :tonic raw-pitch :mode undefined)
+      db)
+    TypeError)
+  (is-thrown
+    (preferred-key-spelling
+      (obj :tag "KeySignature" :tonic raw-pitch :mode "bogus")
+      db)
+    TypeError)
+  (is-thrown
+    (preferred-key-spelling
+      (obj :tag "KeySignature" :tonic (obj :tag "Pitch") :mode null)
+      db)
+    TypeError)
+  (is-thrown
+    (preferred-key-spelling raw-key (obj :tag "Pitch" :letter "C"))
+    TypeError)
+  (is-thrown
+    (key-signature-equal? (obj :tag "KeySignature" :tonic raw-pitch) same-key)
+    TypeError))
+
+(test
+  "key and chord factories validate in order and copy caller-owned pitch data"
+  (bind raw (obj :tag "Pitch" :letter "C" :accidental 0))
+  (bind made (make-key-signature (obj :tonic raw :mode undefined)))
+  (is-equal made:tag "Ok")
+  (is-equal raw:tag "Pitch")
+  (is-equal (Object:isFrozen raw) false)
+  (is-equal (Object:isFrozen made:value) true)
+  (is-equal (Object:isFrozen made:value:tonic) true)
+  (set! raw:letter "D")
+  (is-equal raw:letter "D")
+  (is-equal made:value:tonic:letter "C")
+  (bind no-options (make-key-signature null))
+  (bind no-options-error (error-of no-options))
+  (is-equal no-options:tag "Err")
+  (is-equal (Object:hasOwn no-options "error") true)
+  (is-equal no-options-error:tag "InvalidInput")
+  (is-equal no-options-error:field "options")
+  (is-equal (Object:hasOwn no-options-error "value") true)
+  (is-equal (Object:is no-options-error:value null) true)
+  (is-equal no-options-error:expected "object")
+  (bind no-tonic (make-key-signature (obj :mode "bogus")))
+  (bind no-tonic-error (error-of no-tonic))
+  (is-equal no-tonic-error:tag "InvalidInput")
+  (is-equal no-tonic-error:field "tonic")
+  (is-equal (Object:hasOwn no-tonic-error "value") true)
+  (is-equal (Object:is no-tonic-error:value undefined) true)
+  (is-equal no-tonic-error:expected "Pitch")
+  (bind malformed-tonic (make-key-signature (obj :tonic 7 :mode "bogus")))
+  (bind malformed-tonic-error (error-of malformed-tonic))
+  (is-equal malformed-tonic-error:field "tonic")
+  (is-equal (Object:is malformed-tonic-error:value 7) true)
+  (is-equal malformed-tonic-error:expected "Pitch")
+  (bind bad-mode (make-key-signature (obj :tonic raw :mode "bogus")))
+  (bind bad-mode-error (error-of bad-mode))
+  (is-equal bad-mode-error:field "mode")
+  (is-equal (Object:is bad-mode-error:value "bogus") true)
+  (is-equal bad-mode-error:expected "Mode or null")
+  (bind raw-mode (obj :unrecognized "mode"))
+  (bind
+    mutable-mode-error
+    (error-of (make-key-signature (obj :tonic raw :mode raw-mode))))
+  (is-equal (Object:hasOwn mutable-mode-error "value") true)
+  (is-equal (Object:is mutable-mode-error:value raw-mode) true)
+  (is-equal (Object:isFrozen raw-mode) false)
+  (bind bad-chord (key-signature-for-chord null "bogus"))
+  (bind bad-chord-error (error-of bad-chord))
+  (is-equal bad-chord-error:field "root")
+  (is-equal (Object:is bad-chord-error:value null) true)
+  (is-equal bad-chord-error:expected "Pitch")
+  (bind root (get (make-pitch "C" 0) "value"))
+  (bind bad-quality (error-of (key-signature-for-chord root "bad")))
+  (is-equal bad-quality:field "quality")
+  (is-equal (Object:is bad-quality:value "bad") true)
+  (is-equal bad-quality:expected "ChordQuality")
+  (for-of
+    (array quality mode)
+    (array
+      (array "Major" null)
+      (array "Minor" "Aeolian")
+      (array "Diminished" "Aeolian")
+      (array "Augmented" null)
+      (array "HalfDiminished" "Aeolian")
+      (array "Dominant" null)
+      (array "Suspended2" null)
+      (array "Suspended4" null))
+    (bind key (get (key-signature-for-chord root quality) "value"))
+    (is-equal key:mode mode))
+  (is-equal CHORD-QUALITIES:length 8))

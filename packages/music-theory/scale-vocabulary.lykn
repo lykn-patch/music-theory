@@ -1,0 +1,128 @@
+(exports
+  MODES
+  SCALE-TYPES
+  DIRECTIONS
+  mode-value?
+  scale-type-value?
+  direction-value?
+  format-mode
+  format-scale-type
+  format-direction
+  mode-diatonic?
+  scale-type-from-mode)
+
+(bind
+  MODES
+  (Object:freeze
+    (array
+      "Ionian"
+      "Dorian"
+      "Phrygian"
+      "Lydian"
+      "Mixolydian"
+      "Aeolian"
+      "Locrian"
+      "HarmonicMinor"
+      "MelodicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone")))
+
+(bind
+  SCALE-TYPES
+  (Object:freeze
+    (array
+      "Diatonic"
+      "MelodicMinor"
+      "HarmonicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone"
+      "Octatonic")))
+
+(bind DIRECTIONS (Object:freeze (array "Ascending" "Descending")))
+
+(func
+  mode-value?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (MODES:includes value))
+
+(func
+  scale-type-value?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (SCALE-TYPES:includes value))
+
+(func
+  direction-value?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (DIRECTIONS:includes value))
+
+(func
+  format-mode
+  :args
+  (:string mode)
+  :returns
+  :string
+  :body
+  (if (not (MODES:includes mode)) (throw (new TypeError "Expected a Mode value")))
+  mode)
+
+(func
+  format-scale-type
+  :args
+  (:string scale-type)
+  :returns
+  :string
+  :body
+  (if
+    (not (SCALE-TYPES:includes scale-type))
+    (throw (new TypeError "Expected a ScaleType value")))
+  scale-type)
+
+(func
+  format-direction
+  :args
+  (:string direction)
+  :returns
+  :string
+  :body
+  (if
+    (not (DIRECTIONS:includes direction))
+    (throw (new TypeError "Expected a Direction value")))
+  direction)
+
+(func
+  mode-diatonic?
+  :args
+  (:string mode)
+  :returns
+  :boolean
+  :body
+  (if (not (MODES:includes mode)) (throw (new TypeError "Expected a Mode value")))
+  (< (MODES:indexOf mode) 7))
+
+(func
+  scale-type-from-mode
+  :args
+  (:string mode)
+  :returns
+  :string
+  :body
+  (if (not (MODES:includes mode)) (throw (new TypeError "Expected a Mode value")))
+  (? (< (MODES:indexOf mode) 7) "Diatonic" mode))

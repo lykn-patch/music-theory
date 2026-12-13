@@ -2,7 +2,9 @@
 
 (import
   "music-theory"
-  (make-pitch
+  (Ok
+    Err
+    make-pitch
     make-note
     note-equal?
     absolute-semitones
@@ -26,7 +28,25 @@
     format-produced-notes
     write-produced-notes
     format-chord-error
-    chord-error-cause))
+    chord-error-cause
+    MODES
+    SCALE-TYPES
+    DIRECTIONS
+    format-mode
+    format-scale-type
+    format-direction
+    mode-diatonic?
+    scale-type-from-mode
+    make-key-signature
+    key-signature-for-chord
+    key-signature-equal?
+    preferred-key-spelling
+    pitch-from-u8-with-scale-context
+    pitch-from-u8-with-direction
+    pitch-from-interval-with-context
+    pitch-from-interval-down-with-context
+    pitch-from-symbol
+    make-interval))
 
 (test
   "staged-style public import completes the spelled sound task"
@@ -143,3 +163,31 @@
   (is-equal production:error:cause:tag "Note")
   (is-equal production:error:cause:cause:tag "UnrepresentableNote")
   (is-equal (express events) (array)))
+
+(test
+  "Slice05 APIs compose through the staged public package facade"
+  (is-equal MODES:length 14)
+  (is-equal SCALE-TYPES:length 9)
+  (is-equal DIRECTIONS (array "Ascending" "Descending"))
+  (is-equal (format-mode "Dorian") "Dorian")
+  (is-equal (format-scale-type "Octatonic") "Octatonic")
+  (is-equal (format-direction "Descending") "Descending")
+  (is-equal (mode-diatonic? "Dorian") true)
+  (is-equal (scale-type-from-mode "Dorian") "Diatonic")
+  (bind c-sharp (get (make-pitch "C" 1) "value"))
+  (bind key (get (make-key-signature (obj :tonic c-sharp)) "value"))
+  (bind key-from-chord (get (key-signature-for-chord c-sharp "Minor") "value"))
+  (is-equal key-from-chord:mode "Aeolian")
+  (is-equal (key-signature-equal? key key-from-chord) false)
+  (is-equal
+    (preferred-key-spelling key (get (pitch-from-symbol "F") "value"))
+    "Es")
+  (bind context (pitch-from-u8-with-scale-context 1 "Dorian" "Descending"))
+  (is-equal context:tag "Ok")
+  (is-equal context:value:letter "C")
+  (is-equal context:value:accidental 1)
+  (bind
+    descending-null
+    (get (pitch-from-u8-with-direction 1 "Descending") "value"))
+  (is-equal descending-null:letter "D")
+  (is-equal descending-null:accidental -1))

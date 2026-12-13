@@ -1,0 +1,226 @@
+(import "./result.js" (Ok Err))
+
+(import "./pitch.js" (pitch-class pitch-shape? pitch-from-symbol))
+
+(import "./interval.js" (interval-shape?))
+
+(import "./scale-vocabulary.js" (MODES DIRECTIONS))
+
+(exports
+  pitch-from-u8-with-scale-context
+  pitch-from-u8-with-direction
+  pitch-from-interval-with-context
+  pitch-from-interval-down-with-context)
+
+(bind
+  SHARP-PC
+  (Object:freeze (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B")))
+
+(bind
+  FLAT-PC
+  (Object:freeze (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B")))
+
+(bind
+  DORIAN-PC
+  (Object:freeze (array "C" "Cs" "D" "Eb" "E" "F" "Fs" "G" "Gs" "A" "Bb" "B")))
+
+(bind
+  PHRYGIAN-PC
+  (Object:freeze (array "C" "Db" "D" "Eb" "E" "F" "Fs" "G" "Ab" "A" "Bb" "B")))
+
+(bind
+  MIXOLYDIAN-PC
+  (Object:freeze (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "Bb" "B")))
+
+(bind
+  AEOLIAN-PC
+  (Object:freeze (array "C" "Cs" "D" "Eb" "E" "F" "Fs" "G" "Ab" "A" "Bb" "B")))
+
+(bind
+  LOCRIAN-PC
+  (Object:freeze (array "C" "Db" "D" "Eb" "E" "F" "Gb" "G" "Ab" "A" "Bb" "B")))
+
+(bind
+  NAMED-MODE-PC
+  (Object:freeze
+    (array
+      SHARP-PC
+      DORIAN-PC
+      PHRYGIAN-PC
+      SHARP-PC
+      MIXOLYDIAN-PC
+      AEOLIAN-PC
+      LOCRIAN-PC
+      SHARP-PC
+      SHARP-PC
+      SHARP-PC
+      SHARP-PC
+      SHARP-PC
+      SHARP-PC
+      SHARP-PC)))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  valid-byte?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  valid-mode?
+  :args
+  (:any mode)
+  :returns
+  :boolean
+  :body
+  (or (= mode null) (MODES:includes mode)))
+
+(func
+  valid-direction?
+  :args
+  (:any direction)
+  :returns
+  :boolean
+  :body
+  (DIRECTIONS:includes direction))
+
+(func
+  wrap-pc
+  :args
+  (:number value)
+  :returns
+  :number
+  :body
+  (% (+ (% (+ value 12) 12) 12) 12))
+
+(func
+  contextual-spelling
+  :args
+  (:number pc :any mode :any direction)
+  :returns
+  :string
+  :body
+  (if
+    (= mode null)
+    (return (get (? (= direction "Ascending") SHARP-PC FLAT-PC) pc)))
+  (bind mode-index (MODES:indexOf mode))
+  (get (get NAMED-MODE-PC mode-index) pc))
+
+(func
+  pitch-result-from-pc
+  :args
+  (:number pc :any mode :any direction)
+  :returns
+  :any
+  :body
+  (pitch-from-symbol (contextual-spelling pc mode direction)))
+
+(func
+  pitch-from-u8-with-scale-context
+  :args
+  (:any value :any mode :any direction)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-byte? value))
+    (return (Err (invalid-input "value" value "integer 0..255"))))
+  (if
+    (not (valid-mode? mode))
+    (return (Err (invalid-input "mode" mode "Mode or null"))))
+  (if
+    (not (valid-direction? direction))
+    (return (Err (invalid-input "direction" direction "Direction"))))
+  (pitch-result-from-pc (% value 12) mode direction))
+
+(func
+  pitch-from-u8-with-direction
+  :args
+  (:any value :any direction)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-byte? value))
+    (return (Err (invalid-input "value" value "integer 0..255"))))
+  (if
+    (not (valid-direction? direction))
+    (return (Err (invalid-input "direction" direction "Direction"))))
+  (pitch-result-from-pc (% value 12) null direction))
+
+(func
+  assert-motion-inputs
+  :args
+  (:any pitch :any interval :any mode :any direction)
+  :returns
+  :void
+  :body
+  (if
+    (not (pitch-shape? pitch))
+    (throw (new TypeError "Expected a valid Pitch value")))
+  (if
+    (not (interval-shape? interval))
+    (throw (new TypeError "Expected a valid Interval value")))
+  (if
+    (not (valid-mode? mode))
+    (throw (new TypeError "Expected a Mode value or null")))
+  (if
+    (not (valid-direction? direction))
+    (throw (new TypeError "Expected a Direction value"))))
+
+(func
+  pitch-from-interval-motion
+  :args
+  (:any pitch :any interval :any mode :any direction :boolean upwards)
+  :returns
+  :object
+  :body
+  (assert-motion-inputs pitch interval mode direction)
+  (bind movement (% interval:semitone-count 12))
+  (bind
+    target-pc
+    (wrap-pc
+      (?
+        upwards
+        (+ (pitch-class pitch) movement)
+        (- (pitch-class pitch) movement))))
+  (bind result (pitch-result-from-pc target-pc mode direction))
+  (if
+    (!= result:tag "Ok")
+    (throw (new TypeError "Context table did not contain a PitchSymbol")))
+  result:value)
+
+(func
+  pitch-from-interval-with-context
+  :args
+  (:object pitch :object interval :any mode :string direction)
+  :returns
+  :object
+  :body
+  (pitch-from-interval-motion pitch interval mode direction true))
+
+(func
+  pitch-from-interval-down-with-context
+  :args
+  (:object pitch :object interval :any mode :string direction)
+  :returns
+  :object
+  :body
+  (pitch-from-interval-motion pitch interval mode direction false))
