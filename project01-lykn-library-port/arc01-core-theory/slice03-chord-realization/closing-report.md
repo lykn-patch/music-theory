@@ -27,3 +27,34 @@ Supporting artifact inventory: `artifacts/execution.md` only (intake/readback, m
 - **New finding:** inversion4 from G Major Ninth carries through replacement and normalizes to inversion1 on Major Triad: PCs `[11,2,7]`; an earlier root-position oracle was wrong. Diminished extensions preserve duplicate pitch class9 in ordered results.
 - **Silent-drop diff:** none. Recognition/Notes/error Display remain04; Key/context05; Scale06; wires07. README's stale wire05 pointer was corrected to07; no later owner is claimed.
 - **Held:** independent committed-candidate verification/acceptance, CDC retrospective/parent update and Root's distinct Arc gate. After receiving `379ad655778fdfbc3773b3e1bf79303628ec5af7`, CC explicitly released all source/build/test/loader custody to CDC and the assigned reviewer; no further product/loader mutations will occur. No Main integration, remote push, publication, release or Arc02 work.
+
+## Corrective iteration01 — proposed close (review pending)
+
+Assignment: `cc-prompt-iteration01.md`, refinement1/5, correcting independent R01/S06 returned at predecessor candidate `379ad655778fdfbc3773b3e1bf79303628ec5af7`. Root committed the corrected one-file candidate as `c82ce1b01c03ed35edeec28cda2b25efb774f4c6`; the committed `packages/music-theory/chord.lykn` SHA256 is `a2c99803a534521687adce9ab93e4048a080f8375aa145aeae254ac5261da235`. Root reports the source clean and exact-path scope. These remain doer proposals only. The six ledger statuses remain `open`, and independent acceptance remains pending.
+
+### Six-row proposed walk
+
+| ID | Proposed status | Iteration01 evidence |
+| --- | --- | --- |
+| S01 | proposed-done | The exact delta changes only argument annotations; recipe, full-cache and equality bodies remain unchanged. Normal/stripped/restored suite27/27. Prior independent recipe/cache evidence is preserved at `cdc-verification.md`; the reviewer decides retention under the correction-review rule. |
+| S02 | proposed-done | No spelling or realization body/fixture changed. Full normal/stripped/restored suite27/27; prior independent full-fixture/vector evidence remains source379ad655 and is subject to reviewer retention. |
+| S03 | proposed-done | Four existing-Chord replacement arguments now use `:object`; raw replacement values remain `:any` and all bodies/Result errors unchanged. Normal/stripped/restored suite27/27; prior independent update/error evidence remains subject to reviewer retention. |
+| S04 | proposed-done | Persistent malformed/full-cache guards are unchanged and were re-exercised in normal and actual-path stripped output. All six outputs explicitly restored to the same paths with identical pre-strip hashes; restored suite27/27. |
+| S05 | proposed-done | Build, 14 individual check/fmt gates, 14-file lint, README4 blocks/0 skips, three examples, normal/stripped/restored probe, dist/declaration inspection and isolated one-map `/private/tmp` consumer check/run passed. |
+| S06 | proposed-done | R01's eight existing-value argument slots are corrected and listed in the source-cited table in `artifacts/execution.md`. Exact diff is one source file only; native gates pass. Candidate `c82ce1b01c03ed35edeec28cda2b25efb774f4c6` is committed; reviewer verdict is pending. |
+
+First five ledger fields remain unchanged. This proposed walk does not close any row; CDC/reviewer must decide evidence retention and canonical status after the committed candidate is reviewed.
+
+### Exact scope and supporting artifacts
+
+The sole product path changed is `packages/music-theory/chord.lykn`, with seven line replacements adding/removing eight `:object` slots; every function body is unchanged. `git diff --check` passed. The commit request is exactly this path; no test, facade, documentation, guide, compiler, generated output, Main, remote or sibling product path is included. Normal build output was restored explicitly and dist is normal.
+
+Supporting artifacts: `artifacts/execution.md` (CC iteration intake, signature map, gates, hashes and failures) and `artifacts/cdc-chord-probe.lykn` (unchanged reviewer-authored probe; used by CC with attribution). `closing-report.md`, both issued prompts, `cdc-verification.md` and the plan/ledger are first-class slice records and excluded from the supporting-artifact inventory.
+
+### Bubble-up to the arc
+
+- **Delivered piece:** the programmatic Chord capability assigned by `arc-plan.md` remains the same delivered increment from candidate379ad655: all48 recipes, full caches, spelled/registered inversions, checked immutable updates and facade/docs/example. Iteration01 closes the public source-signature mismatch found in review. Normal, stripped, restored and isolated staged checks pass; the exact source/API delta awaits committed-candidate verification.
+- **New finding:** R01 was an interface annotation mismatch, not a musical/runtime failure. No sequencing, dependency or capability-scope change is indicated. The independent reviewer returned only S06; all other behavior/package gates passed there. The correction's full results and preserved doer command mistakes/fixes are in `artifacts/execution.md`.
+- **Silent-drop diff:** none. The source edit is limited to seven existing-Chord function signatures, with eight `:object` slots. Raw ingress, replacement `:any` values, helper annotations, bodies, all musical oracles and later04–07 ownership remain intact. A03/A04 remain open through accepted07 wire work; no parent/arc closure is implied.
+
+CC explicitly released all source/build/test/loaders after requesting the exact one-file commit through CDC; Root returned candidate `c82ce1b01c03ed35edeec28cda2b25efb774f4c6`. No source command or loader ran after release. Reviewer verification remains pending the stable planning packet. No Arc02, Main integration, push, publication or release follows.
