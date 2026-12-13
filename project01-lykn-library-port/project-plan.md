@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.16
+version: 1.17
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -263,3 +263,14 @@ The prospective read-only per-item intake/concordance/clean-source grant was act
 Only A01/A02 are DONE; A03/A04 stay OPEN through applicable07, A05/A06 through actual whole-core35-row/API/enum/error/output/wire reconciliation, coupled normal/actual-stripped/explicit-restored/staged arc composition, actual arc retrospective and Root-obtained NEW separate fresh selected Sol6.1/high final independent gate. All nine project rows/later arcs remain OPEN. N01 wrong generated npm metadata despite full original MIT and forwarding-declaration/no-proved-typed-facade limits must be expressly reconciled by that final A06/S05 under unchanged criteria; futureP06/Arc06 owns external toolchain/package remedies/publication. No supported config/generated/SDK/source-facade workaround, TS behavior/new failure, host/registry/release claim, Arc02/Main integration or remote action is authorized.
 
 - 2026-12-13 v1.16 — Accepted06 complete Scale capability and actual CDC retrospective; update active overview/current populations and preserve timing/claim/source-form lessons. Make full standalone enum Serde accounting explicit for unissued07 without reducing any six-model/parent obligation; remaining whole-Arc01 composition/new separate gate unchanged.
+
+
+## Current checked-wire07 preparation — CDC05, 2026-12-13 v1.17
+
+Accepted06 cbbb824/review7f47609b/formal closedeab921 supplies the complete dependency for canonical slice07-checked-core-wires. Appended binding design resolves the shared iterative entry/lexeme/string reader, all six full model codec pairs and one complete ten-enum vocabulary pair (14 functions), strict versus nested passive policies, raw scalar/InvalidInput versus target-qualified InvalidWire, canonical structural keys/actual source traits and exact public/native proof. This is routine full-library interface factoring, not a reduced accepted-form scope, new feature/research or delivered07 acceptance. Six new child rows OPEN; S remains clean accepted06 and no source/native writer is active during authoring.
+
+Initial selected Luna6/high dispatch will be source/build/test/loaders READ-ONLY with only existing07 execution.md append, honest loaded/retained/pending extents and cited contract readback. Actual CDC manifest/current-source concordance and clean accepted baseline precede a separate explicit exclusive execution grant. Root retains all Git/setup; selected independent child gate follows committed source/P candidate and full release. Required detailed author intake/final readback must complete before the exact opening packet is committed and issued; no new user/model/admin gate or preflight artifact.
+
+07 retains ALL source accepted struct/enum forms, numeric lexemes/decoded duplicates/typed-versus-ignored strings, complete strict caches and structural keys; N01/declarations and serious04/current06 history remain final-gate duties. A03/A04 stay OPEN through actual07, A05/A06 through actual whole-core assembly/arc retrospective/NEW separate fresh selected final independent review; all nine project rows/later arcs remain OPEN. No Arc02/Main/remote or SDK/generated/source-facade authority.
+
+- 2026-12-13 v1.17 — Prepare the final owned core-wire increment from accepted06, with exact14 codec APIs and full ten-enum accounting plus a concrete iterative reader/visitor proof spine. Every original parent criterion/full-library scope/final endpoint remains unchanged.
