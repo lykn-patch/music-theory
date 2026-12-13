@@ -1383,3 +1383,764 @@ The complete public consumer below is also [examples/scale-realization.lykn](exa
 
 (console:log "C255 error:" (format-scale-error c255-error))
 ```
+
+
+## Core wire formats
+
+The core wire functions encode checked library records as compact JSON and decode JSON into newly copied, frozen records. They preserve symbolic spelling and cached musical structure; they do not normalize a malformed cache into a valid model. Each decoder returns an Ok value or a frozen Err payload. Each encoder accepts a valid model value and throws TypeError when its value fails that model's public shape check.
+
+### Public functions
+
+The six model pairs are:
+
+| Function | Signature and result |
+| --- | --- |
+| encode-pitch | (:object pitch) to :string |
+| decode-pitch | (:any text) to Result<Pitch> |
+| encode-note | (:object note) to :string |
+| decode-note | (:any text) to Result<Note> |
+| encode-interval | (:object interval) to :string |
+| decode-interval | (:any text) to Result<Interval> |
+| encode-chord | (:object chord) to :string |
+| decode-chord | (:any text) to Result<Chord> |
+| encode-key-signature | (:object key-signature) to :string |
+| decode-key-signature | (:any text) to Result<KeySignature> |
+| encode-scale | (:object scale) to :string |
+| decode-scale | (:any text) to Result<Scale> |
+| encode-core-vocabulary | (:string kind, :string value) to :string |
+| decode-core-vocabulary | (:any kind, :any text) to Result<string> |
+
+A decoder accepts either an object map or an ordered sequence. Sequence forms must contain every field slot, including nullable slots. The object keys and order emitted by encoders are fixed:
+
+| Model | JSON fields in sequence order | Map policy |
+| --- | --- | --- |
+| Pitch | letter, accidental | Unknown fields are ignored. |
+| Note | pitch, octave | Unknown fields are ignored. |
+| Interval | semitone_count, quality, number, step | A missing map step becomes null; other unknown fields are ignored. |
+| Chord | root, octave, intervals, quality, number, inversion | Unknown fields are rejected. |
+| KeySignature | tonic, mode | A missing map mode becomes null; other unknown fields are ignored. |
+| Scale | tonic, octave, scale_type, mode, intervals, direction | Every field, including mode, is required; unknown fields are rejected. |
+
+A present sequence still needs all slots: Interval includes its step slot, KeySignature includes its mode slot, and Scale includes its mode slot even when that value is null. Null is allowed only where the model allows it. Every recognized map field may occur once; a second occurrence is invalid even if its key uses a JSON escape that decodes to the same name. Passive unknown fields are skipped without interpreting their values as model data.
+
+Pitch accidental is an integer from -128 through 127. Note and Scale octave, Interval semitone_count, and Chord inversion are integers from 0 through 255. A known integer must use an integer JSON number token: decimal and exponent spellings such as 1.0 and 1e0, and negative zero, are rejected. Chord intervals and Scale intervals are validated as complete caches against their quality, number, pattern, mode, and direction. The decoder rejects a supplied cache or inversion that does not match the encoded model; it does not silently replace or normalize those values.
+
+The ten kind names for the shared vocabulary pair are NoteLetter (7 values), PitchSymbol (21), IntervalQuality (5), IntervalNumber (15), IntervalStep (3), ChordQuality (8), ChordNumber (6), Mode (14), ScaleType (9), and Direction (2). A unit value may be written as its JSON string or as a one-entry object whose value is null, such as "Dorian" or {"Dorian":null}. Encoders emit the string form. Unknown values are invalid.
+
+### Error channels and ownership
+
+For the six model decoders, a non-string input or an unpaired surrogate in the raw input string returns InvalidInput with field text and the original value. Once the raw text is a Unicode scalar string, malformed JSON and invalid model content return InvalidWire with the exact requested model target, such as Pitch or Scale. InvalidWire has no parser cause or partial value. The vocabulary decoder checks the exact kind first; an unknown kind returns InvalidInput with field kind and expected CoreVocabulary even if the text is also invalid. For a known kind, wrong text type or raw unpaired surrogate is InvalidInput; malformed JSON or an unknown variant is InvalidWire targeted to that kind.
+
+A JSON escape such as the ASCII characters backslash-u-d-8-0-0 is valid raw text. If it decodes to an unpaired surrogate in an ignored unknown value, that value remains opaque. If it is used as a consumed model key or enum string, decoding fails with InvalidWire. Unknown numbers likewise remain uninterpreted, so an ignored 1e99999 does not become a model number. Ignored nested values are traversed iteratively and have no fixed 128-level limit; malformed syntax, including a bad escape in an ignored value, still invalidates the document.
+
+Successful decoders create detached copies and freeze the returned model, nested records, and arrays. Encoders validate mutable inputs but do not freeze or alter the caller's records. They emit the six models as JSON objects in the field order above, with nested pitch and interval objects using their own fixed field orders. Pitch and Note spellings, written octave, and signed sound remain separate library concepts; wire conversion does not impose MIDI limits.
+
+### Runnable example
+
+This complete example uses only the public music-theory import. It checks each Result tag and own payload before reading it, round-trips all six model types, samples all ten vocabularies, and distinguishes raw-input errors from target-qualified wire errors. It also follows an eight-note C-sharp realization, identifies C major in first inversion, looks up spellings through a freshly decoded key, and traces the C255 producer error without calling the output sink.
+
+```lykn,run
+(import
+  "music-theory"
+  (Ok
+    make-pitch
+    make-note
+    make-interval
+    make-chord
+    make-key-signature
+    make-scale
+    parse-scale
+    scale-pitch-classes
+    scale-notes
+    format-pitch
+    format-note
+    absolute-semitones
+    pitch-class
+    note-equal?
+    preferred-key-spelling
+    key-signature-equal?
+    pitch-from-symbol
+    identify-chords
+    chord-notes
+    parse-chord
+    format-produced-notes
+    write-produced-notes
+    format-scale-error
+    scale-error-cause
+    encode-pitch
+    decode-pitch
+    encode-note
+    decode-note
+    encode-interval
+    decode-interval
+    encode-chord
+    decode-chord
+    encode-key-signature
+    decode-key-signature
+    encode-scale
+    decode-scale
+    encode-core-vocabulary
+    decode-core-vocabulary))
+
+(func
+  require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func
+  value-of
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (+ label " must be Ok with its own value"))))
+  result:value)
+
+(func
+  wire-error-of
+  :args
+  (:object result :string target)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error"))
+      (not (Object:hasOwn result:error "tag"))
+      (not (Object:hasOwn result:error "target"))
+      (!= result:error:tag "InvalidWire")
+      (!= result:error:target target)
+      (not (Object:isFrozen result:error)))
+    (throw (new Error (+ "expected frozen InvalidWire for " target))))
+  result:error)
+
+(func
+  input-error-of
+  :args
+  (:object result :string field :string expected)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error"))
+      (not (Object:hasOwn result:error "tag"))
+      (not (Object:hasOwn result:error "field"))
+      (not (Object:hasOwn result:error "value"))
+      (not (Object:hasOwn result:error "expected"))
+      (!= result:error:tag "InvalidInput")
+      (!= result:error:field field)
+      (!= result:error:expected expected)
+      (not (Object:isFrozen result:error)))
+    (throw (new Error (+ "expected frozen InvalidInput for " field))))
+  result:error)
+
+(bind pitch (value-of (make-pitch "C" 0) "C pitch"))
+
+(bind note (value-of (make-note pitch 4) "C4 note"))
+
+(bind
+  interval
+  (value-of
+    (make-interval
+      (obj :semitone-count 5 :quality "Augmented" :number "Fourth" :step "Half"))
+    "raw augmented fourth"))
+
+(bind
+  chord
+  (value-of
+    (make-chord (obj :root pitch :quality "Major" :number "Triad"))
+    "C major chord"))
+
+(bind
+  key-signature
+  (value-of (make-key-signature (obj :tonic pitch)) "C key with omitted mode"))
+
+(bind
+  scale
+  (value-of
+    (make-scale
+      (obj
+        :tonic
+        pitch
+        :octave
+        4
+        :scale-type
+        "Diatonic"
+        :mode
+        "Ionian"
+        :direction
+        "Ascending"))
+    "C Ionian scale"))
+
+(bind pitch-json (encode-pitch pitch))
+
+(bind note-json (encode-note note))
+
+(bind interval-json (encode-interval interval))
+
+(bind chord-json (encode-chord chord))
+
+(bind key-json (encode-key-signature key-signature))
+
+(bind scale-json (encode-scale scale))
+
+(require
+  (= pitch-json "{\"letter\":\"C\",\"accidental\":0}")
+  "Pitch emits its fixed field order")
+
+(require
+  (=
+    (encode-pitch (value-of (decode-pitch pitch-json) "decoded Pitch"))
+    pitch-json)
+  "Pitch round trip")
+
+(require
+  (= (encode-note (value-of (decode-note note-json) "decoded Note")) note-json)
+  "Note round trip")
+
+(require
+  (=
+    (encode-interval
+      (value-of (decode-interval interval-json) "decoded Interval"))
+    interval-json)
+  "Interval round trip")
+
+(require
+  (=
+    (encode-chord (value-of (decode-chord chord-json) "decoded Chord"))
+    chord-json)
+  "Chord round trip")
+
+(require
+  (=
+    (encode-key-signature
+      (value-of (decode-key-signature key-json) "decoded KeySignature"))
+    key-json)
+  "KeySignature round trip")
+
+(require
+  (=
+    (encode-scale (value-of (decode-scale scale-json) "decoded Scale"))
+    scale-json)
+  "Scale round trip")
+
+(require (= key-signature:mode null) "KeySignature map mode defaults to null")
+
+(bind
+  _vocabularies
+  (array
+    (array "NoteLetter" "C")
+    (array "PitchSymbol" "Bs")
+    (array "IntervalQuality" "Augmented")
+    (array "IntervalNumber" "Fourteenth")
+    (array "IntervalStep" "Tritone")
+    (array "ChordQuality" "Suspended4")
+    (array "ChordNumber" "Thirteenth")
+    (array "Mode" "Dorian")
+    (array "ScaleType" "Octatonic")
+    (array "Direction" "Descending")))
+
+(for-of
+  pair
+  _vocabularies
+  (bind kind (get pair 0))
+  (bind value (get pair 1))
+  (bind wire (encode-core-vocabulary kind value))
+  (require
+    (= (value-of (decode-core-vocabulary kind wire) "decoded vocabulary") value)
+    "core vocabulary wire round trip"))
+
+(bind
+  malformed
+  (wire-error-of (decode-pitch "{\"letter\":\"C\",\"accidental\":1e0}") "Pitch"))
+
+(require
+  (= malformed:target "Pitch")
+  "well-formed text with a non-integer token is InvalidWire")
+
+(bind wrong-type (input-error-of (decode-pitch 12) "text" "string"))
+
+(require (= wrong-type:value 12) "wrong text primitive is InvalidInput")
+
+(bind
+  _bad-kind
+  (input-error-of
+    (decode-core-vocabulary "Unknown" "not JSON")
+    "kind"
+    "CoreVocabulary"))
+
+(require (= _bad-kind:value "Unknown") "vocabulary kind is checked before text")
+
+(console:log "Pitch:" pitch-json)
+
+(console:log "Note:" note-json)
+
+(console:log "Interval:" interval-json)
+
+(console:log "Chord:" chord-json)
+
+(console:log "KeySignature:" key-json)
+
+(console:log "Scale:" scale-json)
+
+(console:log "Ten vocabulary wire forms round-tripped:")
+
+(for-of
+  pair
+  _vocabularies
+  (console:log (get pair 0) (encode-core-vocabulary (get pair 0) (get pair 1))))
+
+(console:log "InvalidWire Pitch:" malformed)
+
+(console:log "InvalidInput text:" wrong-type)
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err with own error")))
+  result:error)
+
+(func
+  append-wire-field
+  :args
+  (:string _source :string key :any value)
+  :returns
+  :string
+  :body
+  (template
+    (_source:substring 0 (- _source:length 1))
+    ",\""
+    key
+    "\":"
+    (JSON:stringify value)
+    "}"))
+
+(func
+  replace-wire-pattern
+  :args
+  (:string _source :any matcher :string replacement)
+  :returns
+  :string
+  :body
+  (_source:replace matcher replacement))
+
+(func
+  same-array?
+  :args
+  (:array _left :array right)
+  :returns
+  :boolean
+  :body
+  (if (!= _left:length right:length) (return false))
+  (bind matches (cell true))
+  (for-of
+    (array index value)
+    (_left:entries)
+    (if (!= value (get right index)) (reset! matches false)))
+  (express matches))
+
+(bind c-sharp-scale (value-of (parse-scale "C# Ionian") "parsed C-sharp Ionian"))
+
+(bind
+  _c-sharp-notes
+  (value-of (scale-notes c-sharp-scale) "C-sharp realized notes"))
+
+(require
+  (same-array? (scale-pitch-classes c-sharp-scale) (array 1 3 5 6 8 10 0 1))
+  "C-sharp Ionian pitch classes include the octave closure")
+
+(bind
+  c-sharp-expected
+  (array
+    (array "C#" 4 61 1)
+    (array "D#" 4 63 3)
+    (array "E#" 4 65 5)
+    (array "F#" 4 66 6)
+    (array "G#" 4 68 8)
+    (array "A#" 4 70 10)
+    (array "B#" 4 72 0)
+    (array "C#" 5 73 1)))
+
+(require (= _c-sharp-notes:length c-sharp-expected:length) "C-sharp note count")
+
+(for-of
+  (array index actual)
+  (_c-sharp-notes:entries)
+  (bind expected (get c-sharp-expected index))
+  (bind written-pitch actual:pitch)
+  (require
+    (= (format-pitch written-pitch) (get expected 0))
+    "C-sharp written spelling")
+  (require (= actual:octave (get expected 1)) "C-sharp written octave")
+  (require
+    (= (absolute-semitones actual) (get expected 2))
+    "C-sharp signed sound")
+  (require (= (pitch-class written-pitch) (get expected 3)) "C-sharp pitch class"))
+
+(bind
+  pitch-symbol-wire
+  (value-of
+    (decode-core-vocabulary "PitchSymbol" "{\"Bs\":null}")
+    "PitchSymbol variant"))
+
+(require (= pitch-symbol-wire "Bs") "PitchSymbol singleton value")
+
+(bind
+  b-sharp-pitch
+  (value-of (pitch-from-symbol pitch-symbol-wire) "decoded B-sharp symbol"))
+
+(require
+  (= (format-pitch b-sharp-pitch) "B#")
+  "PitchSymbol maps through checked Pitch factory")
+
+(bind b-sharp4 (value-of (make-note b-sharp-pitch 4) "B-sharp 4"))
+
+(bind c5-pitch (value-of (make-pitch "C" 0) "C pitch"))
+
+(bind c5 (value-of (make-note c5-pitch 5) "C 5"))
+
+(require (= (absolute-semitones b-sharp4) 72) "B-sharp 4 sound")
+
+(require (= (absolute-semitones c5) 72) "C 5 sound")
+
+(require
+  (not (note-equal? b-sharp4 c5))
+  "Enharmonic notes remain written-distinct")
+
+(require
+  (!= (encode-note b-sharp4) (encode-note c5))
+  "Enharmonic Note encodings remain distinct")
+
+(bind e-pitch (value-of (make-pitch "E" 0) "E pitch"))
+
+(bind g-pitch (value-of (make-pitch "G" 0) "G pitch"))
+
+(bind c-pitch (value-of (make-pitch "C" 0) "C pitch"))
+
+(bind
+  identified
+  (value-of
+    (identify-chords (array e-pitch g-pitch c-pitch))
+    "first-inversion recognition"))
+
+(require (= identified:length 1) "E G C identifies one ordered chord")
+
+(bind first-inversion (get identified 0))
+
+(require (= first-inversion:root:letter "C") "recognized root is C")
+
+(require (= first-inversion:quality "Major") "recognized quality is Major")
+
+(require (= first-inversion:number "Triad") "recognized number is Triad")
+
+(require (= first-inversion:inversion 1) "E is the first-inversion bass")
+
+(require
+  (same-array?
+    (first-inversion:intervals:map
+      (fn (:object chord-interval) chord-interval:semitone-count))
+    (array 4 3))
+  "C-major recipe retains ordered intervals 4 and 3")
+
+(bind
+  first-inversion-notes
+  (value-of (chord-notes first-inversion) "first-inversion notes"))
+
+(bind
+  _first-inversion-expected
+  (array (array "E" 4 64) (array "G" 4 67) (array "C" 5 72)))
+
+(require (= first-inversion-notes:length 3) "first-inversion note count")
+
+(for-of
+  (array index actual)
+  (first-inversion-notes:entries)
+  (bind expected (get _first-inversion-expected index))
+  (bind written-pitch actual:pitch)
+  (require
+    (= (format-pitch written-pitch) (get expected 0))
+    "first-inversion spelling")
+  (require (= actual:octave (get expected 1)) "first-inversion octave")
+  (require
+    (= (absolute-semitones actual) (get expected 2))
+    "first-inversion sound"))
+
+(bind
+  decoded-key
+  (value-of
+    (decode-key-signature
+      (encode-key-signature
+        (value-of (make-key-signature (obj :tonic first-inversion:root)) "C key")))
+    "decoded C key"))
+
+(bind
+  original-key
+  (value-of
+    (make-key-signature (obj :tonic first-inversion:root))
+    "original C key"))
+
+(require
+  (key-signature-equal? original-key decoded-key)
+  "decoded key equals source key")
+
+(bind
+  preferred-symbols
+  (first-inversion-notes:map
+    (fn
+      (:object preferred-note)
+      (preferred-key-spelling decoded-key preferred-note:pitch))))
+
+(require
+  (same-array? preferred-symbols (array "E" "G" "C"))
+  "actual spelling lookup uses the freshly decoded key")
+
+(bind _spelling-map (new Map))
+
+(bind original-key-wire (encode-key-signature original-key))
+
+(bind decoded-key-wire (encode-key-signature decoded-key))
+
+(_spelling-map:set original-key-wire preferred-symbols)
+
+(bind map-result (_spelling-map:get decoded-key-wire))
+
+(require
+  (same-array? map-result (array "E" "G" "C"))
+  "canonical KeySignature JSON retrieves the spelling-map value")
+
+(bind
+  ignored-json
+  (template
+    "{\"letter\":\"C\",\"accidental\":0,\"extra\":{\""
+    (String:fromCharCode 92)
+    "ud800\":[1e99999]}}"))
+
+(bind
+  ignored-value
+  (value-of (decode-pitch ignored-json) "passive ignored subtree"))
+
+(require
+  (= (encode-pitch ignored-value) "{\"letter\":\"C\",\"accidental\":0}")
+  "ignored unknown data stays opaque")
+
+(bind
+  typed-json
+  (template "{\"letter\":\"" (String:fromCharCode 92) "ud800\",\"accidental\":0}"))
+
+(bind _typed-error (wire-error-of (decode-pitch typed-json) "Pitch"))
+
+(require
+  (= _typed-error:target "Pitch")
+  "consumed lone surrogate is target InvalidWire")
+
+(bind raw-lone (String:fromCharCode 55296))
+
+(bind
+  _raw-error
+  (input-error-of (decode-pitch raw-lone) "text" "Unicode scalar string"))
+
+(require (= _raw-error:value raw-lone) "raw lone surrogate is InvalidInput")
+
+(bind
+  _strict-chord-error
+  (wire-error-of (decode-chord (append-wire-field chord-json "extra" 1)) "Chord"))
+
+(require (= _strict-chord-error:target "Chord") "Chord rejects unknown fields")
+
+(bind
+  cache-json
+  (replace-wire-pattern scale-json (regex "\"step\":\"Whole\"") "\"step\":null"))
+
+(bind _cache-error (wire-error-of (decode-scale cache-json) "Scale"))
+
+(require
+  (= _cache-error:target "Scale")
+  "Scale rejects a mismatched serialized cache")
+
+(bind
+  c255-model
+  (value-of
+    (make-scale
+      (obj
+        :tonic
+        (value-of (make-pitch "C" 0) "C255 tonic")
+        :octave
+        255
+        :scale-type
+        "Diatonic"
+        :mode
+        "Ionian"
+        :direction
+        "Ascending"))
+    "C255 scale model"))
+
+(bind
+  c255-decoded
+  (value-of (decode-scale (encode-scale c255-model)) "decoded C255 scale"))
+
+(bind c255-result (scale-notes c255-decoded))
+
+(bind c255-error (error-of c255-result))
+
+(require (Object:hasOwn c255-error "tag") "Scale Note error owns tag")
+
+(require (Object:hasOwn c255-error "family") "Scale Note error owns family")
+
+(require (Object:hasOwn c255-error "cause") "Scale Note error owns NoteError")
+
+(require (= c255-error:tag "Note") "C255 Scale retains Note error tag")
+
+(require (= c255-error:family "Scale") "C255 Scale error family")
+
+(bind c255-cause (scale-error-cause c255-error))
+
+(require
+  (= c255-cause c255-error:cause)
+  "Scale cause accessor retains identical NoteError")
+
+(require (Object:hasOwn c255-cause "tag") "NoteError owns tag")
+
+(require
+  (= c255-cause:tag "UnrepresentableNote")
+  "C255 cause is UnrepresentableNote")
+
+(require (Object:hasOwn c255-cause "pitch") "NoteError owns failing Pitch")
+
+(require
+  (Object:hasOwn c255-cause "absoluteSemitones")
+  "NoteError owns target sound")
+
+(bind _c255-failed-pitch c255-cause:pitch)
+
+(require (= _c255-failed-pitch:letter "C") "C255 failed spelling")
+
+(require (= c255-cause:absolute-semitones 3084) "C255 target sound")
+
+(require
+  (=
+    (format-scale-error c255-error)
+    "pitch C cannot represent absolute semitone 3084 in a written octave")
+  "C255 error formatter")
+
+(bind formatted-error (error-of (format-produced-notes (fn () c255-result))))
+
+(require
+  (= formatted-error c255-error)
+  "formatter wrapper preserves exact source error")
+
+(bind sink-calls (cell 0))
+
+(bind
+  production
+  (write-produced-notes
+    (fn () c255-result)
+    (fn (:string output) (reset! sink-calls (+ (express sink-calls) 1)) (Ok null))))
+
+(bind production-error (error-of production))
+
+(require (Object:hasOwn production-error "tag") "Production error owns tag")
+
+(require (Object:hasOwn production-error "family") "Production error owns family")
+
+(require
+  (Object:hasOwn production-error "cause")
+  "Production error owns original cause")
+
+(require
+  (= production-error:tag "Production")
+  "Notes writer reports producer failure")
+
+(require (= production-error:family "NotesOutput") "Notes writer error family")
+
+(bind production-cause production-error:cause)
+
+(require
+  (= production-cause c255-error)
+  "Production keeps exact Scale error identity")
+
+(bind production-scale-cause (scale-error-cause production-cause))
+
+(require
+  (= production-scale-cause c255-cause)
+  "Production retains exact nested NoteError identity")
+
+(require (= (express sink-calls) 0) "failed producer never reaches the sink")
+
+(console:log "C# Ionian full written notes:" c-sharp-expected)
+
+(console:log "B#4 and C5 both sound 72 but note-equal? is false")
+
+(console:log "recognized C-major first inversion:" first-inversion-notes)
+
+(console:log "freshly decoded C-key spelling lookup:" preferred-symbols)
+
+(console:log "C255 exact Scale.Note cause:" c255-cause)
+
+(bind
+  parsed-first-inversion
+  (value-of (parse-chord "C major/E") "parsed C major slash chord"))
+
+(require (= parsed-first-inversion:root:letter "C") "slash chord parsed root C")
+
+(require
+  (= parsed-first-inversion:quality "Major")
+  "slash chord parsed Major quality")
+
+(require (= parsed-first-inversion:number "Triad") "slash chord parsed Triad")
+
+(require (= parsed-first-inversion:inversion 1) "slash chord parsed inversion 1")
+
+(require
+  (same-array?
+    (parsed-first-inversion:intervals:map
+      (fn (:object chord-interval) chord-interval:semitone-count))
+    (array 4 3))
+  "slash chord parsed recipe [4,3]")
+
+(bind
+  parsed-first-inversion-notes
+  (value-of (chord-notes parsed-first-inversion) "parsed slash chord notes"))
+
+(require
+  (= parsed-first-inversion-notes:length 3)
+  "parsed slash chord note count")
+
+(for-of
+  (array index actual)
+  (parsed-first-inversion-notes:entries)
+  (bind expected (get _first-inversion-expected index))
+  (bind written-pitch actual:pitch)
+  (require
+    (= (format-pitch written-pitch) (get expected 0))
+    "parsed slash chord spelling")
+  (require (= actual:octave (get expected 1)) "parsed slash chord octave")
+  (require
+    (= (absolute-semitones actual) (get expected 2))
+    "parsed slash chord sound"))
+
+(console:log "parse-chord C major/E:" parsed-first-inversion-notes)
+```

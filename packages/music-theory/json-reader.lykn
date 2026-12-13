@@ -1,0 +1,440 @@
+(import "./result.js" (Ok Err))
+
+(import "./pitch.js" (unicode-scalar-string?))
+
+(func
+  json-digit?
+  :args
+  (:string character)
+  :returns
+  :boolean
+  :body
+  (if (!= character:length 1) (return false))
+  (bind point (character:charCodeAt 0))
+  (and (>= point 48) (<= point 57)))
+
+(func
+  json-hex?
+  :args
+  (:string character)
+  :returns
+  :boolean
+  :body
+  (if (!= character:length 1) (return false))
+  (or
+    (and (>= (character:charCodeAt 0) 48) (<= (character:charCodeAt 0) 57))
+    (and (>= (character:charCodeAt 0) 65) (<= (character:charCodeAt 0) 70))
+    (and (>= (character:charCodeAt 0) 97) (<= (character:charCodeAt 0) 102))))
+
+(func
+  json-whitespace?
+  :args
+  (:string character)
+  :returns
+  :boolean
+  :body
+  (or (= character " ") (= character "\t") (= character "\n") (= character "")))
+
+(func
+  json-punctuation?
+  :args
+  (:string character)
+  :returns
+  :boolean
+  :body
+  (or
+    (= character "{")
+    (= character "}")
+    (= character "[")
+    (= character "]")
+    (= character ":")
+    (= character ",")))
+
+(func
+  json-punctuation-token
+  :args
+  (:string character)
+  :returns
+  :object
+  :body
+  (obj :kind "punctuation" :value character))
+
+(func
+  json-scan-string
+  :args
+  (:string text :number start)
+  :returns
+  :any
+  :body
+  (bind index (cell (+ start 1)))
+  (bind closed? (cell false))
+  (bind invalid? (cell false))
+  (while
+    (and
+      (< (express index) text:length)
+      (not (express closed?))
+      (not (express invalid?)))
+    (bind character (text:charAt (express index)))
+    (cond
+      ((= character "\"")
+        (do (reset! closed? true) (reset! index (+ (express index) 1))))
+      ((= character "\\")
+        (do
+          (reset! index (+ (express index) 1))
+          (if (>= (express index) text:length) (reset! invalid? true))
+          (?
+            (not (express invalid?))
+            (do
+              (bind escape (text:charAt (express index)))
+              (cond
+                ((= escape "u")
+                  (do
+                    (bind hex-index (cell (+ (express index) 1)))
+                    (while
+                      (and
+                        (< (express hex-index) (+ (express index) 5))
+                        (not (express invalid?)))
+                      (if
+                        (not (json-hex? (text:charAt (express hex-index))))
+                        (reset! invalid? true))
+                      (reset! hex-index (+ (express hex-index) 1)))
+                    (if
+                      (or
+                        (express invalid?)
+                        (>= (+ (express index) 4) text:length))
+                      (reset! invalid? true)
+                      (reset! index (+ (express index) 5)))))
+                ((or
+  (= escape "\"")
+  (= escape "\\")
+  (= escape "/")
+  (= escape "b")
+  (= escape "f")
+  (= escape "n")
+  (= escape "r")
+  (= escape "t"))
+                  (reset! index (+ (express index) 1)))
+                (:else (reset! invalid? true)))
+              null)
+            null)))
+      ((< (character:charCodeAt 0) 32) (reset! invalid? true))
+      (:else (reset! index (+ (express index) 1)))))
+  (if (or (not (express closed?)) (express invalid?)) (return null))
+  (bind raw (text:substring start (express index)))
+  (bind value (JSON:parse raw))
+  (array
+    (express index)
+    (obj :kind "string" :value value :scalar? (unicode-scalar-string? value))))
+
+(func
+  json-scan-number
+  :args
+  (:string text :number start)
+  :returns
+  :any
+  :body
+  (bind index (cell start))
+  (bind invalid? (cell false))
+  (if (= (text:charAt (express index)) "-") (reset! index (+ (express index) 1)))
+  (if (>= (express index) text:length) (return null))
+  (bind first-digit (text:charAt (express index)))
+  (cond
+    ((= first-digit "0")
+      (do
+        (reset! index (+ (express index) 1))
+        (?
+          (and
+            (< (express index) text:length)
+            (json-digit? (text:charAt (express index))))
+          (reset! invalid? true)
+          null)))
+    ((and (>= (first-digit:charCodeAt 0) 49) (<= (first-digit:charCodeAt 0) 57))
+      (while
+        (and
+          (< (express index) text:length)
+          (json-digit? (text:charAt (express index))))
+        (reset! index (+ (express index) 1))))
+    (:else (reset! invalid? true)))
+  (if
+    (and
+      (not (express invalid?))
+      (< (express index) text:length)
+      (= (text:charAt (express index)) "."))
+    (do
+      (reset! index (+ (express index) 1))
+      (if
+        (or
+          (>= (express index) text:length)
+          (not (json-digit? (text:charAt (express index)))))
+        (reset! invalid? true)
+        (while
+          (and
+            (< (express index) text:length)
+            (json-digit? (text:charAt (express index))))
+          (reset! index (+ (express index) 1))))))
+  (if
+    (and
+      (not (express invalid?))
+      (< (express index) text:length)
+      (or
+        (= (text:charAt (express index)) "e")
+        (= (text:charAt (express index)) "E")))
+    (do
+      (reset! index (+ (express index) 1))
+      (if
+        (and
+          (< (express index) text:length)
+          (or
+            (= (text:charAt (express index)) "+")
+            (= (text:charAt (express index)) "-")))
+        (reset! index (+ (express index) 1)))
+      (if
+        (or
+          (>= (express index) text:length)
+          (not (json-digit? (text:charAt (express index)))))
+        (reset! invalid? true)
+        (while
+          (and
+            (< (express index) text:length)
+            (json-digit? (text:charAt (express index))))
+          (reset! index (+ (express index) 1))))))
+  (if (express invalid?) (return null))
+  (array
+    (express index)
+    (obj :kind "number" :raw (text:substring start (express index)))))
+
+(func
+  json-tokenize
+  :args
+  (:string text)
+  :returns
+  :any
+  :body
+  (bind tokens (array))
+  (bind index (cell 0))
+  (bind invalid? (cell false))
+  (while
+    (and (< (express index) text:length) (not (express invalid?)))
+    (bind character (text:charAt (express index)))
+    (cond
+      ((json-whitespace? character) (reset! index (+ (express index) 1)))
+      ((json-punctuation? character)
+        (do
+          (tokens:push (json-punctuation-token character))
+          (reset! index (+ (express index) 1))))
+      ((= character "\"")
+        (do
+          (bind scanned (json-scan-string text (express index)))
+          (if
+            (= scanned null)
+            (reset! invalid? true)
+            (do (tokens:push (get scanned 1)) (reset! index (get scanned 0))))))
+      ((or (= character "-") (json-digit? character))
+        (do
+          (bind scanned (json-scan-number text (express index)))
+          (if
+            (= scanned null)
+            (reset! invalid? true)
+            (do (tokens:push (get scanned 1)) (reset! index (get scanned 0))))))
+      ((= (text:substring (express index) (+ (express index) 4)) "true")
+        (do
+          (tokens:push (obj :kind "boolean" :value true))
+          (reset! index (+ (express index) 4))))
+      ((= (text:substring (express index) (+ (express index) 5)) "false")
+        (do
+          (tokens:push (obj :kind "boolean" :value false))
+          (reset! index (+ (express index) 5))))
+      ((= (text:substring (express index) (+ (express index) 4)) "null")
+        (do (tokens:push (obj :kind "null")) (reset! index (+ (express index) 4))))
+      (:else (reset! invalid? true))))
+  (if (express invalid?) (return (Err (Object:freeze (obj :tag "JsonSyntax")))))
+  (Ok tokens))
+
+(func
+  json-attach-node
+  :args
+  (:array frames :object root :object root-set :object node)
+  :returns
+  :boolean
+  :body
+  (?
+    (= frames:length 0)
+    (do
+      (if (express root-set) (return false))
+      (reset! root node)
+      (reset! root-set true)
+      true)
+    (do
+      (bind frame (get frames (- frames:length 1)))
+      (cond
+        ((= frame:kind "array")
+          (do
+            (if
+              (not (or (= frame:state "first") (= frame:state "after-comma")))
+              (return false))
+            (frame:items:push node)
+            (set! frame:state "after-value")
+            true))
+        ((= frame:kind "object")
+          (do
+            (if (!= frame:state "value") (return false))
+            (frame:entries:push (array frame:key node))
+            (set! frame:key null)
+            (set! frame:state "after-value")
+            true))
+        (:else false)))))
+
+(func
+  json-close-frame
+  :args
+  (:array frames :object root :object root-set)
+  :returns
+  :boolean
+  :body
+  (bind frame (frames:pop))
+  (bind
+    node
+    (?
+      (= frame:kind "array")
+      (obj :kind "array" :items frame:items)
+      (obj :kind "object" :entries frame:entries)))
+  (json-attach-node frames root root-set node))
+
+(func
+  json-start-value
+  :args
+  (:object token :array frames :object root :object root-set)
+  :returns
+  :boolean
+  :body
+  (cond
+    ((= token:kind "string") (json-attach-node frames root root-set token))
+    ((= token:kind "number") (json-attach-node frames root root-set token))
+    ((= token:kind "boolean") (json-attach-node frames root root-set token))
+    ((= token:kind "null") (json-attach-node frames root root-set token))
+    ((and (= token:kind "punctuation") (= token:value "["))
+      (?
+        (and (= frames:length 0) (express root-set))
+        false
+        (do (frames:push (obj :kind "array" :state "first" :items (array))) true)))
+    ((and (= token:kind "punctuation") (= token:value "{"))
+      (?
+        (and (= frames:length 0) (express root-set))
+        false
+        (do
+          (frames:push
+            (obj :kind "object" :state "first-key" :entries (array) :key null))
+          true)))
+    (:else false)))
+
+(func
+  json-parse-tokens
+  :args
+  (:array tokens)
+  :returns
+  :any
+  :body
+  (bind frames (array))
+  (bind root (cell null))
+  (bind root-set (cell false))
+  (bind valid? (cell true))
+  (bind index (cell 0))
+  (while
+    (and (< (express index) tokens:length) (express valid?))
+    (bind token (get tokens (express index)))
+    (bind frame (? (> frames:length 0) (get frames (- frames:length 1)) null))
+    (if
+      (= frame null)
+      (if
+        (not (json-start-value token frames root root-set))
+        (reset! valid? false))
+      (if
+        (= frame:kind "array")
+        (cond
+          ((= frame:state "first")
+            (cond
+              ((and (= token:kind "punctuation") (= token:value "]"))
+                (?
+                  (not (json-close-frame frames root root-set))
+                  (reset! valid? false)
+                  null))
+              (:else
+                (?
+                  (not (json-start-value token frames root root-set))
+                  (reset! valid? false)
+                  null))))
+          ((= frame:state "after-comma")
+            (?
+              (not (json-start-value token frames root root-set))
+              (reset! valid? false)
+              null))
+          ((= frame:state "after-value")
+            (cond
+              ((and (= token:kind "punctuation") (= token:value ","))
+                (set! frame:state "after-comma"))
+              ((and (= token:kind "punctuation") (= token:value "]"))
+                (?
+                  (not (json-close-frame frames root root-set))
+                  (reset! valid? false)
+                  null))
+              (:else (reset! valid? false))))
+          (:else (reset! valid? false)))
+        (cond
+          ((= frame:state "first-key")
+            (cond
+              ((and (= token:kind "punctuation") (= token:value "}"))
+                (?
+                  (not (json-close-frame frames root root-set))
+                  (reset! valid? false)
+                  null))
+              ((= token:kind "string")
+                (do (set! frame:key token) (set! frame:state "colon")))
+              (:else (reset! valid? false))))
+          ((= frame:state "after-comma")
+            (cond
+              ((= token:kind "string")
+                (do (set! frame:key token) (set! frame:state "colon")))
+              (:else (reset! valid? false))))
+          ((= frame:state "colon")
+            (cond
+              ((and (= token:kind "punctuation") (= token:value ":"))
+                (set! frame:state "value"))
+              (:else (reset! valid? false))))
+          ((= frame:state "value")
+            (?
+              (not (json-start-value token frames root root-set))
+              (reset! valid? false)
+              null))
+          ((= frame:state "after-value")
+            (cond
+              ((and (= token:kind "punctuation") (= token:value ","))
+                (set! frame:state "after-comma"))
+              ((and (= token:kind "punctuation") (= token:value "}"))
+                (?
+                  (not (json-close-frame frames root root-set))
+                  (reset! valid? false)
+                  null))
+              (:else (reset! valid? false))))
+          (:else (reset! valid? false)))))
+    (reset! index (+ (express index) 1)))
+  (return
+    (?
+      (or (not (express valid?)) (!= frames:length 0) (not (express root-set)))
+      (Err (Object:freeze (obj :tag "JsonSyntax")))
+      (Ok (express root)))))
+
+(func
+  read-json
+  :args
+  (:string text)
+  :returns
+  :any
+  :body
+  (if
+    (not (unicode-scalar-string? text))
+    (return (Err (Object:freeze (obj :tag "RawUnicode")))))
+  (bind tokens-result (json-tokenize text))
+  (if (= tokens-result:tag "Err") (return tokens-result))
+  (json-parse-tokens tokens-result:value))
+
+(exports read-json)

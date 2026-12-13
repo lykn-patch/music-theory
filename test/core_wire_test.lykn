@@ -1,0 +1,2772 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (Ok
+    Err
+    decode-pitch
+    encode-pitch
+    decode-note
+    encode-note
+    decode-interval
+    encode-interval
+    decode-chord
+    encode-chord
+    decode-key-signature
+    encode-key-signature
+    decode-scale
+    encode-scale
+    decode-core-vocabulary
+    encode-core-vocabulary
+    CHORD-QUALITIES
+    CHORD-NUMBERS
+    MODES
+    SCALE-TYPES
+    DIRECTIONS
+    make-pitch
+    make-chord
+    make-scale))
+
+(func
+  must-ok
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (JSON:stringify result))))
+  result:value)
+
+(func
+  must-wire-error
+  :args
+  (:object result :string target)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error"))
+      (not (Object:hasOwn result:error "tag"))
+      (not (Object:hasOwn result:error "target"))
+      (!= result:error:tag "InvalidWire")
+      (!= result:error:target target)
+      (not (Object:isFrozen result:error)))
+    (throw
+      (new
+        Error
+        (+
+          "expected target-qualified frozen InvalidWire: "
+          (JSON:stringify result)))))
+  result:error)
+
+(func
+  must-input-error
+  :args
+  (:object result :string field :any value :string expected)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error"))
+      (not (Object:hasOwn result:error "tag"))
+      (not (Object:hasOwn result:error "field"))
+      (not (Object:hasOwn result:error "value"))
+      (not (Object:hasOwn result:error "expected"))
+      (!= result:error:tag "InvalidInput")
+      (!= result:error:field field)
+      (not (Object:is result:error:value value))
+      (!= result:error:expected expected)
+      (not (Object:isFrozen result:error)))
+    (throw (new Error "expected exact frozen InvalidInput")))
+  result:error)
+
+(func
+  assert-encoder-preserves
+  :args
+  (:function encoder :any value)
+  :returns
+  :boolean
+  :body
+  (bind before (JSON:stringify value))
+  (bind wire (encoder value))
+  (is-equal (JSON:stringify value) before)
+  (is-equal (encoder value) wire)
+  (is-equal (JSON:stringify value) before)
+  (is-equal (Object:isFrozen value) false)
+  true)
+
+(func
+  assert-canonical-wire-map
+  :args
+  (:function encoder :function decoder :any value :any different)
+  :returns
+  :boolean
+  :body
+  (bind wire (encoder value))
+  (bind equal-copy (must-ok (decoder wire)))
+  (bind map (new Map))
+  (map:set wire "same canonical value")
+  (if
+    (!= (map:get (encoder equal-copy)) "same canonical value")
+    (throw (new Error "canonical wire string did not retrieve the equal model")))
+  (bind different-wire (encoder different))
+  (if
+    (= different-wire wire)
+    (throw (new Error "distinct model values shared a canonical wire key")))
+  (map:set different-wire "different")
+  (if
+    (!= (map:get wire) "same canonical value")
+    (throw (new Error "different canonical key overwrote the original")))
+  true)
+
+(func
+  remove-nth-wire-field
+  :args
+  (:string source :string key :string encoded-value :number occurrence)
+  :returns
+  :string
+  :body
+  (bind quote (String:fromCharCode 34))
+  (bind marker (+ quote key quote ":" encoded-value))
+  (bind search-from (cell 0))
+  (bind found (cell -1))
+  (bind index (cell 0))
+  (while
+    (<= (express index) occurrence)
+    (reset! found (source:indexOf marker (express search-from)))
+    (if
+      (< (express found) 0)
+      (throw
+        (new
+          Error
+          (template
+            "wire property occurrence not found: "
+            key
+            " occurrence "
+            occurrence
+            " source "
+            source))))
+    (reset! search-from (+ (express found) marker:length))
+    (reset! index (+ (express index) 1)))
+  (bind value-end (+ (express found) marker:length))
+  (if
+    (= (source:substring value-end (+ value-end 1)) ",")
+    (+ (source:substring 0 (express found)) (source:substring (+ value-end 1)))
+    (+ (source:substring 0 (- (express found) 1)) (source:substring value-end))))
+
+(test
+  "every required map field and sequence slot is checked against valid model baselines"
+  (bind pitch-json (JSON:stringify (obj :letter "C" :accidental 0)))
+  (bind
+    note-json
+    (JSON:stringify (obj :pitch (obj :letter "C" :accidental 0) :octave 4)))
+  (bind
+    interval-json
+    (JSON:stringify
+      (obj :semitone_count 4 :quality "Major" :number "Third" :step null)))
+  (bind
+    chord-intervals
+    (array
+      (obj :semitone_count 4 :quality "Major" :number "Third" :step null)
+      (obj :semitone_count 3 :quality "Minor" :number "Third" :step null)))
+  (bind
+    chord-json
+    (JSON:stringify
+      (obj
+        :root
+        (obj :letter "C" :accidental 0)
+        :octave
+        4
+        :intervals
+        chord-intervals
+        :quality
+        "Major"
+        :number
+        "Triad"
+        :inversion
+        0)))
+  (bind
+    scale-intervals
+    (array
+      (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+      (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+      (obj :semitone_count 1 :quality "Minor" :number "Second" :step "Half")
+      (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+      (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+      (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+      (obj :semitone_count 1 :quality "Minor" :number "Second" :step "Half")))
+  (bind
+    scale-json
+    (JSON:stringify
+      (obj
+        :tonic
+        (obj :letter "C" :accidental 0)
+        :octave
+        4
+        :scale_type
+        "Diatonic"
+        :mode
+        "Ionian"
+        :intervals
+        scale-intervals
+        :direction
+        "Ascending")))
+  (bind
+    map-cases
+    (array
+      (array decode-pitch "Pitch" pitch-json "letter" (JSON:stringify "C") 0)
+      (array decode-pitch "Pitch" pitch-json "accidental" "0" 0)
+      (array
+        decode-note
+        "Note"
+        note-json
+        "pitch"
+        (JSON:stringify (obj :letter "C" :accidental 0))
+        0)
+      (array decode-note "Note" note-json "octave" "4" 0)
+      (array decode-interval "Interval" interval-json "semitone_count" "4" 0)
+      (array
+        decode-interval
+        "Interval"
+        interval-json
+        "quality"
+        (JSON:stringify "Major")
+        0)
+      (array
+        decode-interval
+        "Interval"
+        interval-json
+        "number"
+        (JSON:stringify "Third")
+        0)
+      (array
+        decode-chord
+        "Chord"
+        chord-json
+        "root"
+        (JSON:stringify (obj :letter "C" :accidental 0))
+        0)
+      (array decode-chord "Chord" chord-json "octave" "4" 0)
+      (array
+        decode-chord
+        "Chord"
+        chord-json
+        "intervals"
+        (JSON:stringify chord-intervals)
+        0)
+      (array decode-chord "Chord" chord-json "quality" (JSON:stringify "Major") 1)
+      (array decode-chord "Chord" chord-json "number" (JSON:stringify "Triad") 0)
+      (array decode-chord "Chord" chord-json "inversion" "0" 0)
+      (array
+        decode-key-signature
+        "KeySignature"
+        (JSON:stringify (obj :tonic (obj :letter "C" :accidental 0) :mode null))
+        "tonic"
+        (JSON:stringify (obj :letter "C" :accidental 0))
+        0)
+      (array
+        decode-scale
+        "Scale"
+        scale-json
+        "tonic"
+        (JSON:stringify (obj :letter "C" :accidental 0))
+        0)
+      (array decode-scale "Scale" scale-json "octave" "4" 0)
+      (array
+        decode-scale
+        "Scale"
+        scale-json
+        "scale_type"
+        (JSON:stringify "Diatonic")
+        0)
+      (array
+        decode-scale
+        "Scale"
+        scale-json
+        "intervals"
+        (JSON:stringify scale-intervals)
+        0)
+      (array
+        decode-scale
+        "Scale"
+        scale-json
+        "direction"
+        (JSON:stringify "Ascending")
+        0)))
+  (for-of
+    row
+    map-cases
+    (bind decoder (get row 0))
+    (bind target (get row 1))
+    (bind valid (get row 2))
+    (bind key (get row 3))
+    (bind value (get row 4))
+    (bind occurrence (get row 5))
+    (must-ok (decoder valid))
+    (bind missing (remove-nth-wire-field valid key value occurrence))
+    (must-wire-error (decoder missing) target))
+  (bind pitch-sequence (JSON:stringify (array "C" 0)))
+  (bind note-sequence (JSON:stringify (array (array "C" 0) 4)))
+  (bind interval-sequence (JSON:stringify (array 4 "Major" "Third" null)))
+  (bind key-sequence (JSON:stringify (array (array "C" 0) null)))
+  (bind
+    chord-sequence
+    (JSON:stringify
+      (array
+        (array "C" 0)
+        4
+        (array (array 4 "Major" "Third" null) (array 3 "Minor" "Third" null))
+        "Major"
+        "Triad"
+        0)))
+  (bind
+    scale-sequence
+    (JSON:stringify
+      (array
+        (array "C" 0)
+        4
+        "Diatonic"
+        "Ionian"
+        (array
+          (array 2 "Major" "Second" "Whole")
+          (array 2 "Major" "Second" "Whole")
+          (array 1 "Minor" "Second" "Half")
+          (array 2 "Major" "Second" "Whole")
+          (array 2 "Major" "Second" "Whole")
+          (array 2 "Major" "Second" "Whole")
+          (array 1 "Minor" "Second" "Half"))
+        "Ascending")))
+  (bind
+    sequence-cases
+    (array
+      (array decode-pitch "Pitch" pitch-sequence (JSON:stringify (array)))
+      (array decode-pitch "Pitch" pitch-sequence (JSON:stringify (array "C")))
+      (array decode-pitch "Pitch" pitch-sequence (JSON:stringify (array "C" 0 1)))
+      (array decode-note "Note" note-sequence (JSON:stringify (array)))
+      (array
+        decode-note
+        "Note"
+        note-sequence
+        (JSON:stringify (array (array "C" 0))))
+      (array
+        decode-note
+        "Note"
+        note-sequence
+        (JSON:stringify (array (array "C" 0) 4 5)))
+      (array
+        decode-interval
+        "Interval"
+        interval-sequence
+        (JSON:stringify (array)))
+      (array
+        decode-interval
+        "Interval"
+        interval-sequence
+        (JSON:stringify (array 4)))
+      (array
+        decode-interval
+        "Interval"
+        interval-sequence
+        (JSON:stringify (array 4 "Major")))
+      (array
+        decode-interval
+        "Interval"
+        interval-sequence
+        (JSON:stringify (array 4 "Major" "Third")))
+      (array
+        decode-interval
+        "Interval"
+        interval-sequence
+        (JSON:stringify (array 4 "Major" "Third" null 1)))
+      (array
+        decode-key-signature
+        "KeySignature"
+        key-sequence
+        (JSON:stringify (array)))
+      (array
+        decode-key-signature
+        "KeySignature"
+        key-sequence
+        (JSON:stringify (array (array "C" 0))))
+      (array
+        decode-key-signature
+        "KeySignature"
+        key-sequence
+        (JSON:stringify (array (array "C" 0) null 1)))
+      (array decode-chord "Chord" chord-sequence (JSON:stringify (array)))
+      (array
+        decode-chord
+        "Chord"
+        chord-sequence
+        (JSON:stringify (array (array "C" 0))))
+      (array
+        decode-chord
+        "Chord"
+        chord-sequence
+        (JSON:stringify (array (array "C" 0) 4)))
+      (array
+        decode-chord
+        "Chord"
+        chord-sequence
+        (JSON:stringify
+          (array
+            (array "C" 0)
+            4
+            (array (array 4 "Major" "Third" null) (array 3 "Minor" "Third" null)))))
+      (array
+        decode-chord
+        "Chord"
+        chord-sequence
+        (JSON:stringify
+          (array
+            (array "C" 0)
+            4
+            (array (array 4 "Major" "Third" null) (array 3 "Minor" "Third" null))
+            "Major")))
+      (array
+        decode-chord
+        "Chord"
+        chord-sequence
+        (JSON:stringify
+          (array
+            (array "C" 0)
+            4
+            (array (array 4 "Major" "Third" null) (array 3 "Minor" "Third" null))
+            "Major"
+            "Triad")))
+      (array
+        decode-chord
+        "Chord"
+        chord-sequence
+        (JSON:stringify
+          (array
+            (array "C" 0)
+            4
+            (array (array 4 "Major" "Third" null) (array 3 "Minor" "Third" null))
+            "Major"
+            "Triad"
+            0
+            1)))
+      (array decode-scale "Scale" scale-sequence (JSON:stringify (array)))
+      (array
+        decode-scale
+        "Scale"
+        scale-sequence
+        (JSON:stringify (array (array "C" 0))))
+      (array
+        decode-scale
+        "Scale"
+        scale-sequence
+        (JSON:stringify (array (array "C" 0) 4)))
+      (array
+        decode-scale
+        "Scale"
+        scale-sequence
+        (JSON:stringify (array (array "C" 0) 4 "Diatonic")))
+      (array
+        decode-scale
+        "Scale"
+        scale-sequence
+        (JSON:stringify (array (array "C" 0) 4 "Diatonic" "Ionian")))
+      (array
+        decode-scale
+        "Scale"
+        scale-sequence
+        (JSON:stringify
+          (array (array "C" 0) 4 "Diatonic" "Ionian" scale-intervals)))
+      (array
+        decode-scale
+        "Scale"
+        scale-sequence
+        (JSON:stringify
+          (array
+            (array "C" 0)
+            4
+            "Diatonic"
+            "Ionian"
+            scale-intervals
+            "Ascending"
+            1)))))
+  (for-of
+    row
+    sequence-cases
+    (bind decoder (get row 0))
+    (bind target (get row 1))
+    (bind valid (get row 2))
+    (bind changed (get row 3))
+    (must-ok (decoder valid))
+    (must-wire-error (decoder changed) target)))
+
+(test
+  "numeric wire extrema preserve full signed and byte domains"
+  (is-equal
+    (encode-pitch (must-ok (decode-pitch (JSON:stringify (array "C" -128)))))
+    (JSON:stringify (obj :letter "C" :accidental -128)))
+  (is-equal
+    (encode-pitch (must-ok (decode-pitch (JSON:stringify (array "C" 127)))))
+    (JSON:stringify (obj :letter "C" :accidental 127)))
+  (is-equal
+    (encode-note (must-ok (decode-note (JSON:stringify (array (array "C" 0) 0)))))
+    (JSON:stringify (obj :pitch (obj :letter "C" :accidental 0) :octave 0)))
+  (is-equal
+    (encode-note
+      (must-ok (decode-note (JSON:stringify (array (array "C" 0) 255)))))
+    (JSON:stringify (obj :pitch (obj :letter "C" :accidental 0) :octave 255)))
+  (is-equal
+    (encode-interval
+      (must-ok
+        (decode-interval (JSON:stringify (array 0 "Major" "Third" "Half")))))
+    (JSON:stringify
+      (obj :semitone_count 0 :quality "Major" :number "Third" :step "Half")))
+  (is-equal
+    (encode-interval
+      (must-ok
+        (decode-interval (JSON:stringify (array 255 "Major" "Third" "Half")))))
+    (JSON:stringify
+      (obj :semitone_count 255 :quality "Major" :number "Third" :step "Half")))
+  (bind quote (String:fromCharCode 34))
+  (bind
+    chord-value
+    (obj
+      :root
+      (obj :letter "C" :accidental 0)
+      :octave
+      4
+      :intervals
+      (array
+        (obj :semitone_count 4 :quality "Major" :number "Third" :step null)
+        (obj :semitone_count 3 :quality "Minor" :number "Third" :step null))
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :inversion
+      0))
+  (bind chord-wire (JSON:stringify chord-value))
+  (bind
+    chord-low
+    (replace-wire-pattern
+      chord-wire
+      (+ quote "octave" quote ":4")
+      (+ quote "octave" quote ":0")))
+  (bind
+    chord-high
+    (replace-wire-pattern
+      chord-wire
+      (+ quote "octave" quote ":4")
+      (+ quote "octave" quote ":255")))
+  (is-equal (encode-chord (must-ok (decode-chord chord-low))) chord-low)
+  (is-equal (encode-chord (must-ok (decode-chord chord-high))) chord-high)
+  (bind
+    scale-value
+    (obj
+      :tonic
+      (obj :letter "C" :accidental 0)
+      :octave
+      4
+      :scale_type
+      "Diatonic"
+      :mode
+      "Ionian"
+      :intervals
+      (array
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 1 :quality "Minor" :number "Second" :step "Half")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 1 :quality "Minor" :number "Second" :step "Half"))
+      :direction
+      "Ascending"))
+  (bind scale-wire (JSON:stringify scale-value))
+  (bind
+    scale-low
+    (replace-wire-pattern
+      scale-wire
+      (+ quote "octave" quote ":4")
+      (+ quote "octave" quote ":0")))
+  (bind
+    scale-high
+    (replace-wire-pattern
+      scale-wire
+      (+ quote "octave" quote ":4")
+      (+ quote "octave" quote ":255")))
+  (is-equal (encode-scale (must-ok (decode-scale scale-low))) scale-low)
+  (is-equal (encode-scale (must-ok (decode-scale scale-high))) scale-high))
+
+(test
+  "enum tokens reject empty, compound, duplicate, null, non-null and display aliases"
+  (bind quote (String:fromCharCode 34))
+  (bind
+    bad-letter-wires
+    (array
+      (JSON:stringify (obj :letter "" :accidental 0))
+      (JSON:stringify (obj :letter "CC" :accidental 0))
+      (JSON:stringify
+        (obj
+          :letter
+          (Object:fromEntries (array (array "C" null) (array "D" null)))
+          :accidental
+          0))
+      (JSON:stringify
+        (obj :letter (Object:fromEntries (array (array "C" 1))) :accidental 0))
+      (JSON:stringify (obj :letter null :accidental 0))
+      (JSON:stringify (obj :letter "c" :accidental 0))
+      (JSON:stringify (obj :letter "C natural" :accidental 0))))
+  (for-of wire bad-letter-wires (must-wire-error (decode-pitch wire) "Pitch"))
+  (bind
+    duplicate-letter
+    (+
+      "{"
+      quote
+      "letter"
+      quote
+      ":{"
+      quote
+      "C"
+      quote
+      ":null,"
+      quote
+      "C"
+      quote
+      ":null},"
+      quote
+      "accidental"
+      quote
+      ":0}"))
+  (must-wire-error (decode-pitch duplicate-letter) "Pitch")
+  (bind
+    bad-mode-wires
+    (array
+      (JSON:stringify "")
+      (JSON:stringify "Ionian Dorian")
+      (+ "{" quote "Ionian" quote ":null," quote "Dorian" quote ":null}")
+      (+ "{" quote "Ionian" quote ":1}")
+      (JSON:stringify null)
+      (JSON:stringify "ionian")
+      (JSON:stringify "Ionian mode")))
+  (for-of
+    wire
+    bad-mode-wires
+    (must-wire-error (decode-core-vocabulary "Mode" wire) "Mode"))
+  (bind
+    duplicate-mode
+    (+ "{" quote "Ionian" quote ":null," quote "Ionian" quote ":null}"))
+  (must-wire-error (decode-core-vocabulary "Mode" duplicate-mode) "Mode"))
+
+(test
+  "passive duplicates and malformed ignored JSON remain distinct"
+  (bind quote (String:fromCharCode 34))
+  (bind pitch-wire (JSON:stringify (obj :letter "C" :accidental 0)))
+  (bind
+    duplicate-unknown
+    (append-wire-field (append-wire-field pitch-wire "extra" 1) "extra" 2))
+  (must-ok (decode-pitch duplicate-unknown))
+  (bind
+    prefix
+    (+
+      "{"
+      quote
+      "letter"
+      quote
+      ":"
+      (JSON:stringify "C")
+      ","
+      quote
+      "accidental"
+      quote
+      ":"))
+  (bind suffix "}")
+  (for-of
+    token
+    (array "01" "1." "1e" "+1")
+    (must-wire-error (decode-pitch (+ prefix token suffix)) "Pitch"))
+  (bind slash (String:fromCharCode 92))
+  (bind
+    bad-hex
+    (+
+      "{"
+      quote
+      "letter"
+      quote
+      ":"
+      (JSON:stringify "C")
+      ","
+      quote
+      "accidental"
+      quote
+      ":0,"
+      quote
+      "extra"
+      quote
+      ":"
+      quote
+      slash
+      "u12G4"
+      quote
+      "}"))
+  (must-wire-error (decode-pitch bad-hex) "Pitch")
+  (bind control (String:fromCharCode 1))
+  (bind
+    raw-control
+    (+
+      "{"
+      quote
+      "letter"
+      quote
+      ":"
+      (JSON:stringify "C")
+      ","
+      quote
+      "accidental"
+      quote
+      ":0,"
+      quote
+      "extra"
+      quote
+      ":"
+      quote
+      control
+      quote
+      "}"))
+  (must-wire-error (decode-pitch raw-control) "Pitch")
+  (bind nel (String:fromCharCode 133))
+  (bind nel-whitespace (+ "[" nel (JSON:stringify "C") ",0]"))
+  (must-wire-error (decode-pitch nel-whitespace) "Pitch"))
+
+(test
+  "omitted nested Interval.step follows Chord and Scale cache rules"
+  (bind
+    chord-value
+    (obj
+      :root
+      (obj :letter "C" :accidental 0)
+      :octave
+      4
+      :intervals
+      (array
+        (obj :semitone_count 4 :quality "Major" :number "Third")
+        (obj :semitone_count 3 :quality "Minor" :number "Third" :step null))
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :inversion
+      0))
+  (bind chord (must-ok (decode-chord (JSON:stringify chord-value))))
+  (bind first-chord-interval (get chord:intervals 0))
+  (is-equal first-chord-interval:step null)
+  (bind
+    scale-value
+    (obj
+      :tonic
+      (obj :letter "C" :accidental 0)
+      :octave
+      4
+      :scale_type
+      "Diatonic"
+      :mode
+      "Ionian"
+      :intervals
+      (array
+        (obj :semitone_count 2 :quality "Major" :number "Second")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 1 :quality "Minor" :number "Second" :step "Half")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 2 :quality "Major" :number "Second" :step "Whole")
+        (obj :semitone_count 1 :quality "Minor" :number "Second" :step "Half"))
+      :direction
+      "Ascending"))
+  (must-wire-error (decode-scale (JSON:stringify scale-value)) "Scale")
+  (bind
+    melodic
+    (must-ok
+      (make-scale
+        (obj
+          :tonic
+          (must-ok (make-pitch "C" 0))
+          :octave
+          4
+          :scale-type
+          "MelodicMinor"
+          :mode
+          "MelodicMinor"
+          :direction
+          "Ascending"))))
+  (bind ascending-wire (encode-scale melodic))
+  (must-ok (decode-scale ascending-wire))
+  (bind quote (String:fromCharCode 34))
+  (bind
+    stale-descending
+    (replace-wire-pattern
+      ascending-wire
+      (+ quote "direction" quote ":" (JSON:stringify "Ascending"))
+      (+ quote "direction" quote ":" (JSON:stringify "Descending"))))
+  (must-wire-error (decode-scale stale-descending) "Scale"))
+
+(test
+  "encoders ignore extra fields and follow model-specific inherited-field guards"
+  (bind
+    extra-pitch
+    (obj
+      :tag
+      "Pitch"
+      :letter
+      "C"
+      :accidental
+      0
+      :extra
+      "ignored"
+      :toJSON
+      (fn (:object self) (throw (new Error "encoder invoked caller toJSON")))))
+  (is-equal
+    (encode-pitch extra-pitch)
+    (JSON:stringify (obj :letter "C" :accidental 0)))
+  (is-equal (Object:isFrozen extra-pitch) false)
+  (is-thrown (encode-pitch null) TypeError)
+  (is-thrown (encode-note null) TypeError)
+  (is-thrown (encode-pitch (obj :tag "Pitch" :letter "C")) TypeError)
+  (bind
+    inherited-pitch
+    (Object:create (obj :tag "Pitch" :letter "C" :accidental 0)))
+  (is-equal
+    (encode-pitch inherited-pitch)
+    (JSON:stringify (obj :letter "C" :accidental 0)))
+  (is-equal (Object:isFrozen inherited-pitch) false)
+  (bind
+    inherited-note
+    (Object:create
+      (obj
+        :tag
+        "Note"
+        :pitch
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :octave
+        4)))
+  (is-equal
+    (encode-note inherited-note)
+    (JSON:stringify (obj :pitch (obj :letter "C" :accidental 0) :octave 4)))
+  (bind
+    inherited-interval
+    (Object:create
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        4
+        :quality
+        "Major"
+        :number
+        "Third"
+        :step
+        null)))
+  (is-equal
+    (encode-interval inherited-interval)
+    (JSON:stringify
+      (obj :semitone_count 4 :quality "Major" :number "Third" :step null)))
+  (bind
+    inherited-chord
+    (Object:create
+      (obj
+        :tag
+        "Chord"
+        :root
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :octave
+        4
+        :intervals
+        (array
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            4
+            :quality
+            "Major"
+            :number
+            "Third"
+            :step
+            null)
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            3
+            :quality
+            "Minor"
+            :number
+            "Third"
+            :step
+            null))
+        :quality
+        "Major"
+        :number
+        "Triad"
+        :inversion
+        0)))
+  (is-equal
+    (encode-chord inherited-chord)
+    (JSON:stringify
+      (obj
+        :root
+        (obj :letter "C" :accidental 0)
+        :octave
+        4
+        :intervals
+        (array
+          (obj :semitone_count 4 :quality "Major" :number "Third" :step null)
+          (obj :semitone_count 3 :quality "Minor" :number "Third" :step null))
+        :quality
+        "Major"
+        :number
+        "Triad"
+        :inversion
+        0)))
+  (is-equal (Object:isFrozen inherited-chord) false)
+  (bind
+    inherited-key
+    (Object:create
+      (obj
+        :tag
+        "KeySignature"
+        :tonic
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :mode
+        null)))
+  (is-thrown (encode-key-signature inherited-key) TypeError)
+  (bind
+    inherited-scale
+    (Object:create
+      (obj
+        :tag
+        "Scale"
+        :tonic
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :octave
+        4
+        :scale-type
+        "Diatonic"
+        :mode
+        "Ionian"
+        :intervals
+        (array
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            2
+            :quality
+            "Major"
+            :number
+            "Second"
+            :step
+            "Whole")
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            2
+            :quality
+            "Major"
+            :number
+            "Second"
+            :step
+            "Whole")
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            1
+            :quality
+            "Minor"
+            :number
+            "Second"
+            :step
+            "Half")
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            2
+            :quality
+            "Major"
+            :number
+            "Second"
+            :step
+            "Whole")
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            2
+            :quality
+            "Major"
+            :number
+            "Second"
+            :step
+            "Whole")
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            2
+            :quality
+            "Major"
+            :number
+            "Second"
+            :step
+            "Whole")
+          (obj
+            :tag
+            "Interval"
+            :semitone-count
+            1
+            :quality
+            "Minor"
+            :number
+            "Second"
+            :step
+            "Half"))
+        :direction
+        "Ascending")))
+  (is-thrown (encode-scale inherited-scale) TypeError)
+  (bind invalid-object (obj :not "wire text"))
+  (bind
+    invalid-error
+    (must-input-error
+      (decode-pitch invalid-object)
+      "text"
+      invalid-object
+      "string"))
+  (is-equal invalid-error:value invalid-object)
+  (is-equal (Object:isFrozen invalid-object) false))
+
+(test
+  "public Pitch decoder retains ignored token data and distinguishes consumed surrogates"
+  (bind
+    accepted
+    (must-ok
+      (decode-pitch
+        "{\"letter\":\"C\",\"accidental\":0,\"extra\":{\"\\ud800\":[1e99999]}}")))
+  (is-equal (encode-pitch accepted) "{\"letter\":\"C\",\"accidental\":0}")
+  (bind
+    ignored-string
+    (must-ok
+      (decode-pitch "{\"letter\":\"C\",\"accidental\":0,\"extra\":\"\\ud800\"}")))
+  (is-equal (encode-pitch ignored-string) "{\"letter\":\"C\",\"accidental\":0}")
+  (must-wire-error
+    (decode-pitch "{\"\\ud800\":1,\"letter\":\"C\",\"accidental\":0}")
+    "Pitch")
+  (must-wire-error
+    (decode-pitch "{\"letter\":\"\\ud800\",\"accidental\":0}")
+    "Pitch"))
+
+(test
+  "public Pitch decoder separates raw input errors from target wire errors"
+  (bind nonstring 17)
+  (bind
+    nonstring-error
+    (must-input-error (decode-pitch nonstring) "text" nonstring "string"))
+  (is-equal nonstring-error:field "text")
+  (bind raw-lone (String:fromCharCode 55296))
+  (bind
+    raw-error
+    (must-input-error
+      (decode-pitch raw-lone)
+      "text"
+      raw-lone
+      "Unicode scalar string"))
+  (is-equal raw-error:value raw-lone)
+  (bind malformed (must-wire-error (decode-pitch "{") "Pitch"))
+  (is-equal (Object:hasOwn malformed "cause") false)
+  (is-equal (Object:hasOwn malformed "value") false)
+  (must-wire-error (decode-pitch "{\"letter\":\"C\",\"accidental\":1e0}") "Pitch")
+  (must-wire-error (decode-pitch "{\"letter\":\"C\",\"accidental\":-0}") "Pitch")
+  (must-wire-error
+    (decode-pitch "{\"letter\":\"C\",\"accidental\":1e99999}")
+    "Pitch")
+  (must-wire-error
+    (decode-pitch "{\"letter\":\"C\",\"accidental\":0,\"extra\":\"\\q\"}")
+    "Pitch"))
+
+(test
+  "public Pitch decoder accepts exact sequence and canonical encoding"
+  (bind value (must-ok (decode-pitch "[\"C\",0]")))
+  (is-equal (encode-pitch value) "{\"letter\":\"C\",\"accidental\":0}")
+  (must-wire-error (decode-pitch "[\"C\"]") "Pitch")
+  (must-wire-error (decode-pitch "[\"C\",0,1]") "Pitch")
+  (must-wire-error
+    (decode-pitch "{\"letter\":\"C\",\"letter\":\"D\",\"accidental\":0}")
+    "Pitch")
+  (bind valid (must-ok (decode-pitch "{\"letter\":\"C\",\"accidental\":0}")))
+  (is-equal (Object:isFrozen valid) true))
+
+(test
+  "public Note and Interval codecs validate complete model values"
+  (bind
+    note
+    (must-ok
+      (decode-note "{\"pitch\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4}")))
+  (is-equal
+    (encode-note note)
+    "{\"pitch\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4}")
+  (is-equal (Object:isFrozen note) true)
+  (is-equal (Object:isFrozen note:pitch) true)
+  (bind interval (must-ok (decode-interval "[4,\"Major\",\"Third\",null]")))
+  (is-equal
+    (encode-interval interval)
+    "{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null}")
+  (is-equal (Object:isFrozen interval) true)
+  (must-wire-error
+    (decode-note "{\"pitch\":{\"letter\":\"C\",\"accidental\":0},\"octave\":256}")
+    "Note")
+  (must-wire-error (decode-interval "[4,\"Major\",\"Third\"]") "Interval"))
+
+(test
+  "public vocabulary wire operations cover exact enum values"
+  (is-equal (encode-core-vocabulary "NoteLetter" "C") "\"C\"")
+  (bind mode (must-ok (decode-core-vocabulary "Mode" "{\"Dorian\":null}")))
+  (is-equal mode "Dorian")
+  (must-wire-error (decode-core-vocabulary "Mode" "\"Ionian\"garbage") "Mode")
+  (must-input-error
+    (decode-core-vocabulary "bad" 12)
+    "kind"
+    "bad"
+    "CoreVocabulary"))
+
+(test
+  "public KeySignature, Chord, and Scale codecs preserve checked cache values"
+  (bind key-json "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":null}")
+  (bind key (must-ok (decode-key-signature key-json)))
+  (is-equal (encode-key-signature key) key-json)
+  (bind
+    chord-json
+    "{\"root\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\",\"step\":null}],\"quality\":\"Major\",\"number\":\"Triad\",\"inversion\":0}")
+  (bind chord (must-ok (decode-chord chord-json)))
+  (is-equal (encode-chord chord) chord-json)
+  (bind
+    scale-json
+    "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"scale_type\":\"Diatonic\",\"mode\":\"Ionian\",\"intervals\":[{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"}],\"direction\":\"Ascending\"}")
+  (bind scale (must-ok (decode-scale scale-json)))
+  (is-equal (encode-scale scale) scale-json)
+  (must-wire-error
+    (decode-chord (append-wire-field chord-json "other" 1))
+    "Chord")
+  (must-wire-error
+    (decode-scale (append-wire-field scale-json "other" 1))
+    "Scale")
+  (must-wire-error
+    (decode-scale
+      (replace-wire-pattern scale-json (regex "\"mode\":\"Ionian\",") ""))
+    "Scale")
+  (must-wire-error
+    (decode-scale
+      (replace-wire-pattern scale-json (regex "\"octave\":4") "\"octave\":-0"))
+    "Scale")
+  (must-wire-error
+    (decode-chord (append-wire-field chord-json "quality" "Major"))
+    "Chord")
+  (must-wire-error
+    (decode-scale
+      (replace-wire-pattern
+        scale-json
+        (regex "\"step\":\"Whole\"")
+        "\"step\":null"))
+    "Scale"))
+
+(test
+  "public unit enums accept both exact serde wire forms"
+  (bind pitch (must-ok (decode-pitch "[{\"C\":null},0]")))
+  (is-equal (encode-pitch pitch) "{\"letter\":\"C\",\"accidental\":0}")
+  (bind
+    interval
+    (must-ok (decode-interval "[4,{\"Major\":null},{\"Third\":null},null]")))
+  (is-equal
+    (encode-interval interval)
+    "{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null}"))
+
+(test
+  "canonical wire string keys distinguish equal and different values for all six models"
+  (assert-canonical-wire-map
+    encode-pitch
+    decode-pitch
+    (must-ok (decode-pitch "[\"C\",0]"))
+    (must-ok (decode-pitch "[\"D\",0]")))
+  (assert-canonical-wire-map
+    encode-note
+    decode-note
+    (must-ok (decode-note "[[\"C\",0],4]"))
+    (must-ok (decode-note "[[\"C\",0],5]")))
+  (assert-canonical-wire-map
+    encode-interval
+    decode-interval
+    (must-ok (decode-interval "[4,\"Major\",\"Third\",null]"))
+    (must-ok (decode-interval "[5,\"Perfect\",\"Fourth\",null]")))
+  (assert-canonical-wire-map
+    encode-chord
+    decode-chord
+    (must-ok
+      (decode-chord
+        "{\"root\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\",\"step\":null}],\"quality\":\"Major\",\"number\":\"Triad\",\"inversion\":0}"))
+    (must-ok
+      (decode-chord
+        "{\"root\":{\"letter\":\"D\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\",\"step\":null}],\"quality\":\"Major\",\"number\":\"Triad\",\"inversion\":0}")))
+  (assert-canonical-wire-map
+    encode-key-signature
+    decode-key-signature
+    (must-ok
+      (decode-key-signature
+        "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":null}"))
+    (must-ok
+      (decode-key-signature
+        "{\"tonic\":{\"letter\":\"D\",\"accidental\":0},\"mode\":null}")))
+  (assert-canonical-wire-map
+    encode-scale
+    decode-scale
+    (must-ok
+      (decode-scale
+        "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"scale_type\":\"Diatonic\",\"mode\":\"Ionian\",\"intervals\":[{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"}],\"direction\":\"Ascending\"}"))
+    (must-ok
+      (decode-scale
+        "{\"tonic\":{\"letter\":\"D\",\"accidental\":0},\"octave\":4,\"scale_type\":\"Diatonic\",\"mode\":\"Ionian\",\"intervals\":[{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"}],\"direction\":\"Ascending\"}"))))
+
+(test
+  "canonical model keys preserve written spelling metadata and checked context identity"
+  (assert-canonical-wire-map
+    encode-pitch
+    decode-pitch
+    (must-ok (decode-pitch "[\"C\",13]"))
+    (must-ok (decode-pitch "[\"C\",1]")))
+  (assert-canonical-wire-map
+    encode-note
+    decode-note
+    (must-ok (decode-note "[[\"C\",-1],4]"))
+    (must-ok (decode-note "[[\"B\",0],3]")))
+  (assert-canonical-wire-map
+    encode-note
+    decode-note
+    (must-ok (decode-note "[[\"B\",1],4]"))
+    (must-ok (decode-note "[[\"C\",0],5]")))
+  (assert-canonical-wire-map
+    encode-interval
+    decode-interval
+    (must-ok (decode-interval "[4,\"Major\",\"Third\",null]"))
+    (must-ok (decode-interval "[4,\"Augmented\",\"Fourth\",null]")))
+  (bind
+    chord-base
+    "{\"root\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\",\"step\":null}],\"quality\":\"Major\",\"number\":\"Triad\",\"inversion\":0}")
+  (bind
+    chord-inversion-one
+    (replace-wire-pattern chord-base (regex "\"inversion\":0") "\"inversion\":1"))
+  (assert-canonical-wire-map
+    encode-chord
+    decode-chord
+    (must-ok (decode-chord chord-base))
+    (must-ok (decode-chord chord-inversion-one)))
+  (assert-canonical-wire-map
+    encode-key-signature
+    decode-key-signature
+    (must-ok
+      (decode-key-signature
+        "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":null}"))
+    (must-ok
+      (decode-key-signature
+        "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":\"Ionian\"}")))
+  (bind
+    scale-null-mode
+    (must-ok
+      (decode-scale
+        "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"scale_type\":\"Diatonic\",\"mode\":null,\"intervals\":[{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"}],\"direction\":\"Ascending\"}")))
+  (bind
+    scale-ionian
+    (must-ok
+      (decode-scale
+        "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"scale_type\":\"Diatonic\",\"mode\":\"Ionian\",\"intervals\":[{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"}],\"direction\":\"Ascending\"}")))
+  (assert-canonical-wire-map
+    encode-scale
+    decode-scale
+    scale-null-mode
+    scale-ionian)
+  (bind
+    ascending-scale
+    (must-ok
+      (make-scale
+        (obj
+          :tonic
+          (must-ok (make-pitch "C" 0))
+          :octave
+          4
+          :scale-type
+          "Diatonic"
+          :mode
+          "Ionian"
+          :direction
+          "Ascending"))))
+  (bind
+    descending-scale
+    (must-ok
+      (make-scale
+        (obj
+          :tonic
+          (must-ok (make-pitch "C" 0))
+          :octave
+          4
+          :scale-type
+          "Diatonic"
+          :mode
+          "Ionian"
+          :direction
+          "Descending"))))
+  (assert-canonical-wire-map
+    encode-scale
+    decode-scale
+    ascending-scale
+    descending-scale))
+
+(test
+  "sequence and singleton-object input forms share each canonical model key"
+  (bind c-enum (Object:fromEntries (array (array "C" null))))
+  (bind major-enum (Object:fromEntries (array (array "Major" null))))
+  (bind minor-enum (Object:fromEntries (array (array "Minor" null))))
+  (bind third-enum (Object:fromEntries (array (array "Third" null))))
+  (bind second-enum (Object:fromEntries (array (array "Second" null))))
+  (bind whole-enum (Object:fromEntries (array (array "Whole" null))))
+  (bind half-enum (Object:fromEntries (array (array "Half" null))))
+  (bind ionian-enum (Object:fromEntries (array (array "Ionian" null))))
+  (bind ascending-enum (Object:fromEntries (array (array "Ascending" null))))
+  (bind triad-enum (Object:fromEntries (array (array "Triad" null))))
+  (bind
+    pitch-from-sequence
+    (must-ok (decode-pitch (JSON:stringify (array "C" 0)))))
+  (bind
+    pitch-from-object
+    (must-ok (decode-pitch (JSON:stringify (obj :letter c-enum :accidental 0)))))
+  (is-equal (encode-pitch pitch-from-sequence) (encode-pitch pitch-from-object))
+  (bind
+    note-from-sequence
+    (must-ok (decode-note (JSON:stringify (array (array "C" 0) 4)))))
+  (bind
+    note-from-object
+    (must-ok
+      (decode-note
+        (JSON:stringify (obj :pitch (obj :letter c-enum :accidental 0) :octave 4)))))
+  (is-equal (encode-note note-from-sequence) (encode-note note-from-object))
+  (bind
+    interval-from-sequence
+    (must-ok
+      (decode-interval (JSON:stringify (array 4 major-enum third-enum null)))))
+  (bind
+    interval-from-object
+    (must-ok
+      (decode-interval
+        (JSON:stringify
+          (obj
+            :semitone_count
+            4
+            :quality
+            major-enum
+            :number
+            third-enum
+            :step
+            null)))))
+  (is-equal
+    (encode-interval interval-from-sequence)
+    (encode-interval interval-from-object))
+  (bind
+    chord-interval-sequence
+    (array
+      (array 4 major-enum third-enum null)
+      (array 3 minor-enum third-enum null)))
+  (bind
+    chord-interval-map
+    (array
+      (obj :semitone_count 4 :quality major-enum :number third-enum :step null)
+      (obj :semitone_count 3 :quality minor-enum :number third-enum :step null)))
+  (bind
+    chord-from-sequence
+    (must-ok
+      (decode-chord
+        (JSON:stringify
+          (array (array "C" 0) 4 chord-interval-sequence major-enum triad-enum 0)))))
+  (bind
+    chord-from-object
+    (must-ok
+      (decode-chord
+        (JSON:stringify
+          (obj
+            :root
+            (obj :letter c-enum :accidental 0)
+            :octave
+            4
+            :intervals
+            chord-interval-map
+            :quality
+            major-enum
+            :number
+            triad-enum
+            :inversion
+            0)))))
+  (is-equal (encode-chord chord-from-sequence) (encode-chord chord-from-object))
+  (bind
+    key-from-sequence
+    (must-ok
+      (decode-key-signature (JSON:stringify (array (array "C" 0) ionian-enum)))))
+  (bind
+    key-from-object
+    (must-ok
+      (decode-key-signature
+        (JSON:stringify
+          (obj :tonic (obj :letter c-enum :accidental 0) :mode ionian-enum)))))
+  (is-equal
+    (encode-key-signature key-from-sequence)
+    (encode-key-signature key-from-object))
+  (bind
+    scale-interval-map
+    (array
+      (obj
+        :semitone_count
+        2
+        :quality
+        major-enum
+        :number
+        second-enum
+        :step
+        whole-enum)
+      (obj
+        :semitone_count
+        2
+        :quality
+        major-enum
+        :number
+        second-enum
+        :step
+        whole-enum)
+      (obj
+        :semitone_count
+        1
+        :quality
+        minor-enum
+        :number
+        second-enum
+        :step
+        half-enum)
+      (obj
+        :semitone_count
+        2
+        :quality
+        major-enum
+        :number
+        second-enum
+        :step
+        whole-enum)
+      (obj
+        :semitone_count
+        2
+        :quality
+        major-enum
+        :number
+        second-enum
+        :step
+        whole-enum)
+      (obj
+        :semitone_count
+        2
+        :quality
+        major-enum
+        :number
+        second-enum
+        :step
+        whole-enum)
+      (obj
+        :semitone_count
+        1
+        :quality
+        minor-enum
+        :number
+        second-enum
+        :step
+        half-enum)))
+  (bind
+    scale-interval-sequence
+    (array
+      (array 2 major-enum second-enum whole-enum)
+      (array 2 major-enum second-enum whole-enum)
+      (array 1 minor-enum second-enum half-enum)
+      (array 2 major-enum second-enum whole-enum)
+      (array 2 major-enum second-enum whole-enum)
+      (array 2 major-enum second-enum whole-enum)
+      (array 1 minor-enum second-enum half-enum)))
+  (bind
+    scale-from-sequence
+    (must-ok
+      (decode-scale
+        (JSON:stringify
+          (array
+            (array "C" 0)
+            4
+            "Diatonic"
+            ionian-enum
+            scale-interval-sequence
+            ascending-enum)))))
+  (bind
+    scale-from-object
+    (must-ok
+      (decode-scale
+        (JSON:stringify
+          (obj
+            :tonic
+            (obj :letter c-enum :accidental 0)
+            :octave
+            4
+            :scale_type
+            "Diatonic"
+            :mode
+            ionian-enum
+            :intervals
+            scale-interval-map
+            :direction
+            ascending-enum)))))
+  (is-equal (encode-scale scale-from-sequence) (encode-scale scale-from-object))
+  (bind
+    pitch-reordered
+    (must-ok
+      (decode-pitch
+        (JSON:stringify
+          (Object:fromEntries (array (array "accidental" 0) (array "letter" "C")))))))
+  (bind
+    note-reordered
+    (must-ok
+      (decode-note
+        (JSON:stringify
+          (Object:fromEntries
+            (array
+              (array "octave" 4)
+              (array "pitch" (obj :accidental 0 :letter "C"))))))))
+  (bind
+    interval-reordered
+    (must-ok
+      (decode-interval
+        (JSON:stringify
+          (Object:fromEntries
+            (array
+              (array "step" null)
+              (array "number" third-enum)
+              (array "quality" major-enum)
+              (array "semitone_count" 4)))))))
+  (bind
+    chord-reordered
+    (must-ok
+      (decode-chord
+        (JSON:stringify
+          (Object:fromEntries
+            (array
+              (array "inversion" 0)
+              (array "number" triad-enum)
+              (array "quality" major-enum)
+              (array "intervals" chord-interval-map)
+              (array "octave" 4)
+              (array "root" (obj :accidental 0 :letter c-enum))))))))
+  (bind
+    key-reordered
+    (must-ok
+      (decode-key-signature
+        (JSON:stringify
+          (Object:fromEntries
+            (array
+              (array "mode" ionian-enum)
+              (array "tonic" (obj :accidental 0 :letter c-enum))))))))
+  (bind
+    scale-reordered
+    (must-ok
+      (decode-scale
+        (JSON:stringify
+          (Object:fromEntries
+            (array
+              (array "direction" ascending-enum)
+              (array "intervals" scale-interval-map)
+              (array "mode" ionian-enum)
+              (array "scale_type" "Diatonic")
+              (array "octave" 4)
+              (array "tonic" (obj :accidental 0 :letter c-enum))))))))
+  (is-equal (encode-pitch pitch-from-sequence) (encode-pitch pitch-reordered))
+  (is-equal (encode-note note-from-sequence) (encode-note note-reordered))
+  (is-equal
+    (encode-interval interval-from-sequence)
+    (encode-interval interval-reordered))
+  (is-equal (encode-chord chord-from-sequence) (encode-chord chord-reordered))
+  (is-equal
+    (encode-key-signature key-from-sequence)
+    (encode-key-signature key-reordered))
+  (is-equal (encode-scale scale-from-sequence) (encode-scale scale-reordered)))
+
+(test
+  "all ten shared core vocabularies round-trip every exact variant"
+  (bind
+    rows
+    (array
+      (array "NoteLetter" (array "C" "D" "E" "F" "G" "A" "B"))
+      (array
+        "PitchSymbol"
+        (array
+          "Bs"
+          "C"
+          "Cs"
+          "Db"
+          "D"
+          "Ds"
+          "Eb"
+          "E"
+          "Fb"
+          "Es"
+          "F"
+          "Fs"
+          "Gb"
+          "G"
+          "Gs"
+          "Ab"
+          "A"
+          "As"
+          "Bb"
+          "B"
+          "Cb"))
+      (array
+        "IntervalQuality"
+        (array "Perfect" "Major" "Minor" "Augmented" "Diminished"))
+      (array
+        "IntervalNumber"
+        (array
+          "Unison"
+          "Second"
+          "Third"
+          "Fourth"
+          "Fifth"
+          "Sixth"
+          "Seventh"
+          "Octave"
+          "Ninth"
+          "Tenth"
+          "Eleventh"
+          "Twelfth"
+          "Thirteenth"
+          "Fourteenth"
+          "Fifteenth"))
+      (array "IntervalStep" (array "Half" "Whole" "Tritone"))
+      (array
+        "ChordQuality"
+        (array
+          "Major"
+          "Minor"
+          "Diminished"
+          "Augmented"
+          "HalfDiminished"
+          "Dominant"
+          "Suspended2"
+          "Suspended4"))
+      (array
+        "ChordNumber"
+        (array "Triad" "Seventh" "MajorSeventh" "Ninth" "Eleventh" "Thirteenth"))
+      (array
+        "Mode"
+        (array
+          "Ionian"
+          "Dorian"
+          "Phrygian"
+          "Lydian"
+          "Mixolydian"
+          "Aeolian"
+          "Locrian"
+          "HarmonicMinor"
+          "MelodicMinor"
+          "PentatonicMajor"
+          "PentatonicMinor"
+          "Blues"
+          "Chromatic"
+          "WholeTone"))
+      (array
+        "ScaleType"
+        (array
+          "Diatonic"
+          "MelodicMinor"
+          "HarmonicMinor"
+          "PentatonicMajor"
+          "PentatonicMinor"
+          "Blues"
+          "Chromatic"
+          "WholeTone"
+          "Octatonic"))
+      (array "Direction" (array "Ascending" "Descending"))))
+  (for-of
+    row
+    rows
+    (bind kind (get row 0))
+    (for-of
+      value
+      (get row 1)
+      (bind wire (encode-core-vocabulary kind value))
+      (is-equal wire (JSON:stringify value))
+      (is-equal (must-ok (decode-core-vocabulary kind wire)) value)
+      (bind
+        variant-wire
+        (JSON:stringify (Object:fromEntries (array (array value null)))))
+      (is-equal (must-ok (decode-core-vocabulary kind variant-wire)) value)))
+  (must-input-error (decode-core-vocabulary 17 12) "kind" 17 "CoreVocabulary")
+  (must-input-error (decode-core-vocabulary "Mode" 12) "text" 12 "string")
+  (must-wire-error (decode-core-vocabulary "PitchSymbol" "{") "PitchSymbol")
+  (must-wire-error (decode-core-vocabulary "Mode" "\"Unknown\"") "Mode"))
+
+(func
+  append-wire-field
+  :args
+  (:string text :string key :any value)
+  :returns
+  :string
+  :body
+  (template
+    (text:substring 0 (- text:length 1))
+    ",\""
+    key
+    "\":"
+    (JSON:stringify value)
+    "}"))
+
+(func
+  replace-wire-pattern
+  :args
+  (:string source :any matcher :string replacement)
+  :returns
+  :string
+  :body
+  (source:replace matcher replacement))
+
+(func
+  replace-wire-null-field
+  :args
+  (:string source :string key :any value)
+  :returns
+  :string
+  :body
+  (bind quote (String:fromCharCode 34))
+  (bind marker (+ quote key quote ":null"))
+  (bind start (source:indexOf marker))
+  (if (< start 0) (throw (new Error "nullable wire field not found")))
+  (bind prefix (source:substring 0 start))
+  (bind suffix (source:substring (+ start marker:length)))
+  (bind replacement (+ quote key quote ":" (JSON:stringify value)))
+  (+ prefix replacement suffix))
+
+(func
+  replace-nth-wire-field
+  :args
+  (:string source :string key :number occurrence :any value)
+  :returns
+  :string
+  :body
+  (bind quote (String:fromCharCode 34))
+  (bind marker (+ quote key quote ":"))
+  (bind search-from (cell 0))
+  (bind found (cell -1))
+  (bind index (cell 0))
+  (while
+    (<= (express index) occurrence)
+    (reset! found (source:indexOf marker (express search-from)))
+    (if
+      (< (express found) 0)
+      (throw (new Error "wire field occurrence not found")))
+    (reset! search-from (+ (express found) marker:length))
+    (reset! index (+ (express index) 1)))
+  (bind value-start (+ (express found) marker:length))
+  (bind comma (source:indexOf "," value-start))
+  (bind close (source:indexOf "}" value-start))
+  (bind
+    value-end
+    (? (< comma 0) close (? (< close 0) comma (? (< comma close) comma close))))
+  (if
+    (< value-end value-start)
+    (throw (new Error "wire field value end not found")))
+  (+
+    (source:substring 0 value-start)
+    (JSON:stringify value)
+    (source:substring value-end)))
+
+(func
+  repeat-text
+  :args
+  (:string text :number count)
+  :returns
+  :string
+  :body
+  (bind result (cell ""))
+  (bind index (cell 0))
+  (while
+    (< (express index) count)
+    (reset! result (+ (express result) text))
+    (reset! index (+ (express index) 1)))
+  (express result))
+
+(test
+  "model readers accept exact sequences and preserve passive fields"
+  (is-equal
+    (encode-pitch (must-ok (decode-pitch "[\"D\",-2]")))
+    "{\"letter\":\"D\",\"accidental\":-2}")
+  (is-equal
+    (encode-note (must-ok (decode-note "[[\"D\",-2],3]")))
+    "{\"pitch\":{\"letter\":\"D\",\"accidental\":-2},\"octave\":3}")
+  (is-equal
+    (encode-interval
+      (must-ok
+        (decode-interval
+          "{\"semitone_count\":7,\"quality\":\"Perfect\",\"number\":\"Fifth\"}")))
+    "{\"semitone_count\":7,\"quality\":\"Perfect\",\"number\":\"Fifth\",\"step\":null}")
+  (is-equal
+    (encode-key-signature (must-ok (decode-key-signature "[[\"C\",0],null]")))
+    "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":null}")
+  (must-wire-error (decode-key-signature "[ [\"C\",0] ]") "KeySignature")
+  (must-wire-error
+    (decode-scale "[[\"C\",0],4,\"Diatonic\",[],\"Ascending\"]")
+    "Scale")
+  (bind
+    passive
+    (must-ok
+      (decode-note
+        "{\"pitch\":{\"letter\":\"C\",\"accidental\":0,\"extra\":1},\"octave\":4,\"unknown\":[1e99999]}")))
+  (is-equal
+    (encode-note passive)
+    "{\"pitch\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4}")
+  (is-equal (Object:isFrozen passive:pitch) true))
+
+(test
+  "ignored JSON values use iterative opaque traversal without a depth cap"
+  (bind deeply-nested (repeat-text "[" 600))
+  (bind deeply-closed (repeat-text "]" 600))
+  (bind
+    text
+    (template
+      "{\"letter\":\"C\",\"accidental\":0,\"ignored\":"
+      deeply-nested
+      "null"
+      deeply-closed
+      "}"))
+  (bind value (must-ok (decode-pitch text)))
+  (is-equal (encode-pitch value) "{\"letter\":\"C\",\"accidental\":0}"))
+
+(test
+  "all six model decoders preserve exact input and target error channels"
+  (bind bad-input 12)
+  (must-input-error (decode-pitch bad-input) "text" bad-input "string")
+  (must-input-error (decode-note bad-input) "text" bad-input "string")
+  (must-input-error (decode-interval bad-input) "text" bad-input "string")
+  (must-input-error (decode-chord bad-input) "text" bad-input "string")
+  (must-input-error (decode-key-signature bad-input) "text" bad-input "string")
+  (must-input-error (decode-scale bad-input) "text" bad-input "string")
+  (bind raw-lone (String:fromCharCode 55296))
+  (must-input-error
+    (decode-pitch raw-lone)
+    "text"
+    raw-lone
+    "Unicode scalar string")
+  (must-input-error
+    (decode-note raw-lone)
+    "text"
+    raw-lone
+    "Unicode scalar string")
+  (must-input-error
+    (decode-interval raw-lone)
+    "text"
+    raw-lone
+    "Unicode scalar string")
+  (must-input-error
+    (decode-chord raw-lone)
+    "text"
+    raw-lone
+    "Unicode scalar string")
+  (must-input-error
+    (decode-key-signature raw-lone)
+    "text"
+    raw-lone
+    "Unicode scalar string")
+  (must-input-error
+    (decode-scale raw-lone)
+    "text"
+    raw-lone
+    "Unicode scalar string")
+  (must-wire-error (decode-pitch "{") "Pitch")
+  (must-wire-error (decode-note "{") "Note")
+  (must-wire-error (decode-interval "{") "Interval")
+  (must-wire-error (decode-chord "{") "Chord")
+  (must-wire-error (decode-key-signature "{") "KeySignature")
+  (must-wire-error (decode-scale "{") "Scale"))
+
+(test
+  "recognized duplicates and known numeric lexical forms reject at their enclosing target"
+  (bind
+    escaped-key
+    (template
+      "{\"letter\":\"C\",\"lett"
+      (String:fromCharCode 92)
+      "u0065r\":\"D\",\"accidental\":0}"))
+  (is-equal (escaped-key:includes (String:fromCharCode 92)) true)
+  (must-wire-error (decode-pitch escaped-key) "Pitch")
+  (must-wire-error
+    (decode-note "{\"pitch\":{\"letter\":\"C\",\"accidental\":0},\"octave\":1e0}")
+    "Note")
+  (must-wire-error
+    (decode-interval
+      "{\"semitone_count\":-0,\"quality\":\"Major\",\"number\":\"Third\"}")
+    "Interval")
+  (must-wire-error
+    (decode-chord
+      "{\"root\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\"},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\"}],\"quality\":\"Major\",\"number\":\"Triad\",\"inversion\":1e0}")
+    "Chord")
+  (must-wire-error
+    (decode-key-signature
+      "{\"tonic\":{\"letter\":\"C\",\"accidental\":1e0},\"mode\":null}")
+    "KeySignature")
+  (must-wire-error
+    (decode-scale
+      "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"octave\":-0,\"scale_type\":\"Diatonic\",\"mode\":\"Ionian\",\"intervals\":[],\"direction\":\"Ascending\"}")
+    "Scale"))
+
+(test
+  "ignored alternating object and array nesting is accepted beyond ordinary recursion limits"
+  (bind prefix (cell ""))
+  (bind suffix (cell ""))
+  (bind depth (cell 0))
+  (while
+    (< (express depth) 600)
+    (reset! prefix (+ (express prefix) "{\"x\":["))
+    (reset! suffix (+ (express suffix) "]}"))
+    (reset! depth (+ (express depth) 1)))
+  (bind
+    text
+    (template
+      "{\"letter\":\"C\",\"accidental\":0,\"ignored\":"
+      (express prefix)
+      "null"
+      (express suffix)
+      "}"))
+  (bind value (must-ok (decode-pitch text)))
+  (is-equal (encode-pitch value) "{\"letter\":\"C\",\"accidental\":0}"))
+
+(test
+  "Chord and Scale sequence forms require every declared slot"
+  (bind
+    chord
+    (must-ok
+      (decode-chord
+        "[[\"C\",0],4,[[4,\"Major\",\"Third\",null],[3,\"Minor\",\"Third\",null]],\"Major\",\"Triad\",0]")))
+  (is-equal (Object:isFrozen chord) true)
+  (is-equal (Object:isFrozen chord:root) true)
+  (is-equal chord:intervals:length 2)
+  (must-wire-error
+    (decode-chord
+      "[[\"C\",0],4,[[4,\"Major\",\"Third\",null],[3,\"Minor\",\"Third\",null]],\"Major\",\"Triad\"]")
+    "Chord")
+  (bind
+    scale
+    (must-ok
+      (decode-scale
+        "[[\"C\",0],4,\"Diatonic\",\"Ionian\",[[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[1,\"Minor\",\"Second\",\"Half\"],[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[1,\"Minor\",\"Second\",\"Half\"]],\"Ascending\"]")))
+  (is-equal (Object:isFrozen scale) true)
+  (is-equal (Object:isFrozen scale:intervals) true)
+  (is-equal (Object:isFrozen (get scale:intervals 0)) true)
+  (must-wire-error
+    (decode-scale "[[\"C\",0],4,\"Diatonic\",\"Ionian\",[],\"Ascending\"]")
+    "Scale")
+  (must-wire-error
+    (decode-scale
+      "[[\"C\",0],4,\"Diatonic\",\"Ionian\",[[2,\"Major\",\"Second\",null],[2,\"Major\",\"Second\",\"Whole\"],[1,\"Minor\",\"Second\",\"Half\"],[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[1,\"Minor\",\"Second\",\"Half\"]],\"Ascending\"]")
+    "Scale"))
+
+(test
+  "all encoders accept mutable valid records without freezing or changing caller data"
+  (bind pitch (obj :tag "Pitch" :letter "C" :accidental 0))
+  (is-equal (encode-pitch pitch) "{\"letter\":\"C\",\"accidental\":0}")
+  (assert-encoder-preserves encode-pitch pitch)
+  (is-equal (Object:isFrozen pitch) false)
+  (bind note (obj :tag "Note" :pitch pitch :octave 4))
+  (is-equal
+    (encode-note note)
+    "{\"pitch\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4}")
+  (assert-encoder-preserves encode-note note)
+  (is-equal (Object:isFrozen note) false)
+  (is-equal (Object:isFrozen pitch) false)
+  (bind
+    interval
+    (obj
+      :tag
+      "Interval"
+      :semitone-count
+      4
+      :quality
+      "Major"
+      :number
+      "Third"
+      :step
+      null))
+  (is-equal
+    (encode-interval interval)
+    "{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null}")
+  (assert-encoder-preserves encode-interval interval)
+  (is-equal (Object:isFrozen interval) false)
+  (bind key (obj :tag "KeySignature" :tonic pitch :mode null))
+  (is-equal
+    (encode-key-signature key)
+    "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":null}")
+  (assert-encoder-preserves encode-key-signature key)
+  (is-equal (Object:isFrozen key) false)
+  (bind
+    chord-intervals
+    (array
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        4
+        :quality
+        "Major"
+        :number
+        "Third"
+        :step
+        null)
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        3
+        :quality
+        "Minor"
+        :number
+        "Third"
+        :step
+        null)))
+  (bind
+    chord
+    (obj
+      :tag
+      "Chord"
+      :root
+      pitch
+      :octave
+      4
+      :intervals
+      chord-intervals
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :inversion
+      0))
+  (bind chord-wire (encode-chord chord))
+  (assert-encoder-preserves encode-chord chord)
+  (is-equal (chord-wire:includes "\"intervals\"") true)
+  (is-equal (Object:isFrozen chord) false)
+  (is-equal (Object:isFrozen chord-intervals) false)
+  (bind
+    scale-intervals
+    (array
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        2
+        :quality
+        "Major"
+        :number
+        "Second"
+        :step
+        "Whole")
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        2
+        :quality
+        "Major"
+        :number
+        "Second"
+        :step
+        "Whole")
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        1
+        :quality
+        "Minor"
+        :number
+        "Second"
+        :step
+        "Half")
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        2
+        :quality
+        "Major"
+        :number
+        "Second"
+        :step
+        "Whole")
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        2
+        :quality
+        "Major"
+        :number
+        "Second"
+        :step
+        "Whole")
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        2
+        :quality
+        "Major"
+        :number
+        "Second"
+        :step
+        "Whole")
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        1
+        :quality
+        "Minor"
+        :number
+        "Second"
+        :step
+        "Half")))
+  (bind
+    scale
+    (obj
+      :tag
+      "Scale"
+      :tonic
+      pitch
+      :octave
+      4
+      :scale-type
+      "Diatonic"
+      :mode
+      "Ionian"
+      :intervals
+      scale-intervals
+      :direction
+      "Ascending"))
+  (bind scale-wire (encode-scale scale))
+  (assert-encoder-preserves encode-scale scale)
+  (is-equal (scale-wire:includes "\"scale_type\":\"Diatonic\"") true)
+  (is-equal (Object:isFrozen scale) false)
+  (is-equal (Object:isFrozen scale-intervals) false)
+  (is-equal (Object:isFrozen (get scale-intervals 0)) false))
+
+(test
+  "optional map fields and passive nested entries follow model-specific policy"
+  (is-equal
+    (encode-key-signature
+      (must-ok
+        (decode-key-signature "{\"tonic\":{\"letter\":\"C\",\"accidental\":0}}")))
+    "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":null}")
+  (is-equal
+    (encode-interval
+      (must-ok
+        (decode-interval
+          "{\"semitone_count\":7,\"quality\":\"Perfect\",\"number\":\"Fifth\",\"note\":\"ignored\"}")))
+    "{\"semitone_count\":7,\"quality\":\"Perfect\",\"number\":\"Fifth\",\"step\":null}")
+  (must-wire-error
+    (decode-note "{\"pitch\":{\"letter\":\"C\",\"accidental\":0}}")
+    "Note")
+  (must-wire-error
+    (decode-chord
+      "{\"root\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\"},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\"}],\"quality\":\"Major\",\"number\":\"Triad\"}")
+    "Chord")
+  (must-wire-error
+    (decode-interval "[4,\"Major\",\"Third\",{\"Half\":false}]")
+    "Interval")
+  (must-wire-error
+    (decode-key-signature
+      "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":\"Unknown\"}")
+    "KeySignature")
+  (must-wire-error
+    (decode-scale
+      "[[\"C\",0],4,\"Diatonic\",\"Ionian\",[[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[1,\"Minor\",\"Second\",\"Half\"],[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[2,\"Major\",\"Second\",\"Whole\"],[1,\"Minor\",\"Second\",\"Half\"]],\"Sideways\"]")
+    "Scale"))
+
+(test
+  "reader accepts only JSON whitespace and one complete JSON root"
+  (bind spaced (must-ok (decode-pitch " \t\n\n[\"C\",0] \n")))
+  (is-equal (encode-pitch spaced) "{\"letter\":\"C\",\"accidental\":0}")
+  (bind bom (String:fromCharCode 65279))
+  (must-wire-error (decode-pitch (+ bom "[\"C\",0]")) "Pitch")
+  (must-wire-error (decode-pitch "[\"C\",0] [\"D\",0]") "Pitch")
+  (must-wire-error (decode-pitch "/*comment*/[\"C\",0]") "Pitch")
+  (must-wire-error (decode-pitch "[\"C\",0.0]") "Pitch")
+  (must-wire-error (decode-pitch "[\"C\",2e0]") "Pitch"))
+
+(bind
+  WIRE-SCALE-PATTERNS
+  (array
+    (array "Diatonic" "Ionian" "Ascending" (array 2 2 1 2 2 2 1))
+    (array "Diatonic" "Dorian" "Ascending" (array 2 1 2 2 2 1 2))
+    (array "Diatonic" "Phrygian" "Ascending" (array 1 2 2 2 1 2 2))
+    (array "Diatonic" "Lydian" "Ascending" (array 2 2 2 1 2 2 1))
+    (array "Diatonic" "Mixolydian" "Ascending" (array 2 2 1 2 2 1 2))
+    (array "Diatonic" "Aeolian" "Ascending" (array 2 1 2 2 1 2 2))
+    (array "Diatonic" "Locrian" "Ascending" (array 1 2 2 1 2 2 2))
+    (array "HarmonicMinor" "HarmonicMinor" "Ascending" (array 2 1 2 2 1 3 1))
+    (array "MelodicMinor" "MelodicMinor" "Ascending" (array 2 1 2 2 2 2 1))
+    (array "MelodicMinor" "MelodicMinor" "Descending" (array 2 1 2 2 1 2 2))
+    (array "PentatonicMajor" "PentatonicMajor" "Ascending" (array 2 2 3 2 3))
+    (array "PentatonicMinor" "PentatonicMinor" "Ascending" (array 3 2 2 3 2))
+    (array "Blues" "Blues" "Ascending" (array 3 2 1 1 3 2))
+    (array "Chromatic" "Chromatic" "Ascending" (array 1 1 1 1 1 1 1 1 1 1 1 1))
+    (array "WholeTone" "WholeTone" "Ascending" (array 2 2 2 2 2 2))
+    (array "Octatonic" "Octatonic" "Ascending" (array 1 2 1 2 1 2 1 2))))
+
+(func
+  expected-scale-counts
+  :args
+  (:string scale-type :any mode :string direction)
+  :returns
+  :any
+  :body
+  (bind
+    pattern-mode
+    (? (= mode null) (? (= scale-type "Diatonic") "Ionian" scale-type) mode))
+  (bind ascending-fallback (cell null))
+  (for-of
+    row
+    WIRE-SCALE-PATTERNS
+    (if
+      (and (= (get row 0) scale-type) (= (get row 1) pattern-mode))
+      (if
+        (= (get row 2) direction)
+        (return (get row 3))
+        (if (= (get row 2) "Ascending") (reset! ascending-fallback (get row 3))))))
+  (express ascending-fallback))
+
+(func
+  expected-wire-interval
+  :args
+  (:number count)
+  :returns
+  :array
+  :body
+  (cond
+    ((= count 1) (array "Minor" "Second" "Half"))
+    ((= count 2) (array "Major" "Second" "Whole"))
+    ((= count 3) (array "Minor" "Third" null))
+    ((= count 4) (array "Major" "Third" null))
+    ((= count 5) (array "Perfect" "Fourth" null))
+    (:else (array "Invalid" "Invalid" null))))
+
+(test
+  "all 48 Chord quality-number recipes match literal full interval metadata"
+  (bind root (must-ok (make-pitch "C" 0)))
+  (bind
+    recipes
+    (array
+      (array
+        "Major"
+        (array
+          (array "Triad" (array 4 3))
+          (array "Seventh" (array 4 3 4))
+          (array "MajorSeventh" (array 4 3 4))
+          (array "Ninth" (array 4 3 4 3))
+          (array "Eleventh" (array 4 3 4 3 3))
+          (array "Thirteenth" (array 4 3 4 3 3 4))))
+      (array
+        "Minor"
+        (array
+          (array "Triad" (array 3 4))
+          (array "Seventh" (array 3 4 3))
+          (array "MajorSeventh" (array 3 4 4))
+          (array "Ninth" (array 3 4 3 4))
+          (array "Eleventh" (array 3 4 3 4 3))
+          (array "Thirteenth" (array 3 4 3 4 3 4))))
+      (array
+        "Diminished"
+        (array
+          (array "Triad" (array 3 3))
+          (array "Seventh" (array 3 3 3))
+          (array "MajorSeventh" (array 3 3 5))
+          (array "Ninth" (array 3 3 3 5))
+          (array "Eleventh" (array 3 3 3 5 3))
+          (array "Thirteenth" (array 3 3 3 5 3 4))))
+      (array
+        "Augmented"
+        (array
+          (array "Triad" (array 4 4))
+          (array "Seventh" (array 4 4 2))
+          (array "MajorSeventh" (array 4 4 3))
+          (array "Ninth" (array 4 4 2 4))
+          (array "Eleventh" (array 4 4 2 4 3))
+          (array "Thirteenth" (array 4 4 2 4 3 4))))
+      (array
+        "HalfDiminished"
+        (array
+          (array "Triad" (array 3 3))
+          (array "Seventh" (array 3 3 4))
+          (array "MajorSeventh" (array 3 3 5))
+          (array "Ninth" (array 3 3 4 4))
+          (array "Eleventh" (array 3 3 4 4 3))
+          (array "Thirteenth" (array 3 3 4 4 3 4))))
+      (array
+        "Dominant"
+        (array
+          (array "Triad" (array 4 3))
+          (array "Seventh" (array 4 3 3))
+          (array "MajorSeventh" (array 4 3 4))
+          (array "Ninth" (array 4 3 3 4))
+          (array "Eleventh" (array 4 3 3 4 3))
+          (array "Thirteenth" (array 4 3 3 4 3 4))))
+      (array
+        "Suspended2"
+        (array
+          (array "Triad" (array 2 5))
+          (array "Seventh" (array 2 5 3))
+          (array "MajorSeventh" (array 2 5))
+          (array "Ninth" (array 2 5))
+          (array "Eleventh" (array 2 5))
+          (array "Thirteenth" (array 2 5))))
+      (array
+        "Suspended4"
+        (array
+          (array "Triad" (array 5 2))
+          (array "Seventh" (array 5 2 3))
+          (array "MajorSeventh" (array 5 2))
+          (array "Ninth" (array 5 2))
+          (array "Eleventh" (array 5 2))
+          (array "Thirteenth" (array 5 2))))))
+  (bind total (cell 0))
+  (for-of
+    row
+    recipes
+    (bind quality (get row 0))
+    (for-of
+      recipe
+      (get row 1)
+      (bind number (get recipe 0))
+      (bind steps (get recipe 1))
+      (bind
+        candidate
+        (must-ok (make-chord (obj :root root :quality quality :number number))))
+      (is-equal candidate:quality quality)
+      (is-equal candidate:number number)
+      (is-equal candidate:intervals:length steps:length)
+      (bind wire (encode-chord candidate))
+      (bind decoded (must-ok (decode-chord wire)))
+      (is-equal decoded:quality quality)
+      (is-equal decoded:number number)
+      (is-equal decoded:octave 4)
+      (is-equal decoded:inversion 0)
+      (for-of
+        (array index step)
+        (steps:entries)
+        (bind interval (get decoded:intervals index))
+        (bind expected (expected-wire-interval step))
+        (if
+          (!= interval:semitone-count step)
+          (throw
+            (new
+              Error
+              (template
+                "Chord recipe "
+                quality
+                "/"
+                number
+                " interval "
+                index
+                " expected "
+                step
+                " got "
+                interval:semitone-count))))
+        (is-equal interval:quality (get expected 0))
+        (is-equal interval:number (get expected 1))
+        (is-equal interval:step (get expected 2))
+        (bind
+          count-wire
+          (replace-nth-wire-field
+            wire
+            "semitone_count"
+            index
+            (+ interval:semitone-count 1)))
+        (is-equal (!= count-wire wire) true)
+        (must-wire-error (decode-chord count-wire) "Chord")
+        (bind
+          quality-wire
+          (replace-nth-wire-field
+            wire
+            "quality"
+            index
+            (? (= interval:quality "Major") "Minor" "Major")))
+        (is-equal (!= quality-wire wire) true)
+        (must-wire-error (decode-chord quality-wire) "Chord")
+        (bind
+          number-wire
+          (replace-nth-wire-field
+            wire
+            "number"
+            index
+            (? (= interval:number "Third") "Fourth" "Third")))
+        (is-equal (!= number-wire wire) true)
+        (must-wire-error (decode-chord number-wire) "Chord")
+        (bind
+          step-wire
+          (replace-nth-wire-field
+            wire
+            "step"
+            index
+            (? (= interval:step null) "Whole" null)))
+        (is-equal (!= step-wire wire) true)
+        (must-wire-error (decode-chord step-wire) "Chord"))
+      (reset! total (+ (express total) 1))))
+  (is-equal (express total) 48)
+  (bind
+    modulo-inversion
+    (must-ok
+      (make-chord
+        (obj :root root :quality "Major" :number "Triad" :inversion 255))))
+  (is-equal modulo-inversion:inversion 0))
+
+(test
+  "all 270 Scale context requests use independent 16-pattern cache oracles"
+  (bind root (must-ok (make-pitch "C" 0)))
+  (bind
+    modes-with-null
+    (array
+      null
+      "Ionian"
+      "Dorian"
+      "Phrygian"
+      "Lydian"
+      "Mixolydian"
+      "Aeolian"
+      "Locrian"
+      "HarmonicMinor"
+      "MelodicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone"))
+  (bind scale-cases (cell 0))
+  (bind wire-requests (cell 0))
+  (bind scale-accepted (cell 0))
+  (bind scale-rejected (cell 0))
+  (for-of
+    scale-type
+    SCALE-TYPES
+    (for-of
+      mode
+      modes-with-null
+      (for-of
+        direction
+        DIRECTIONS
+        (bind expected-counts (expected-scale-counts scale-type mode direction))
+        (bind expected-compatible? (!= expected-counts null))
+        (bind
+          result
+          (make-scale
+            (obj
+              :tonic
+              root
+              :octave
+              4
+              :scale-type
+              scale-type
+              :mode
+              mode
+              :direction
+              direction)))
+        (if
+          expected-compatible?
+          (do
+            (if
+              (or
+                (not (Object:hasOwn result "tag"))
+                (!= result:tag "Ok")
+                (not (Object:hasOwn result "value")))
+              (throw (new Error "expected compatible Scale factory result")))
+            (bind wire (encode-scale result:value))
+            (bind decoded (must-ok (decode-scale wire)))
+            (is-equal (encode-scale decoded) wire)
+            (is-equal decoded:scale-type scale-type)
+            (is-equal decoded:mode mode)
+            (is-equal decoded:direction direction)
+            (is-equal decoded:octave 4)
+            (is-equal decoded:tonic:letter "C")
+            (is-equal decoded:tonic:accidental 0)
+            (is-equal decoded:intervals:length expected-counts:length)
+            (for-of
+              (array index count)
+              (expected-counts:entries)
+              (bind interval (get decoded:intervals index))
+              (bind expected (expected-wire-interval count))
+              (is-equal interval:semitone-count count)
+              (is-equal interval:quality (get expected 0))
+              (is-equal interval:number (get expected 1))
+              (is-equal interval:step (get expected 2))
+              (bind
+                count-wire
+                (replace-nth-wire-field
+                  wire
+                  "semitone_count"
+                  index
+                  (+ interval:semitone-count 1)))
+              (is-equal (!= count-wire wire) true)
+              (must-wire-error (decode-scale count-wire) "Scale")
+              (bind
+                quality-wire
+                (replace-nth-wire-field
+                  wire
+                  "quality"
+                  index
+                  (? (= interval:quality "Major") "Minor" "Major")))
+              (is-equal (!= quality-wire wire) true)
+              (must-wire-error (decode-scale quality-wire) "Scale")
+              (bind
+                number-wire
+                (replace-nth-wire-field
+                  wire
+                  "number"
+                  index
+                  (? (= interval:number "Third") "Second" "Third")))
+              (is-equal (!= number-wire wire) true)
+              (must-wire-error (decode-scale number-wire) "Scale")
+              (bind
+                step-wire
+                (replace-nth-wire-field
+                  wire
+                  "step"
+                  index
+                  (? (= interval:step null) "Whole" null)))
+              (is-equal (!= step-wire wire) true)
+              (must-wire-error (decode-scale step-wire) "Scale"))
+            (reset! scale-accepted (+ (express scale-accepted) 1)))
+          (do
+            (if
+              (or
+                (not (Object:hasOwn result "tag"))
+                (!= result:tag "Err")
+                (not (Object:hasOwn result "error"))
+                (not (Object:hasOwn result:error "tag"))
+                (not (Object:hasOwn result:error "scaleType"))
+                (not (Object:hasOwn result:error "mode"))
+                (!= result:error:tag "IncompatibleMode")
+                (!= result:error:scale-type scale-type)
+                (!= result:error:mode mode))
+              (throw (new Error "expected incompatible Scale mode")))
+            (bind
+              baseline
+              (make-scale
+                (obj
+                  :tonic
+                  root
+                  :octave
+                  4
+                  :scale-type
+                  scale-type
+                  :mode
+                  null
+                  :direction
+                  direction)))
+            (if
+              (or
+                (not (Object:hasOwn baseline "tag"))
+                (!= baseline:tag "Ok")
+                (not (Object:hasOwn baseline "value")))
+              (throw (new Error "expected mode-null canonical baseline")))
+            (bind baseline-wire (encode-scale baseline:value))
+            (bind
+              requested-mode-wire
+              (replace-wire-null-field baseline-wire "mode" mode))
+            (must-wire-error (decode-scale requested-mode-wire) "Scale")
+            (reset! scale-rejected (+ (express scale-rejected) 1))))
+        (reset! wire-requests (+ (express wire-requests) 1))
+        (reset! scale-cases (+ (express scale-cases) 1)))))
+  (is-equal (express scale-cases) 270)
+  (is-equal (express wire-requests) 270)
+  (is-equal (express scale-accepted) 46)
+  (is-equal (express scale-rejected) 224))
+
+(test
+  "valid Chord and Scale caches reject each independently forged interval component"
+  (bind
+    chord-json
+    "{\"root\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\",\"step\":null}],\"quality\":\"Major\",\"number\":\"Triad\",\"inversion\":0}")
+  (bind
+    scale-json
+    "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"scale_type\":\"Diatonic\",\"mode\":\"Ionian\",\"intervals\":[{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":2,\"quality\":\"Major\",\"number\":\"Second\",\"step\":\"Whole\"},{\"semitone_count\":1,\"quality\":\"Minor\",\"number\":\"Second\",\"step\":\"Half\"}],\"direction\":\"Ascending\"}")
+  (must-ok (decode-chord chord-json))
+  (must-ok (decode-scale scale-json))
+  (bind
+    chord-count
+    (replace-wire-pattern
+      chord-json
+      (regex "\"semitone_count\":4")
+      "\"semitone_count\":5"))
+  (is-equal (!= chord-count chord-json) true)
+  (must-wire-error (decode-chord chord-count) "Chord")
+  (bind
+    chord-quality
+    (replace-wire-pattern
+      chord-json
+      (regex "\"quality\":\"Major\"")
+      "\"quality\":\"Minor\""))
+  (is-equal (!= chord-quality chord-json) true)
+  (must-wire-error (decode-chord chord-quality) "Chord")
+  (bind
+    chord-number
+    (replace-wire-pattern
+      chord-json
+      (regex "\"number\":\"Third\"")
+      "\"number\":\"Fourth\""))
+  (is-equal (!= chord-number chord-json) true)
+  (must-wire-error (decode-chord chord-number) "Chord")
+  (bind
+    chord-step
+    (replace-wire-pattern chord-json (regex "\"step\":null") "\"step\":\"Whole\""))
+  (is-equal (!= chord-step chord-json) true)
+  (must-wire-error (decode-chord chord-step) "Chord")
+  (bind
+    scale-count
+    (replace-wire-pattern
+      scale-json
+      (regex "\"semitone_count\":2")
+      "\"semitone_count\":3"))
+  (is-equal (!= scale-count scale-json) true)
+  (must-wire-error (decode-scale scale-count) "Scale")
+  (bind
+    scale-quality
+    (replace-wire-pattern
+      scale-json
+      (regex "\"quality\":\"Major\"")
+      "\"quality\":\"Minor\""))
+  (is-equal (!= scale-quality scale-json) true)
+  (must-wire-error (decode-scale scale-quality) "Scale")
+  (bind
+    scale-number
+    (replace-wire-pattern
+      scale-json
+      (regex "\"number\":\"Second\"")
+      "\"number\":\"Third\""))
+  (is-equal (!= scale-number scale-json) true)
+  (must-wire-error (decode-scale scale-number) "Scale")
+  (bind
+    scale-step
+    (replace-wire-pattern
+      scale-json
+      (regex "\"step\":\"Whole\"")
+      "\"step\":\"Half\""))
+  (is-equal (!= scale-step scale-json) true)
+  (must-wire-error (decode-scale scale-step) "Scale")
+  (bind
+    bad-inversion
+    (replace-wire-pattern chord-json (regex "\"inversion\":0") "\"inversion\":3"))
+  (is-equal (!= bad-inversion chord-json) true)
+  (must-wire-error (decode-chord bad-inversion) "Chord")
+  (bind
+    out-of-tone-count-inversion
+    (replace-wire-pattern
+      chord-json
+      (regex "\"inversion\":0")
+      "\"inversion\":255"))
+  (is-equal (!= out-of-tone-count-inversion chord-json) true)
+  (must-wire-error (decode-chord out-of-tone-count-inversion) "Chord"))
+
+(test
+  "every model encoder rejects a forged value with TypeError"
+  (is-thrown
+    (encode-pitch (obj :tag "Pitch" :letter "C" :accidental 128))
+    TypeError)
+  (is-thrown
+    (encode-note
+      (obj
+        :tag
+        "Note"
+        :pitch
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :octave
+        256))
+    TypeError)
+  (is-thrown
+    (encode-interval
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        4
+        :quality
+        "Unknown"
+        :number
+        "Third"
+        :step
+        null))
+    TypeError)
+  (is-thrown
+    (encode-chord
+      (obj
+        :tag
+        "Chord"
+        :root
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :octave
+        4
+        :intervals
+        (array)
+        :quality
+        "Major"
+        :number
+        "Triad"
+        :inversion
+        0))
+    TypeError)
+  (is-thrown
+    (encode-key-signature
+      (obj
+        :tag
+        "KeySignature"
+        :tonic
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :mode
+        "Unknown"))
+    TypeError)
+  (is-thrown
+    (encode-scale
+      (obj
+        :tag
+        "Scale"
+        :tonic
+        (obj :tag "Pitch" :letter "C" :accidental 0)
+        :octave
+        4
+        :scale-type
+        "Diatonic"
+        :mode
+        "Ionian"
+        :intervals
+        (array)
+        :direction
+        "Ascending"))
+    TypeError)
+  (is-thrown (encode-core-vocabulary "Unknown" "Dorian") TypeError)
+  (is-thrown (encode-core-vocabulary "Mode" "Unknown") TypeError))

@@ -146,3 +146,21 @@
     pitch-from-u8-with-direction
     pitch-from-interval-with-context
     pitch-from-interval-down-with-context))
+
+(export
+  "./core-wire.js"
+  (names
+    encode-pitch
+    decode-pitch
+    encode-note
+    decode-note
+    encode-interval
+    decode-interval
+    encode-chord
+    decode-chord
+    encode-key-signature
+    decode-key-signature
+    encode-scale
+    decode-scale
+    encode-core-vocabulary
+    decode-core-vocabulary))

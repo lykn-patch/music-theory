@@ -59,7 +59,21 @@
     identify-scales
     format-scale-error
     scale-error-cause
-    scale-error-equal?))
+    scale-error-equal?
+    encode-pitch
+    decode-pitch
+    encode-note
+    decode-note
+    encode-interval
+    decode-interval
+    encode-chord
+    decode-chord
+    encode-key-signature
+    decode-key-signature
+    encode-scale
+    decode-scale
+    encode-core-vocabulary
+    decode-core-vocabulary))
 
 (func
   public-value
@@ -69,7 +83,10 @@
   :any
   :body
   (if
-    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
     (throw (new Error "public consumer expected Ok with own value")))
   result:value)
 
@@ -81,7 +98,11 @@
   :object
   :body
   (if
-    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error"))
+      (not (Object:hasOwn result:error "tag")))
     (throw (new Error "public consumer expected Err with own error")))
   result:error)
 
@@ -310,3 +331,55 @@
   (is-equal
     (scale-error-equal? note-error (obj :tag "Note" :family "Scale" :cause cause))
     true))
+
+(test
+  "public core-wire facade composes with factory values and vocabulary names"
+  (bind pitch (public-value (make-pitch "C" 0)))
+  (bind note (public-value (make-note pitch 4)))
+  (bind interval (public-value (interval-from-semitone 4)))
+  (bind
+    chord
+    (public-value (make-chord (obj :root pitch :quality "Major" :number "Triad"))))
+  (bind key (public-value (make-key-signature (obj :tonic pitch))))
+  (bind
+    scale
+    (public-value
+      (make-scale
+        (obj
+          :tonic
+          pitch
+          :octave
+          4
+          :scale-type
+          "Diatonic"
+          :mode
+          "Ionian"
+          :direction
+          "Ascending"))))
+  (is-equal
+    (encode-pitch (public-value (decode-pitch (encode-pitch pitch))))
+    (encode-pitch pitch))
+  (is-equal
+    (encode-note (public-value (decode-note (encode-note note))))
+    (encode-note note))
+  (is-equal
+    (encode-interval (public-value (decode-interval (encode-interval interval))))
+    (encode-interval interval))
+  (is-equal
+    (encode-chord (public-value (decode-chord (encode-chord chord))))
+    (encode-chord chord))
+  (is-equal
+    (encode-key-signature
+      (public-value (decode-key-signature (encode-key-signature key))))
+    (encode-key-signature key))
+  (is-equal
+    (encode-scale (public-value (decode-scale (encode-scale scale))))
+    (encode-scale scale))
+  (is-equal
+    (public-value
+      (decode-core-vocabulary "Mode" (encode-core-vocabulary "Mode" "Dorian")))
+    "Dorian")
+  (bind
+    error
+    (public-error (decode-pitch "{\"letter\":\"C\",\"accidental\":1e0}")))
+  (is-equal error:tag "InvalidWire"))
