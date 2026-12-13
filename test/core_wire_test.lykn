@@ -160,7 +160,7 @@
     (reset! search-from (+ (express found) marker:length))
     (reset! index (+ (express index) 1)))
   (bind value-end (+ (express found) marker:length))
-  (if
+  (?
     (= (source:substring value-end (+ value-end 1)) ",")
     (+ (source:substring 0 (express found)) (source:substring (+ value-end 1)))
     (+ (source:substring 0 (- (express found) 1)) (source:substring value-end))))

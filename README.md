@@ -357,9 +357,9 @@ out-of-MIDI sound (`MidiPitchOutOfRange`).
 Interval spelling is preserved for raw values, while count-based construction
 uses the canonical 0–24 table. Note motion has a spelling-preserving zero
 case and uses the full count with canonical target spelling for nonzero motion;
-Pitch transposition uses modulo 12. Raw Pitch, Note, Interval, Chord and
-KeySignature wire adapters belong to Slice07. Chord recognition, generic Notes formatting/output and
-error Display belong to Slice04. The source reference
+Pitch transposition uses modulo 12. The six core-record codec pairs and shared
+ten-kind vocabulary codec are documented under Core wire formats below. Chord
+recognition, generic Notes formatting/output and error Display belong to Slice04. The source reference
 is `music-comp-mt` 0.7.0 at `b5fc62a80ecf242abe8596e52b31655f44e3589a`;
 derived source and data retain its MIT notice in [LICENSE](LICENSE).
 
@@ -822,7 +822,7 @@ The parser accepts only Unicode scalar strings. Text validation reports `text`/`
 
 Scale errors are passive records with own `tag` and `family: "Scale"`: `InvalidInterval` formats as `cannot determine scale intervals`; `ModeFromRegex` as `cannot determine mode`; `InvalidRegex` as `invalid scale regex`; `IncompatibleMode` includes its exact ScaleType and Mode; and `Note` retains the exact nested NoteError and delegates its display and equality. `scale-error-cause` returns that exact nested cause for `Note`, otherwise `null`. A valid `IncompatibleMode` diagnostic may describe a pair that would be accepted by the factory. Unknown tags, wrong families, missing or malformed fields, and malformed nested NoteErrors throw `TypeError`; the caller's object is not frozen.
 
-Rust `Scale::new` and `Default` map to `make-scale` and `default-scale`; read-only fields (`tonic`, `octave`, `scale_type`, `mode`, `intervals`, and `direction`) map to Scale fields; immutable tonic/octave/pattern replacement maps to `with-scale-tonic`, `with-scale-octave`, and `with-scale-pattern`. `Mode::from_regex` maps to `parse-mode-prefix`; `Scale::from_regex` and `Scale::from_regex_in_direction` map to `parse-scale` and `parse-scale-in-direction`; `Scale::identify` maps to `identify-scales`. Source Display/error helpers map to `format-scale-error`, `scale-error-cause`, and `scale-error-equal?`. Slice07 owns raw Scale wire/serde adapters; this API makes no serialization or host-compatibility claim.
+Rust `Scale::new` and `Default` map to `make-scale` and `default-scale`; read-only fields (`tonic`, `octave`, `scale_type`, `mode`, `intervals`, and `direction`) map to Scale fields; immutable tonic/octave/pattern replacement maps to `with-scale-tonic`, `with-scale-octave`, and `with-scale-pattern`. `Mode::from_regex` maps to `parse-mode-prefix`; `Scale::from_regex` and `Scale::from_regex_in_direction` map to `parse-scale` and `parse-scale-in-direction`; `Scale::identify` maps to `identify-scales`. Source Display/error helpers map to `format-scale-error`, `scale-error-cause`, and `scale-error-equal?`. The Rust `Scale` serialization boundary maps to `encode-scale` and `decode-scale`; the shared enum boundary maps to `encode-core-vocabulary` and `decode-core-vocabulary`. These mappings do not establish host compatibility.
 
 The complete public consumer below is also [examples/scale-realization.lykn](examples/scale-realization.lykn). It parses C-sharp Ionian, realizes written register and sound separately, shows raw C+13 spelling and key-preference differences, and carries a C255 terminal spelling failure through the Notes producer without calling the sink.
 
@@ -1434,6 +1434,14 @@ For the six model decoders, a non-string input or an unpaired surrogate in the r
 A JSON escape such as the ASCII characters backslash-u-d-8-0-0 is valid raw text. If it decodes to an unpaired surrogate in an ignored unknown value, that value remains opaque. If it is used as a consumed model key or enum string, decoding fails with InvalidWire. Unknown numbers likewise remain uninterpreted, so an ignored 1e99999 does not become a model number. Ignored nested values are traversed iteratively and have no fixed 128-level limit; malformed syntax, including a bad escape in an ignored value, still invalidates the document.
 
 Successful decoders create detached copies and freeze the returned model, nested records, and arrays. Encoders validate mutable inputs but do not freeze or alter the caller's records. They emit the six models as JSON objects in the field order above, with nested pitch and interval objects using their own fixed field orders. Pitch and Note spellings, written octave, and signed sound remain separate library concepts; wire conversion does not impose MIDI limits.
+
+### Stable keys and Rust serde migration
+
+Each of the six `encode-*` functions returns a compact canonical JSON string. Use that string directly as a `Map` or `Set` key when you need structural identity across a freshly decoded equal record; re-encoding the decoded copy yields the same key. This keeps written spelling and octave, raw Interval metadata, Chord inversion, KeySignature mode, and Scale mode and direction distinct even when their sound or pitch-class content agrees. For example, B-sharp 4 and C 5 both sound MIDI 72, but their encoded Notes remain different keys.
+
+Keep runtime enum values, wire text, and Display separate. A runtime `IntervalQuality` value is `Major`; `encode-core-vocabulary` encodes it as the JSON text `"Major"`; `format-interval-quality` displays it as `M`. Use the runtime primitive enum value directly as a native `Map` or `Set` key; its quoted JSON encoding is the wire representation. Decode the JSON wire spelling, not the display abbreviation. For Rust callers, these six record pairs and the shared ten-kind vocabulary pair are the Lykn-side Serialize/Deserialize boundary; use the codecs rather than generic object serialization. The core records accept the documented map and sequence forms, and the vocabulary decoder accepts its documented string and singleton-unit-object forms.
+
+Rust's trait surface is not uniform: `Pitch`, `Note`, and `Interval` derive `Eq` and `Hash`; `Chord`, `KeySignature`, and `Scale` implement `PartialEq` without `Hash`; `PitchSymbol` has `Eq` but no `Hash`. Canonical encoded strings provide a stable structural key in Lykn without implying that every Rust type is hashable or that Rust hash bytes are serialized.
 
 ### Runnable example
 
