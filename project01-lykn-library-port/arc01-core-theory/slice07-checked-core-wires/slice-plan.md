@@ -1,7 +1,7 @@
 ---
 slice: slice07-checked-core-wires
-status: active
-version: 1.2
+status: closed
+version: 1.3
 ---
 
 # Checked core models, vocabulary wires and structural keys
@@ -105,3 +105,17 @@ Immediately before this decision S63ac and canonical Rb5fc were independently re
 Root committed exact two allowed product paths as1c1b410f84d96f17811e1f70dbe23f5467684005; source clean/both trailers, R01 one keyword/R02 required prose, all12 fence headers/raw bodies and all16 runtime modules unchanged. CDC directly read complete final diff/current teaching changes, verified actual source/stage README83845B6ea528 and corrected test85290Bc106, parsed six current16-value mode manifests and matched all16 build/stage NORMAL values to the independent ce8 table. Fresh current111/probe normal/actual-strip/explicit-restore and current native staged entries are doer proof, not independent correction acceptance; exact unchanged-input retention is qualified in execution. CC stopped product/native and now owns ONLY own execution/ledger/additive-close handback, then must fully release. Prepared selected reviewer remains HOLD until Root commits actual P packet and CDC explicitly activates current1c1b candidate. All six statuses OPEN, refinement1/5; original RETURN/prompt/probe and first-five fields preserved. Current notes carry actual held-intake/draft/Root-prefix findings; actual retrospective/arc assembly/fresh final gate remain pending.
 
 CC's candidate-bound P3 handback is complete and ALL P/source/build/test/loader custody fully released, no process, outputs NORMAL. CDC fully read current90-LF doer close, execution through332LF and ledger12; original50-LF close and320-LF execution prefixes/first-five fields remain intact. CDC appended a planning-only current named Bubble-up reconciliation preserving the full90-LF doer body: FOUR passive/TWO strict families (not six passive), mode-specific hash equality, and already-authorized remaining Arc01 duties. No product/native action or new CC cycle was needed for that factual/heading clarification. Root commits the exact current P packet before explicit reviewer correction activation.
+
+## Actual independent correction activation — CDC, 2026-12-13
+
+After Root's exact-five packet commit4d03e50e2d3f62ba68c09f40f758292c9b5673de and full CC release, CDC resumed the SAME selected Sol6.1/high reviewer by followup_task on clean S1c1b410f84d96f17811e1f70dbe23f5467684005/P4d03. Reviewer exclusively owns native verification/loaders and APPEND-only cdc-verification.md, preserving its entire111-LF initial RETURN; existing independent-wire-probe.lykn remains byte-identical. Genuine unchanged prior bodies/proof may be retained with exact applicability; actual affected tests/modes and current complete fresh outside-source entries remain independently reproduced as assigned. CDC has planning-only custody/no concurrent native/source. All six rows OPEN/refinement1/5, pending actual correction verdict/CDC retrospective/formal child close, then already-authorized arc assembly/retrospective/NEW separate fresh final gate.
+
+## Formal accepted07 close and current artifact inventory — CDC, 2026-12-13 v1.3
+
+Slice07 is CLOSED at source1c1b410f84d96f17811e1f70dbe23f5467684005, independent correction ACCEPT planning33259b3716db193dce88b9c8a028aab178c9fec9, after initial RETURN ce8db05 and one preserved numbered correction (1/5). Independent S01–S05 acceptance/current S06 reconciliation plus the ACTUAL cdc-retrospective.md now fulfill all six original rows. This owner completion does not claim the reviewer certified an unwritten retrospective or historical timing. Earlier OPEN/pending statements remain their original cutoffs. Both roles fully released, source clean and all16 build/stage JS NORMAL/no process; Root retains all Git.
+
+Supporting-artifact inventory is EXACTLY TWO: artifacts/execution.md (doer history/proof) and artifacts/independent-wire-probe.lykn (unchanged independent public probe). Plans, both issued prompts, ledger, closing-report, cdc-verification and this actual CDC retrospective are first-class documents, excluded. Ignored native logs/hash manifests and outside consumer copies are validation evidence, not additional deliverables. New cdc-retrospective.md is linked from the closing report; no deferral/no-op or silent criterion drop occurred.
+
+All14 codecs/shared reader, all90 enum forms, 48 Chord caches/270 Scale decoder requests, six structural keys/ownership/error policies and full public teaching are accepted. Fresh affected111/probe normal/actual16strip/explicit same16 restore/current stage and NEW complete outside example/block/probe pass; unchanged36 static/docs9/seven-example proof retains exact applicability. Actual artifact/hash/actor/failure limits and qualified final-prose retention remain in the independent178-LF record. A03/A04 may now close their complete Chord/Scale owners; A05/A06 remain OPEN for actual35-row/API/trait/error/output/wire arc composition/retrospective and Root NEW separate fresh final review. All nine project rows remain OPEN; N01/declaration limits and serious04/actual06/07 process findings remain explicit final-gate duties. No Arc02/Main/remote/publication/release authority follows.
+
+Version history: 2026-12-13 v1.3 — close accepted07 after one correction and actual CDC retrospective; complete six-row owner duties/inventory and bubble complete core-wire capability to parents while preserving actual arc composition/fresh final gate.

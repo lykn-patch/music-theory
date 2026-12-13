@@ -1,7 +1,7 @@
 ---
 arc: arc01-core-theory
 status: active
-version: 1.17
+version: 1.18
 depends-on: []
 ---
 
@@ -13,7 +13,7 @@ A consumer imports a real Lykn library and can retain written pitch identity, co
 
 Destination: `release/0.1.x`, with package source proposed under `packages/music-theory/`. Consume pinned mt-rs 0.7.0 note/interval/chord/scale and their public tests; consult [design](../design.md) and the post-merge Lykn 0.6 guides/compiler. The roadmap intentionally keeps later detailed slice plans and prompts uncreated until ready.
 
-## Capability slices (01–06 accepted; 07 prepared)
+## Capability slices (01–07 accepted; actual composition pending)
 
 | Slice | Usable result | Prerequisite and proof spine |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Destination: `release/0.1.x`, with package source proposed under `packages/music
 | 04 chord-recognition-and-output | Accepted 0701c21: all 24 interval recognition patterns, note-list/identify/text recognizers, Notes producer/sink and Note/Interval/Chord error Display/cause/equality | Accepted 03; exact grammar/defaults/prefix origins/scalar controls, candidate ordering, production-before-sink, exact successful text and cause phases. Wire is 07. |
 | 05 key-signatures-and-context | Accepted3aca5cac: pure14 Mode/9 ScaleType/2 Direction vocabulary, KeySignature and separate contextual Pitch helpers | Accepted 04; all 14 key tables, raw-key/relative policies, contextual modulo/direction spelling, independent literal controls and copied values. Passive wire is 07. |
 | 06 scale-realization-and-recognition | Acceptedcbbb824: complete Scale patterns/modes/directions, ordered realization, atomic updates, mode/Scale recognizers, identify and Scale error Display/cause/equality | Accepted 05; 46 accepted/224 invalid matrix, literal patterns, descending melodic minor, unusual-key terminal respelling, source register/Unicode/stable-order controls. Strict wire is 07. |
-| 07 checked-core-wires | Shared entry/lexeme-preserving JSON reader, all six core model canonical encoders/accepted-form decoders and complete ten-enum vocabulary wire route | Accepted 02–06 factories; passive versus strict caches, serde structs/sequences/singleton enums, unknown/duplicate/numeric/string controls, structural Eq/Hash key route. A03/A04 wire criteria stay open until this child is accepted. |
+| 07 checked-core-wires | Accepted1c1b410: shared entry/lexeme reader, all6 complete model codec pairs/all10 enum vocabularies and canonical keys | Independent33259b3 after one correction/actual CDC retrospective; full passive/strict accepted forms/cache/numeric/string/ownership/task proof. A03/A04 owners now complete; A05/A06 actual arc composition/fresh final gate remain. |
 
 Sizing remains provisional. Check actual implementation/test/read scope against contributor context headroom before opening each slice. Shared circular source references (Pitch contextual spelling, Scale recognition, KeySignature/Chord policy) need one resolved module dependency plan: pure constants/enum tables should not import higher-level realization at module initialization. Later helpers can be completed with their owning capability; list any temporarily missing entry explicitly, never claim full Arc01 at Slice01.
 
@@ -368,3 +368,15 @@ Initial selected Luna6/high dispatch will be source/build/test/loaders READ-ONLY
 07 retains ALL source accepted struct/enum forms, numeric lexemes/decoded duplicates/typed-versus-ignored strings, complete strict caches and structural keys; N01/declarations and serious04/current06 history remain final-gate duties. A03/A04 stay OPEN through actual07, A05/A06 through actual whole-core assembly/arc retrospective/NEW separate fresh selected final independent review; all nine project rows/later arcs remain OPEN. No Arc02/Main/remote or SDK/generated/source-facade authority.
 
 - 2026-12-13 v1.17 — Prepare the final owned core-wire increment from accepted06, with exact14 codec APIs and full ten-enum accounting plus a concrete iterative reader/visitor proof spine. Every original parent criterion/full-library scope/final endpoint remains unchanged.
+
+## Accepted Slice07 and actual arc assembly — CDC05, 2026-12-13 v1.18
+
+Slice07 CLOSED at source1c1b410f84d96f17811e1f70dbe23f5467684005, independent correction ACCEPT33259b3716db193dce88b9c8a028aab178c9fec9, actual CDC retrospective complete, refinement1/5. All six child rows DONE after the owner duty left pending by the independent verdict is actually fulfilled. Current complete reader/6-model14-function/10-enum90-value wire capability and structural keys/teaching are integrated into the accepted core. Initial63ac/ce8 RETURN, initial and iteration01 prompts, failed claims/recoveries and exact current2-artifact inventory remain preserved. Source clean, all16 build/stage JS NORMAL, both roles fully released/no process.
+
+Current proof has full111/probe normal/ACTUAL16-import strip/explicit same16 normal restore, current dist and a NEW complete outside example/block/probe consumer with public-only mapping; both mode-specific16 hashsets and final NORMAL stage match. All63 internal edges/15 concrete build declarations(mod absent)/16 stage forwarders and exact README/MIT inspected. Unchanged36 static/docs9/seven examples apply at their actual retained input identities; no compile-only documentation check is relabeled runtime. R01 source value-form and R02 complete key/trait/source migration teaching are independently resolved.
+
+The prior overview was01–06 accepted/07 prepared; its current replacement records delivery, not a change to the original capability. Complete Chord A03 (03+04+07) and Scale/context A04 (05+06+07) may now be DONE. A05/A06 are STILL OPEN: all35 source/test rows with every method/trait/generic implementation, API/enum/error/output/wire adaptation must be reconciled and exercised in an actual useful coupled public task, normal/ACTUAL-strip/explicit-restored/staged, with actual arc retrospective. CDC's P-only map/task/execution assembly under this authority follows child close; no new CC slice/intake/model permission. Root obtains the NEW separate fresh selected Sol6.1/high final reviewer, distinct from assembler/product writer/current child gate. Assembly self-checks and accepted child pointers cannot sign the arc.
+
+N01 wrong Apache/upstream generated metadata despite full original MIT and declaration-forwarding/no-proved-typed-facade limits stay explicit unchanged final A06/S05 obligations; futureP06/Arc06 owns external SDK/package remedies/publication. Serious04 historical timing/false-complete findings and actual06/07 held-intake/draft/command/data/claim failures remain mandatory final-gate evidence, with no model/cognition/comparative-effectiveness claim. All project rows/later arcs OPEN; no Arc02/Main/remote/SDK/generated/source-facade execution or workaround.
+
+- 2026-12-13 v1.18 — Accepted07 full core wires/current owner retrospective completes A03/A04 child composition; advance only to actual already-authorized Arc01 assembly/retrospective/new fresh final gate. Child07 source, process and package limits require no new slice/resequencing or criterion change.

@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.17
+version: 1.18
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01–06 independently accepted, latest cbbb824;07 and actual arc composition/NEW separate fresh gate open |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; ALL seven core children independently accepted, latest1c1b410; actual arc composition/retrospective/NEW separate fresh gate remain open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -274,3 +274,13 @@ Initial selected Luna6/high dispatch will be source/build/test/loaders READ-ONLY
 07 retains ALL source accepted struct/enum forms, numeric lexemes/decoded duplicates/typed-versus-ignored strings, complete strict caches and structural keys; N01/declarations and serious04/current06 history remain final-gate duties. A03/A04 stay OPEN through actual07, A05/A06 through actual whole-core assembly/arc retrospective/NEW separate fresh selected final independent review; all nine project rows/later arcs remain OPEN. No Arc02/Main/remote or SDK/generated/source-facade authority.
 
 - 2026-12-13 v1.17 — Prepare the final owned core-wire increment from accepted06, with exact14 codec APIs and full ten-enum accounting plus a concrete iterative reader/visitor proof spine. Every original parent criterion/full-library scope/final endpoint remains unchanged.
+
+## Accepted Slice07 and actual Arc01 composition boundary — CDC05, 2026-12-13 v1.18
+
+All seven Arc01 children are now CLOSED/independently accepted, latest source1c1b410f84d96f17811e1f70dbe23f5467684005 and review33259b3716db193dce88b9c8a028aab178c9fec9 after one07 correction. Actual07 CDC retrospective fulfills the pending owner duty. Complete core reader/all6 models/all10 enum vocabularies/14 codec functions/canonical keys/public save-load task are accepted. Current16package14test7example sources,111 tests, actual16-import strip/explicit same16 normal restoration/probe/current dist and NEW full staged consumers have independent scope-qualified proof; all outputs NORMAL/source clean/no process. Source-code and exact old fence identities justify retained unchanged gates; no old call is relabeled fresh.
+
+The roadmap's prior state was “Slice01–06 accepted/latestcbbb;07 open”; the current row supersedes that preparation cutoff. No capability, first-five criterion or later-arc sequence is reduced. Arc A03/A04 now complete the full Chord/Scale ownership including07; A05/A06 still require the actual35-row/API/trait/enum/error/output/wire map, useful coupled current-scale public task in normal/actual-stripped/explicit-restored/staged bytes, actual arc retrospective and Root-obtained NEW separate fresh selected Sol6.1/high final review. CDC owns this assembly under existing whole-Arc01 authority, never Source repair; Root ALL Git/setup and final reviewer staffing. No new user/model/intake slice gate is needed.
+
+N01 wrong npm metadata despite full original MIT and forwarding/no-proved-typed-facade limits remain explicit unchanged final A06/S05 and futureP06/Arc06 external-remedy obligations. Serious04 false PRE-EDIT/late-recovery and actual06/07 intake/command/source/claim failures, including CDC/Root/reviewer contributions, remain permanent current notes/retrospective/final-gate evidence. All NINE project rows and later arcs remain OPEN. No Arc02 execution/Main integration/remote/publication/release follows.
+
+- 2026-12-13 v1.18 — Child07 complete core-wire/source migration and actual CDC retrospective update the current roadmap; preserve initial RETURN/one correction and process/SDK limits. All child acceptance enables actual Arc01 assembly, not current-scale acceptance or whole-library closure.
