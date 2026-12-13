@@ -209,3 +209,137 @@ Named modes ignore direction for spelling. Test all15optional modes×2directions
 **Public teaching and proof.** New facade-only examples/key-signature-context.lykn uses ordinary guards and checked tag+own-payload unwrap before EVERY Result payload. It spells C# key's seven PCs [1,3,5,6,8,10,0] as [C#,D#,E#,F#,G#,A#,B#], constructs B#4 and C5 at sound72 and asserts distinct written identity, demonstrates raw C+13/Ionian PC1 Db versus contextual13/Ionian Cs, all eight for-Chord policies (or exact representative plus full test table), and raw255 Dorian up/down without input mutation. No Scale realization or fictitious terminal claim. README teaches exact signatures/return shapes/null versus omitted distinctions, typed-query TypeErrors, raw/relative/contextual rules and source limitations, with one complete guarded public block actually executed separately from compile-only docs. Preserve all old code blocks/setup/source mappings/MIT and the 04 exact checked example. Extend public consumer tests through facade; do not replace existing controls.
 
 All actual package sources must pass normal and actual-import stripped tests/new example/exact new README block, post-loader hash integrity and finally explicit SAME-source/SAME-path normal restoration. Discover expanded populations, dist after restoration, inspect all staged relative edges/declarations/README/LICENSE and run fresh outside-tree consumer with ONLY public mapping to actual staged mod.js. No source/local/SDK/test overlay, native Lykn only. Inherited N01/declaration limits and serious04 process history remain named final-gate obligations; no metadata/source-facade patch, TypeScript/host/release-ready claim. Initial CC is intake-only with execution.md write, then actual CDC manifest concordance/clean source and explicit internal custody transfer before edits/loaders. Current S06 requires that prospective ordering as well as actual code/behavior reconciliation; no changed criterion or retrospective-only cure is assumed.
+
+## Slice06 binding Scale/recognition resolution — CDC05, 2026-12-13
+
+This routine Arc01 interface resolution extends the accepted05 dependency at source `3aca5cac5982b09b58c4506851205d5048b11169`, close planning `e0066a76fc8ec5622c9d3e43d4123e7ff9fabdc3`. It changes no original criterion or07 wire ownership. Primary R remains b5fc; immutable language/SDK99a remains controlling. Notes musical1/2, G01–G04/D01–D07, accepted05 raw/relative/contextual separation and bounded G02 cases apply. Source Scale595/errors66/Mode109/ScaleType36 and all five Scale tests were personally read; current accepted helpers/signatures were inspected. Tables below are binding literals from primary bodies, not a request to rediscover design.
+
+### Record, signatures and validation
+
+Add private `Scale` type in scale.lykn with frozen known fields `{tag:"Scale",tonic,octave,scaleType,mode,intervals,direction}`. Copy/freeze tonic, complete canonical Interval children and array; never freeze/mutate callers or arbitrary InvalidInput.value. Runtime source members `:scale-type` emit `scaleType`, distinct from07 exact wire `scale_type`. Readable six fields replace source getters. No public constructor or additional field-accessor wrappers.
+
+| Public function | Native annotations and result |
+|---|---|
+| make-scale(options) | any -> any Result<Scale> |
+| default-scale() | () -> object Scale |
+| scale-equal?(a,b) | object,object -> boolean |
+| scale-pitch-classes(scale) | object -> array, frozen directed PCs including closure |
+| scale-notes(scale) | object -> any Result<frozen Array<Note>> |
+| scale-absolute-intervals(scale) | object -> array, frozen stored-recipe prefix Intervals |
+| with-scale-tonic(scale,tonic) | object,any -> any Result<Scale> |
+| with-scale-octave(scale,octave) | object,any -> any Result<Scale> |
+| with-scale-pattern(scale,scale-type,mode,direction) | object,any,any,any -> any Result<Scale> |
+| parse-mode-prefix(text) | any -> any Result<Prefix<Mode>> |
+| parse-scale(text) | any -> any Result<Scale>, Ascending convenience |
+| parse-scale-in-direction(text,direction) | any,any -> any Result<Scale> |
+| identify-scales(pitches) | any -> any Result<frozen Array<frozen [Pitch,Mode]>> |
+| format-scale-error(error) | object -> string |
+| scale-error-cause(error) | object -> any NoteError or null |
+| scale-error-equal?(a,b) | object,object -> boolean |
+
+`make-scale` validates nonnull/nonarray options object, required OWN scaleType, required OWN tonic, octave, mode, direction, then compatibility, in exactly that order. InvalidInput fields/expected: options/"object", scaleType/"ScaleType", tonic/"Pitch", octave/"integer 0..255", mode/"Mode or null", direction/"Direction"; preserve exact offending value identity/own value payload. Read source `:scale-type` from actual camelCase key. Missing/undefined optional octave ->4, mode ->null, direction ->Ascending; explicit null valid ONLY for mode. Extra options ignored. Required inherited-only members count missing (offending undefined). No coercion; validate finite integral byte before arithmetic. All valid domain pairs reach compatibility; never confuse an unknown enum with IncompatibleMode.
+
+`default-scale` is C natural, octave4, Diatonic, Some Ionian, Ascending; it differs structurally from make-scale({scaleType:Diatonic,tonic:C}) whose mode is null. Queries and existing-scale arguments are typed with ordinary persistent shape guards; manual existing Scale guard precedes replacement validation. No exact TypeError text or annotation-versus-body precedence promised. Internal module-only `scale-shape?(any)->boolean` and `copy-validated-scale(object)->object` remain excluded from facade. Shape requires all OWN Scale fields/tag, raw Pitch, byte octave, exact enums/null mode, compatible pattern, complete canonical interval cache (all raw fields), not just semitone counts. Mutable valid records accepted without mutation/freezing; stale metadata/cache or missing own fields rejected. Extra unrelated record fields need not be retained by copying. Structural equality compares all six fields/full intervals, retaining raw spelling, null versus Ionian and direction even when recipes/sounds agree.
+
+Share one private PURE validated recipe-count selector and canonical-Interval generation below BOTH factory and scale-shape?. The selector uses the literal table/diatonic mode mapping only after enum/compatibility guards; canonical generation delegates to accepted intervals-from-semitones and maps its lower Err to Scale.InvalidInterval. Shape checks domains/compatibility, obtains that shared canonical cache, then compares every raw Interval field; it never calls make-scale/copy-validated-scale and never recurses through factory ->copier ->shape ->factory. Private helper naming is discretionary; these dependency/channel constraints are binding.
+
+Immutable tonic/octave replacements validate Pitch/byte after existing-scale guard and preserve pattern. Pattern replacement requires all three new arguments: exact ScaleType, explicit null/exact Mode, exact Direction (undefined rejected), then compatibility. Rebuild all caches as one successful new value; a failed replacement leaves the old value fully usable and untouched. Neither constructor nor any update realizes notes or imposes MIDI/register availability. This maps source set_tonic/set_octave/set_pattern without mutable cache leakage.
+
+### Complete literal patterns and two directed views
+
+Compatibility: None for every type; seven diatonic modes only Diatonic; each named non-diatonic only its same-named type; Octatonic only None. Check ALL9×15×2 requests:46 accepted/224 exact frozen `{tag:"IncompatibleMode",family:"Scale",scaleType,mode}` failures. This full matrix is an obligation, not just a count target.
+
+| Pattern | Stored semitone-count recipe |
+|---|---|
+| Diatonic None / Ionian | [2,2,1,2,2,2,1] |
+| Diatonic Dorian | [2,1,2,2,2,1,2] |
+| Diatonic Phrygian | [1,2,2,2,1,2,2] |
+| Diatonic Lydian | [2,2,2,1,2,2,1] |
+| Diatonic Mixolydian | [2,2,1,2,2,1,2] |
+| Diatonic Aeolian | [2,1,2,2,1,2,2] |
+| Diatonic Locrian | [1,2,2,1,2,2,2] |
+| HarmonicMinor | [2,1,2,2,1,3,1] |
+| MelodicMinor Ascending | [2,1,2,2,2,2,1] |
+| MelodicMinor Descending | [2,1,2,2,1,2,2] |
+| PentatonicMajor | [2,2,3,2,3] |
+| PentatonicMinor | [3,2,2,3,2] |
+| Blues | [3,2,1,1,3,2] |
+| Chromatic | [1,1,1,1,1,1,1,1,1,1,1,1] |
+| WholeTone | [2,2,2,2,2,2] |
+| Octatonic | [1,2,1,2,1,2,1,2] |
+
+Use accepted interval-from-semitone/intervals-from-semitones with ordinary Result guards; every cached1 is Minor/Second/Half,2 Major/Second/Whole,3 Minor/Third/null. Do not replace3 by Augmented/Second or preserve caller raw metadata in this certified cache. Map an unexpected lower Interval construction Err to frozen Scale.InvalidInterval (family Scale), matching the source conversion; do not expose Interval.InvalidInterval as a Scale error. Typed array queries such as scale-absolute-intervals retain ARRAY returns; their validated canonical prefix distances make lower Interval failure unreachable, so use an ordinary internal statement guard/TypeError if needed, never return a Scale error record as an array. Match complete canonical records. All stored recipes sum12. Direction changes stored recipe only for MelodicMinor; diatonic modal rotations are those literal rows.
+
+Independent literal C-root spelling controls (symbol names; compare full arrays). Except the explicit descending MelodicMinor row, these are ascending; reverse the full C-root array for descending non-MelodicMinor. None uses the same row as the named same-type mode; Diatonic None uses Ionian. These controls supplement every270 request's literal recipe/full metadata and numeric directed-view checks.
+
+| Pattern | Full C-root PitchSymbol traversal |
+|---|---|
+| Diatonic Ionian / None | [C,D,E,F,G,A,B,C] |
+| Diatonic Dorian | [C,D,Eb,F,G,A,Bb,C] |
+| Diatonic Phrygian | [C,Db,Eb,F,G,Ab,Bb,C] |
+| Diatonic Lydian | [C,D,E,Fs,G,A,B,C] |
+| Diatonic Mixolydian | [C,D,E,F,G,A,Bb,C] |
+| Diatonic Aeolian | [C,D,Eb,F,G,Ab,Bb,C] |
+| Diatonic Locrian | [C,Db,Eb,F,Gb,Ab,Bb,C] |
+| HarmonicMinor | [C,D,Eb,F,G,Ab,B,C] |
+| MelodicMinor Ascending | [C,D,Eb,F,G,A,B,C] |
+| MelodicMinor Descending | [C,Bb,Ab,G,F,Eb,D,C] |
+| PentatonicMajor | [C,D,E,G,A,C] |
+| PentatonicMinor | [C,Eb,F,G,Bb,C] |
+| Blues | [C,Eb,F,Gb,G,Bb,C] |
+| Chromatic | [C,Cs,D,Ds,E,F,Fs,G,Gs,A,As,B,C] |
+| WholeTone | [C,D,E,Fs,Gs,As,C] |
+| Octatonic None | [C,Cs,Ds,E,Fs,G,A,As,C] |
+
+Traversal starts at raw tonic PC, ASC adds stored steps, DESC reverses stored steps then subtracts, always positive modulo12, including terminal tonic PC. `scale-absolute-intervals` instead pushes canonical distances before each stored step, omitting final12 even for Descending: Ionian [0,2,4,5,7,9,11]; descending MelodicMinor [0,2,3,5,7,8,10]. Do not implement it as directed traversal or include closure.
+
+Internal spelled-tones uses effective mode: stored mode if nonnull; otherwise HarmonicMinor/MelodicMinor/Blues/PentatonicMinor map to matching Mode, all others null. Construct accepted KeySignature from ORIGINAL raw tonic/effective mode; retain first raw tonic and respell EVERY subsequent PC INCLUDING closure through preferred-key-spelling -> checked pitch-from-symbol. Contextual Pitch policy is never substituted. Targets begin at absolute-semitones(make-note(raw tonic,octave)); add full stored counts ascending, subtract reversed counts descending. Call note-from-spelling-and-absolute for each selected spelling/target. First error -> frozen Scale.Note wrapping that EXACT NoteError cause; no partial successful array, no alternative spelling rescue, no finite MIDI gate. Successful notes/array frozen, caller untouched.
+
+Binding full vectors: C# Ionian4 spells [C#,D#,E#,F#,G#,A#,B#,C#], octaves [4,4,4,4,4,4,4,5], sounds [61,63,65,66,68,70,72,73], PCs [1,3,5,6,8,10,0,1]; B#4 is degree7/sound72, terminal C#5 sound73. Descending C# Ionian4 gives [C#,B#,A#,G#,F#,E#,D#,C#], octaves [4,3,3,3,3,3,3,3], sounds [61,60,58,56,54,53,51,49]. Raw C+13 Ionian4 gives [C#############,Eb,F,Gb,Ab,Bb,C,Db], octaves [4,5,5,5,5,5,6,6], sounds [73,75,77,78,80,82,84,85], PCs [1,3,5,6,8,10,0,1]. Gb Ionian4 degree4 is Cb5/sound71. C MelodicMinor None Descending: [C,Bb,Ab,G,F,Eb,D,C], sounds [60,58,56,55,53,51,50,48], stored prefix [0,2,3,5,7,8,10]. C Chromatic None Descending uses source KEY sharps (C,B,A#,A,G#,G,F#,F,E,D#,D,C#,C), unlike null contextual descending flats. C9 Ionian notes succeed through C10/sound132 while midi-pitch of that terminal Note rejects132. C255 Ionian factory/PC query succeed; notes fail at terminal C target3084 with Scale.Note -> UnrepresentableNote(C natural,3084). Preserve exact cause/signed sound independently of symbol/register.
+
+Further literal source spelling witnesses: A Blues [A,C,D,D#,E,G,A] and E Blues [E,G,A,A#,B,D,E] retain the actual sharp-relative fallback, despite conventional flat blues descriptions. Ab Aeolian4 resolves relative PC11 to B major (no Cb-major table): [Ab,A#,B,C#,D#,E,F#,G#], octaves [4,4,4,5,5,5,5,5], sounds [68,70,71,73,75,76,78,80]. The first raw tonic is Ab and the closure is G#; do not promise theoretical letter-correct spelling for every tonic/mode, substitute Chord's letter recipe, or silently rescue to Cb/Eb. This Ab vector is a static derivation checked against actual b5fc KeySignature183–374 and accepted05 helper bodies, not a fresh Rust run.
+
+### Mode/Scale recognition and stable identify
+
+scale-recognition.lykn uses accepted unicode-scalar-string?, make-prefix-result, parse-pitch-prefix, rust-whitespace?/trim-rust-whitespace plus pure vocabulary/Scale; it must not cause Scale to import recognition. Checked text ingress returns InvalidInput text/"string" or text/"Unicode scalar string" before byte-coordinate work. parse-scale-in-direction validates text/scalar then Direction before grammar. parse-mode-prefix trims ONLY source whitespace at end for searching; origin is original full text. Return standard frozen Prefix with exact capture1 token, suffix and UTF16/UTF8 ranges; no default mode when no match.
+
+Copy EXACT primary regex priority/alternatives/captures: anchored Ionian first (`M` case-sensitive followed by whitespace/end, then case-insensitive maj|major|ionian); unanchored HarmonicMinor,MelodicMinor,PentatonicMajor,PentatonicMinor,Blues,Chromatic,WholeTone; anchored Aeolian (`m` case-sensitive whitespace/end, then case-insensitive min|minor|aeolian),Dorian,Locrian,Mixolydian,Phrygian,Lydian. Preserve all primary aliases (har minor/harmonicminor/harmonic whitespace minor; mel equivalents; pentatonic/pent major/maj/minor/min; whole whitespace tone/wholetone), no new music-theory normalization. Use the exact Rust White_Space class/helper, not JS `\s` (NEL accepted, BOM excluded); case-insensitive Unicode matching applies only to the named alternatives, not M/m short forms. The first matching PATTERN wins even if its match starts later. `major` captures `maj`; `minor` captures `min`. Trailing trim leaves original suffix coordinates intact. `junk blues harmonic minor` ->HarmonicMinor; `dorian blues` ->Blues; `major blues` ->Ionian/maj; `junk dorian` fails ModeFromRegex. `😀 blues  ` ->Blues token blues, UTF16[3,8], UTF8[5,10], original suffix two spaces. Exercise supplementary scalar, NEL and BOM positive/negative controls and raw lone-surrogate ingress in both builds.
+
+Exact ordered matching recipe (W denotes the single-character source White_Space class `[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]`; W+ means one or more). This is regex-class notation with single backslashes; escape backslashes when writing a Lykn string literal. After trim-end, anchored alternatives may consume W* outside capture1; unanchored alternatives search the whole remaining text. First matching ROW wins; alternatives within each row keep their listed order. This notation is a recipe, not a request to pass unsupported Rust inline flags into JavaScript. Use `iu` for named expressions and explicit case-sensitive M/m handling for the two short forms.
+
+| Priority | Mode | Capture alternatives, in order |
+|---|---|---|
+| 1 | Ionian, anchored after W* | case-sensitive M followed by W+ or end (capture includes following W+); otherwise case-insensitive maj,major,ionian |
+| 2 | HarmonicMinor, unanchored | har minor; harmonicminor; harmonicW+minor |
+| 3 | MelodicMinor, unanchored | mel minor; melodicminor; melodicW+minor |
+| 4 | PentatonicMajor, unanchored | pentatonicW+major; pentatonicW+maj; pentW+maj; pentW+major |
+| 5 | PentatonicMinor, unanchored | pentatonicW+minor; pentatonicW+min; pentW+min; pentW+minor |
+| 6 | Blues, unanchored | blues |
+| 7 | Chromatic, unanchored | chromatic |
+| 8 | WholeTone, unanchored | wholeW+tone; wholetone |
+| 9 | Aeolian, anchored after W* | case-sensitive m followed by W+ or end; otherwise case-insensitive min,minor,aeolian |
+| 10 | Dorian, anchored after W* | dorian |
+| 11 | Locrian, anchored after W* | locrian |
+| 12 | Mixolydian, anchored after W* | mixolydian |
+| 13 | Phrygian, anchored after W* | phrygian |
+| 14 | Lydian, anchored after W* | lydian |
+
+Thus `major harmonic minor` ->Ionian/token maj, `minor blues` ->Blues, `dorian chromatic` ->Chromatic; `M ` trims to M/token M without final space, while ` M invalid` captures M+space at UTF16[1,3]. `pent major` captures `pent maj` (priority within that row), unlike full `pentatonic major`. All alias rows retain actual captured case/characters. Locked regex1.13.2/regex-syntax0.8.12 uses Unicode simple case-fold: actual unicode.rs67–161 and generated case_folding_simple.rs entries S/s/ſ explicitly map all three (table Unicode16.0.0). This primary-body inspection supports the source-derived oracle `blueſ` ->Blues/token blueſ, UTF16[0,5], UTF8[0,6]; `😀 blueſ  ` has UTF16[3,8], UTF8[5,11], suffix two spaces. This is not a fresh Rust native result; native Lykn/independent review must check it. Do not implement word matching using toLowerCase, which loses this equivalence.
+
+Concrete whitespace controls: Mode input NEL+dorian accepts Dorian with UTF16[1,7]/UTF8[2,8]; BOM+dorian fails ModeFromRegex, while BOM+blues accepts the unanchored Blues with UTF16[1,6]/UTF8[3,8]. BOM is a valid scalar but not source whitespace, NOT a blanket forbidden character. Scale input BOM+C major fails root InvalidRegex; C+NEL+dorian succeeds; C+BOM+dorian fails ModeFromRegex while C+BOM+blues succeeds. Use actual U+0085/U+FEFF characters in tests or explicit String:fromCharCode; they distinguish JS trimming/whitespace from source behavior.
+
+parse-scale trims WHOLE input once with source whitespace, reads maximal tonic prefix, then passes EXACT remaining suffix including separator whitespace to parse-mode-prefix; octave4, Some recognized mode, mapped ScaleType, requested Direction. Root InvalidPitch ->Scale.InvalidRegex; other NoteError ->Scale.Note; no mode ->Scale.ModeFromRegex. `C`/`C7` fail ModeFromRegex, `C major` succeeds Ionian (maj token in suffix), `C nonsense blues` succeeds Blues, `C nonsense dorian` fails; C# parsed Ionian must realize the full vectors above. No octave syntax, whole-token mode requirement or silent Ionian default is added.
+
+identify-scales checks array then every Pitch left-to-right with InvalidInput pitches/"array" or pitches[i]/"Pitch". Copy validated input without freezing callers; empty ->Ok(frozen[]) (special case, not every candidate). Reduce input to a PC set. Loop canonical sharp tonic PC0..11, then exact MODES order; construct matching type/Some mode/Ascending/octave4, retain candidates whose PC SET is a superset, stable sort ONLY by set cardinality. Return ALL matching frozen [copied canonical Pitch,Mode] pairs, no Octatonic/None candidates, no dedup/re-sort by names or supplied input order. The additional Result is the same checked-slice ingress adaptation used by identify-chords; frozen tuples preserve source pair semantics without inventing a Scale object match.
+
+Literal19 full-C-major-set matches: C/Ionian,D/Dorian,E/Phrygian,F/Lydian,G/Mixolydian,A/Aeolian,B/Locrian, then all12 canonical C,Cs,D,Ds,E,F,Fs,G,Gs,A,As,B /Chromatic. Literal40 input [C,E,G] matches, in order: C/PentatonicMajor,A/PentatonicMinor,A/Blues,C/Ionian,C/Lydian,C/Mixolydian,D/Dorian,D/Mixolydian,D/Aeolian,E/Phrygian,E/Aeolian,E/Locrian,E/HarmonicMinor,F/Ionian,F/Lydian,F/HarmonicMinor,F/MelodicMinor,Fs/Locrian,G/Ionian,G/Dorian,G/Mixolydian,G/MelodicMinor,A/Dorian,A/Phrygian,A/Aeolian,As/Lydian,B/Phrygian,B/Locrian, then the same12 /Chromatic. These complete literal lists were independently derived by CDC from the primary literal recipes/candidate order using a read-only Python calculation, not a Rust native run or candidate-Lykn oracle. Reviewer must reconcile them with actual primary behavior. Input permutations/enharmonic duplicates preserve the complete list; all12 PCs yield only the12 Chromatic matches.
+
+### Passive errors, modules and acceptance boundaries
+
+Extend existing errors.lykn with the three Scale functions. Every Scale error requires own tag/family=Scale: InvalidInterval ->"cannot determine scale intervals"; ModeFromRegex ->"cannot determine mode"; InvalidRegex ->"invalid scale regex"; IncompatibleMode with exact own scaleType/Mode domains ->"mode X is incompatible with scale type Y"; Note with valid own NoteError cause delegates exact Note display/cause/equality. Other variants cause null; Note returns EXACT nested cause. Equality compares tag/full fields and Note structural error equality. Passive valid IncompatibleMode fields do NOT need to be actually incompatible. Unknown variants, missing payload, invalid enum/number/nested shape or wrong family throw persistent TypeError; no caller freeze, no generic stringify, no arbitrary-cause Eq. Existing Note/Interval/Chord/NotesOutput behavior remains intact. Add only pure vocabulary predicate imports to errors, never Scale.
+
+Downward graph: scale ->Result/Pitch/Note/Interval/KeySignature/pure vocabulary; recognition ->Result/Pitch/Note/pure vocabulary/scale; errors ->existing Pitch +pure vocabulary; facade selective exports all16 additions. No Scale constructor, shape/copier, recipe or spelled-tones helper escapes facade. No accepted lower module imports Scale/recognition. `?` for value expressions, `if` for statement guards; avoid the specific recorded G02 value-position throw forms using bound Result/explicit guard/value return. Preserve typed query signatures, named/bound colon/computed receivers and ordinary guards through stripping; lint alone is insufficient.
+
+Product allowlist exactly ten paths: NEW packages/music-theory/{scale,scale-recognition}.lykn, existing packages/music-theory/{errors,mod}.lykn; NEW test/{scale,scale_recognition}_test.lykn, existing test/{errors,public_consumer}_test.lykn; NEW examples/scale-realization.lykn; existing README.md. All other accepted modules/tests/examples/config/MIT protected. Complete new example and byte-identical README block import ONLY public music-theory, ordinary tag+OWN payload guards, and teach parsed C# full vectors/degree7 versus closure, raw C+13 terminal spelling, immutable successful/failed pattern update, descending melodic minor, stable identify and C255 failure through Notes producer/zero sink with exact Scale.Note cause. Full signatures/returns/options/defaults/query TypeErrors, source setter/getter/from_regex mappings and07 ownership are documented; preserve every original fenced block byte-for-byte.
+
+Discover all actual package/test/example populations; run native build/full suite/all check/fmt/lint/docs compilation with zero skips/all examples/exact complete new block, actual ALL-import stripping with post-loader hashes and finally explicit SAME-path NORMAL restoration/retest, dist after restore, every staged JS/declaration/runtime edge, README/MIT copies and fresh outside-tree one-map exact FULL new example/block native check+run. No short substitute, raw runtime, SDK/generated repair or fixed old12 count. N01 metadata/declaration limits and permanent04 history still reach NEW separate final A06/S05 under unchanged criteria; futureP06/Arc06 owns remedies. Child acceptance cannot close A03/A04 wire or A05/A06 composition; stop at actual Arc01 close, no later-arc/Main/remote action.

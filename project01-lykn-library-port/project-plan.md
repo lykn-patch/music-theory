@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.14
+version: 1.15
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -238,3 +238,13 @@ No scope/sequencing change or extra slice is required. Accepted KeySignature hel
 Only A01/A02 are done; A03/A04 remain open through applicable07; A05/A06 require actual whole-core assembly/35-row/API/error/output/wire reconciliation, arc retrospective and Root-obtained NEW separate fresh selected Sol6.1/high final review. All nine project rows remain open. That final A06/S05 must explicitly reconcile N01 wrong npm metadata and forwarding-declaration/no-proved-typed-facade limits under unchanged criteria; futureP06/Arc06 owns external toolchain remedies/publication. No SDK/generated/source-facade workaround, TypeScript/host/registry/release claim, Arc02/Main integration or remote action is authorized.
 
 - 2026-12-13 v1.14 — Accepted05 capability/current populations and actual CDC retrospective; assess adopted custody practice with stated limits, preserve findings and complete06/07/composition/final-gate ownership. No original criterion, musical contract or scope reduction.
+
+## Current Scale06 preparation — CDC05, 2026-12-13 v1.15
+
+Accepted05 source3aca5cac/review63a05e3/formal closee0066a76 supplies the dependency for the canonical slice06-scale-realization-and-recognition open set. Concrete appended design fixes the complete Scale factory/query/update/recognizer/error surface, private canonical caches, literal patterns/270 compatibility cases, raw/relative spelling and written-register views, exact parser aliases/Unicode ranges and stable identify pairs. This is a routine interface resolution within existing Autonomous authority, not a scope/criterion change or delivered06 acceptance. All six new child rows are open; source remains clean accepted05, no writer/native role active during authoring.
+
+Reuse released selected Luna6/high CC with honest summary-only prior retention and full required06 loading; no exposed headroom measurement or capacity claim. Its first phase remains source/build/test/loaders READ-ONLY with only the existing06 execution record writable. CDC must reconcile the actual manifest/readback/current identities and clean source BEFORE a separate explicit exclusive execution grant. Selected independent child review follows committed candidate/full release; Root owns every Git/index/setup action. Shared CC reading may use explicit complete relevant sections with definitions/dependencies; CDC author still personally reads complete CURRENT notes/design/owning plans/ledgers and applicable source/guidance before every prompt.
+
+Full06 Scale/errors/recognizers/atomic changes and all270 requests remain;07 still owns shared entry/lexeme reader and ALL SIX checked wires/canonical keys. A03–A06/all project rows stay open. Actual arc assembly/retrospective and NEW separate fresh final review remain required, including N01/declaration limits and permanent04 chronology under unchanged criteria; no later-arc/Main/remote authority. Prior accepted05 process findings and the specific G02 source-only guard recipe carry forward, without measured-effectiveness claims.
+
+- 2026-12-13 v1.15 — Prepare concrete06 against accepted05 and bind its exact APIs/oracles/ownership plus scoped complete intake. Preserve all original scope/gates and later owners; no implementation or independent acceptance claimed.
