@@ -390,7 +390,7 @@
 (func
   chord-equal?
   :args
-  (:any a :any b)
+  (:object a :object b)
   :returns
   :boolean
   :body
@@ -427,7 +427,7 @@
 (func
   with-chord-root
   :args
-  (:any chord :any pitch)
+  (:object chord :any pitch)
   :returns
   :any
   :body
@@ -448,7 +448,7 @@
 (func
   with-chord-octave
   :args
-  (:any chord :any octave)
+  (:object chord :any octave)
   :returns
   :any
   :body
@@ -469,7 +469,7 @@
 (func
   with-chord-kind
   :args
-  (:any chord :any quality :any number)
+  (:object chord :any quality :any number)
   :returns
   :any
   :body
@@ -490,7 +490,7 @@
 (func
   with-chord-inversion
   :args
-  (:any chord :any inversion)
+  (:object chord :any inversion)
   :returns
   :any
   :body
@@ -561,7 +561,7 @@
 (func
   chord-pitch-classes
   :args
-  (:any chord)
+  (:object chord)
   :returns
   :array
   :body
@@ -580,7 +580,7 @@
 (func
   chord-notes
   :args
-  (:any chord)
+  (:object chord)
   :returns
   :any
   :body
