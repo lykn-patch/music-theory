@@ -1,0 +1,88 @@
+(import "music-theory"
+  (make-pitch make-note make-interval interval-from-semitone default-interval
+   pitch-class format-pitch absolute-semitones interval-equal? simple-interval
+   invert-interval transpose-pitch-up transpose-pitch-down pitch-from-interval
+   pitch-from-interval-down second-note-from second-note-down-from
+   intervals-to-notes intervals-to-notes-reverse format-interval
+   interval-between parse-pitch-prefix))
+
+(func require-true :args (:boolean condition :string label) :returns :void
+  :body (if (not condition) (throw (new Error label))))
+(func value-of :args (:object result) :returns :any :body
+  (require-true (= result:tag "Ok") "expected Ok") result:value)
+(func require-equal :args (:any actual :any expected :string label) :returns :void
+  :body (require-true (= (JSON:stringify actual) (JSON:stringify expected)) label))
+(func raw-interval :args (:number count) :returns :object :body
+  (value-of (make-interval
+    (obj :semitone-count count :quality "Augmented" :number "Second" :step "Half"))))
+(func require-type-error :args (:function operation) :returns :void :body
+  (bind caught (cell false))
+  (try (operation)
+    (catch failure
+      (if (= failure:name "TypeError") (reset! caught true) (throw failure))))
+  (require-true (express caught) "expected persistent TypeError"))
+
+(bind bytes (Array:from (obj :length 256) (fn (:any ignored :number index) index)))
+(bind pcs (Array:from (obj :length 12) (fn (:any ignored :number index) index)))
+(for-of pc pcs
+  (bind pitch (value-of (make-pitch "C" pc)))
+  (for-of count bytes
+    (bind interval (raw-interval count))
+    (bind up (% (+ pc (% count 12)) 12))
+    (bind down (% (+ (- pc (% count 12)) 12) 12))
+    (require-equal (pitch-class (transpose-pitch-up pitch interval)) up "all-byte pitch up")
+    (require-equal (pitch-class (transpose-pitch-down pitch interval)) down "all-byte pitch down")
+    (require-equal (pitch-class (pitch-from-interval pitch interval)) up "all-byte up alias")
+    (require-equal (pitch-class (pitch-from-interval-down pitch interval)) down "all-byte down alias")
+    (bind expected-simple (? (<= count 12) count (? (= (% count 12) 0) 12 (% count 12))))
+    (require-equal (get (simple-interval interval) "semitoneCount") expected-simple "all-byte simple")
+    (require-equal (get (value-of (invert-interval interval)) "semitoneCount")
+      (? (= count 12) 12 (% (- 12 (% count 12)) 12)) "all-byte invert")))
+
+(bind zero (default-interval))
+(bind one (value-of (interval-from-semitone 1)))
+(bind b255 (value-of (make-note (value-of (make-pitch "B" 0)) 255)))
+(bind c0 (value-of (make-note (value-of (make-pitch "C" 0)) 0)))
+(bind unusual (value-of (make-note (value-of (make-pitch "C" 13)) 7)))
+(require-equal (value-of (second-note-down-from zero unusual)) unusual "zero down spelling")
+(require-equal (format-pitch (transpose-pitch-down unusual:pitch zero)) "C#" "Pitch zero canonical")
+(bind negative (value-of (make-note (value-of (make-pitch "C" -128)) 0)))
+(bind negative-result (second-note-down-from one negative))
+(require-equal negative-result:error:tag "UnrepresentableNote" "negative sound error family")
+(require-equal negative-result:error:absolute-semitones -117 "negative sound exact target")
+(require-equal (format-pitch negative-result:error:pitch) "D#" "negative sound positive modulo")
+
+(genfunc counted-intervals :args (:object counter) :yields :object :body
+  (set! counter:count (+ counter:count 1)) (yield zero)
+  (set! counter:count (+ counter:count 1)) (yield one)
+  (set! counter:count (+ counter:count 1)) (yield zero))
+(bind up-count (obj :count 0))
+(bind failed-up (intervals-to-notes b255 (counted-intervals up-count)))
+(require-equal up-count:count 2 "upward iterable stops consuming at first production error")
+(require-equal failed-up:error:absolute-semitones 3084 "upward first exact error")
+(require-true (not (Object:hasOwn failed-up "value")) "no partial success")
+(bind reverse-count (obj :count 0))
+(bind failed-reverse (intervals-to-notes-reverse c0 (counted-intervals reverse-count)))
+(require-equal reverse-count:count 3 "reverse collects before descent")
+(require-equal failed-reverse:error:absolute-semitones 11 "reverse exact first error")
+
+(for-of bad (array null "1" false NaN Infinity (- Infinity) 1.5 -1 256)
+  (bind rejected (interval-from-semitone bad))
+  (require-equal rejected:tag "Err" "bad numeric returns Err")
+  (require-true (Object:is rejected:error:value bad) "offending value identity"))
+(require-type-error (fn () (simple-interval (obj :tag "Interval" :semitone-count 256
+  :quality "Major" :number "Second" :step null))))
+(require-type-error (fn () (intervals-to-notes c0 (array (obj :tag "Interval")))))
+(require-type-error (fn () (transpose-pitch-up (obj :tag "Pitch" :letter "C" :accidental 128) one)))
+(bind cb (value-of (make-pitch "C" -1)))
+(bind cb4 (value-of (make-note cb 4)))
+(bind line (value-of (intervals-to-notes cb4 (array one one))))
+(require-equal (line:map absolute-semitones) (array 59 60 61) "coupled line sounds")
+(require-true (Object:isFrozen line) "line frozen")
+(for-of note line
+  (require-true (Object:isFrozen note) "note frozen")
+  (require-true (Object:isFrozen note:pitch) "pitch frozen"))
+(bind clef (value-of (parse-pitch-prefix "C𝄪𝄞minor")))
+(require-equal (array clef:token clef:suffix clef:end-utf16 clef:end-utf8)
+  (array "C𝄪" "𝄞minor" 3 5) "accepted scalar regression retained")
+(console:log "CDC interval probe PASS: 3072 raw Pitch cases, lazy first-error, negative sound, guards, ownership and Unicode")

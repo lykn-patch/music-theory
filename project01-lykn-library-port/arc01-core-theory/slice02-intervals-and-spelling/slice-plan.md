@@ -1,7 +1,7 @@
 ---
 slice: slice02-intervals-and-spelling
 status: active
-version: 1.0
+version: 1.1
 depends-on: [slice01-spelled-pitch-and-sound]
 ---
 
@@ -21,7 +21,7 @@ Binding API adaptation: make-interval takes an untyped options object {semitoneC
 
 CDC loaded complete current notes129lines, design76, project plan96/ledger15, complete arc plan/ledger; complete accepted source4modules,3tests/example/README and Slice01 review/retro. Read complete Rust interval527/errors16/test_interval475/test_compound96/test_between139 and exact Pitch85–128/199–242. Required-data inspected154row source-map interval/note projection; original survey flags are not upgraded. Read stable SDK skill (recovered200–345), philosophy principles and remainder/host contract, scoped language sections recorded in prompt; actual setup inspected in ignored project.local.json. Framework sizing/layout/topdown/prompt-authoring/roles/autonomous/ledger/verification/review/validation rules applied. Earlier combined reads clipped output; recovered required extents before drafting. Nonrelevant chapters were not read in full.
 
-Readiness: source-grounded, design-complete, guideline-applied, executable and falsifiable. Approximate packet20k–25k tokens plus implementation/tests10k–15k and correction headroom fits fresh CC context; one new domain module and focused test/example/doc increment. No new investigation or budget questionnaire. No unsupported toolchain/host claim.
+Readiness: source-grounded, design-complete, guideline-applied, executable and falsifiable. The initial unmeasured20k–25kpacket/10k–15kimplementation estimate is historical and explicitly corrected below; it does not establish context fit. This is one domain module and focused test/example/doc increment. No new investigation or budget questionnaire. No unsupported toolchain/host claim.
 
 ## Verification and exit
 
@@ -31,10 +31,21 @@ Durable artifacts default to artifacts/: execution.md records concise intake, ac
 
 ## Assignment history
 
-- Initial cc-prompt.md, 2026-12-12, predecessor none, current assignment; prepared pending Root planning commit and dispatch. Refinement count0of5. Preserve issued prompt. CC return is proposed-done until independent review.
+- Initial cc-prompt.md, 2026-12-12, predecessor none; issued at21ec55d, source9e6f798 returned by independent review for R01/R02/R03. Initialpass0; preserved.
+- cc-prompt-iteration01.md, 2026-12-12, predecessor cc-prompt.md, bounded idiom/docs/close refinement1of5; CURRENT assignment on Root commit/dispatch, not yet accepted.
 
-2026-12-12 dispatch: initial cc-prompt.md at planning21ec55d757fbdd8fc2edfc9184bd1aac7860dae2 issued to actual CC /root/lykn_arc01_cdc02/interval_cc, OpenAI gpt-6-luna/high fresh context. Assignment ACTIVE. CC exclusively owns source/build/test/loaders until explicit return; CDC retains planning, Root all Git/index/setup.
+2026-12-12 dispatch: initial cc-prompt.md at planning21ec55d757fbdd8fc2edfc9184bd1aac7860dae2 issued to actual CC /root/lykn_arc01_cdc02/interval_cc, OpenAI gpt-6-luna/high fresh context. Assignment was ACTIVE at this historical dispatch. CC exclusively owned source/build/test/loaders until explicit return; CDC retains planning, Root all Git/index/setup.
 
 ## Author read-extent correction — 2026-12-12
 
 CDC found a precise timing limitation in its own initial SDK-skill reading: the first combined output clipped the Bindings/Mutation middle, and the pre-issue recovery started at200; the remaining160–199 boundary was visibly reloaded only after21ec55d dispatch. Current160–210 read completes that gap, but does not retroactively establish complete required-full reading before authoring. Core/anti/value/type/function guide sections covering the same binding/cell/ownership rules were fully read before issue; issued behavior/recipe is unchanged. This procedural limitation belongs to CDC, not CC. Independent source review must still inspect actual use, and closing retrospective must evaluate the repeated truncation-boundary mechanism without inventing source rework. Earlier readiness wording is qualified by this correction.
+
+## Sizing-estimate correction — 2026-12-12
+
+The initial approximate20–25ktoken packet estimate was not measured and must not be treated as evidence of context fit. Fresh04author measured its actual selected full shared text/primary bodies/guides at roughly108.7ktokens using chars/4, before current product/ownopen-set/implementation/recovery; this is a rough04subtotal, not a measured02token count or selected-model capacity. Actual context capacity was not established. No retroactive fit claim follows. Future03/04CCmanifests must bound shared non-owning documents to complete exact relevant sections where governing rules permit; AUTHOR still reads complete current detailed notes/design/governingplans+ledgers and actual required source/guides, CCownprompt/plan/ledger remain full, all detailed musical/error/numeric/wire/ordering/ownership/oracles retained. Further usable source-backed re-slicing is preferred to omission. This corrects planning confidence, not the source acceptance standard; independent current candidate proof remains mandatory.
+
+## Current independent review and assignment — 2026-12-12
+
+Initial source9e6f798b998553190b9351ede725a08349aab970 RETURNED for R01sourceidioms/R02docs/R03namedbubbleup in cdc-verification.md after actual independent native20/0normal+stripped+restored, all11filegates/docscompile2/2/examples/dist and expanded3072casefreshstagedprobe. No musical defect found in checked scope. All6rows stayopen. Current assignment becomes cc-prompt-iteration01.md on Root planning commit/dispatch; predecessor cc-prompt.md at21ec55d. Refinement1of5, initialhistorypreserved. Correction source allowlist ONLY interval.lykn andREADME.md; no CDCproductrepair. Corrected doerclose retains failed/nonconformingroutes and exact6rowwalk/bubbleup.
+
+2026-12-12 v1.1 — Actual independent review returned9e6f798 after complete native/public proof; preserved iteration01 resolves mandatory idioms/accurate teaching/namedbubbleup, no musicalpolicy or APIchange. Author fullcurrentreads completed before correctiveprompt; CCsharednorms scoped explicitly to retain headroom without omitting contracts. Root commits TWOsourcepaths on correction, selectedroles/custodyunchanged.
