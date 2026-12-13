@@ -1,7 +1,7 @@
 ---
 arc: arc01-core-theory
 status: active
-version: 1.8
+version: 1.9
 depends-on: []
 ---
 
@@ -13,7 +13,7 @@ A consumer imports a real Lykn library and can retain written pitch identity, co
 
 Destination: `release/0.1.x`, with package source proposed under `packages/music-theory/`. Consume pinned mt-rs 0.7.0 note/interval/chord/scale and their public tests; consult [design](../design.md) and the post-merge Lykn 0.6 guides/compiler. The roadmap intentionally keeps later detailed slice plans and prompts uncreated until ready.
 
-## Capability slices (01–03 accepted; 04–07 unopened)
+## Capability slices (01–03 accepted; 04 open; 05–07 unopened)
 
 | Slice | Usable result | Prerequisite and proof spine |
 | --- | --- | --- |
@@ -234,3 +234,9 @@ Note/Interval/Chord source formatter, cause and explicit structural error-equal?
 Inspect ignored S/project.local.json: testing macro ->T/source/target/lykn/dist/testing/ DIRECTORY; jsr:@lykn/lang ->T/source/target/lykn/build/lang/mod.js FILE; exact absolute S/target/lykn/packages/lang/mod.js docs key ->same FILE. Literal runtime lyknlink-directory bug is external, no local toolchain repair. Native docs harness compiles blocks ONLY even tagged run; separate tests/examples/consumer supply assertion runtime proof. Native build has NO strip option: individually compile EVERY current package source --strip-assertions to ACTUAL target/lykn/build/music-theory relative JS paths, native tests/probe against actual imports, capture hashes after loaders; finally explicitly compile SAME sources normal SAME paths and retest even on failure. Incremental build alone is not restoration proof. Dist after restoration. Fresh consumer outside S in /private/tmp, ONLY public music-theory -> actual staged mod.js mapping, no source/SDK/test overlays; inspect effective config/staged relative edges. No Bitwig/registry compatibility claim from this.
 
 **Final gate/stop.** Close each 04–07 only after actual independent evidence, complete original rowwalk, preserved failures/prompts/retrospective and current parent update. A03/A04 original first-five fields remain VERBATIM/OPEN through every owner including 07. After all capabilities, CDC assembles actual arc close/retrospective, full 35-core-row/source/API/enum/error/output/wire reconciliation and useful coupled public staged operation across spelling/parsing/interval/Chord+Scale realization+updates/contextual keys/MIDI/error/output/wire in normal and actual stripped/restored modes. Child-closed pointers alone cannot close A05/A06. Root obtains a FRESH separate selected Sol6.1/high independent composition review of that assembly; only actual pass closes arc rows/bubbles to active Project01. Stop at Arc01, no Arc02/Main product integration/push/tag/publish/release/sibling edits.
+
+## Current CDC04 and recognition/output open set — 2026-12-12 v1.9
+
+Fresh selected coordinator /root/lykn_arc01_cdc04 owns design/planning/retrospective/whole remaining Arc01 assembly from clean planning 5a5870d and source c82ce1b. Complete personal current author intake and concrete routine D01 array/diagnostic/module/teaching choices are recorded in design.md and the owning slice04-chord-recognition-and-output/slice-plan.md. The full 04 open set awaits Root planning commit before fresh selected Luna6/high dispatch; no 04 source implemented or accepted. One source/loader owner, Root ALL Git/index/setup, separate selected Sol6.1/high candidate review and NEW final arc composition gate persist. All six 04 rows open; A01/A02 only done, A03–A06 and all nine project rows open. Current source/output remains accepted 03/NORMAL. Held 05/06 author still requires accepted 04 and fresh current intake; 07 wire decisions remain owned and pending. Continue 04–07 through actual arc close; stop before Arc02, Main integration or remote actions.
+
+- 2026-12-12 v1.9 — Open 04 after complete current source/guidance readiness. Exact 24-pattern recognition, source grammar, generic Notes output and source-error equality are the useful increment; all remaining owners and original parent first five fields unchanged.

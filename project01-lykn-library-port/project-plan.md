@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.8
+version: 1.9
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01–03 independently accepted cda02037/17625a6/c82ce1b; remaining04–07 delivery and arc gates open |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01–03 independently accepted cda02037/17625a6/c82ce1b; 04 open; remaining04–07 delivery and arc gates open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -140,3 +140,9 @@ CDC03 retains design/planning/retrospective/whole-arc assembly; CC/reviewer stop
 Root committed the complete 03 close as planning 09d0b4966338c717f5a6ab4bb02fec74655dfc3c; accepted clean source is c82ce1b01c03ed35edeec28cda2b25efb774f4c6. CDC03 accumulated full initial/corrective author intake, two reviews, closing/retrospective and further source-fidelity checks. Root agreed to a fresh selected OpenAI gpt-6.1-sol/high coordinator BEFORE 04 authoring, preserving coherent implementation/recovery/review headroom rather than narrowing the packet. This is not a model-capacity estimate or an Arc01 endpoint. No 04 tree or prompt exists. WHOLE remaining04–07 and actual arc assembly/retrospective/fresh separate gate remain authorized and required.
 
 CDC03 /root/lykn_arc01_cdc03 will explicitly release ALL planning/source/loader mutations and stop after Root's exact two-plan handoff commit/receipt. Root retains every Git/index/ref/worktree mutation and will record the actual replacement identity. Old 03 CC/reviewer already stopped all writes/loaders. The Arc plan's new “Fresh coordinator handoff after accepted03” supplies exact current inputs, binding 04 APIs/source methods/oracles, remaining readiness decisions, held05/06 refresh and final gate. Replacement must personally read full CURRENT notes/design/governing plans/ledgers and applicable actual source/tests/guidance before any initial/corrective prompt; this handoff is navigation, not that reading. No iteration reset, source repair, Main integration or external-action authority follows.
+
+## Current CDC04 and recognition/output open set — 2026-12-12 v1.9
+
+Fresh selected coordinator /root/lykn_arc01_cdc04 owns design/planning/retrospective/whole remaining Arc01 assembly from clean planning 5a5870d and source c82ce1b. Complete personal current author intake and concrete routine D01 array/diagnostic/module/teaching choices are recorded in design.md and the owning slice04-chord-recognition-and-output/slice-plan.md. The full 04 open set awaits Root planning commit before fresh selected Luna6/high dispatch; no 04 source implemented or accepted. One source/loader owner, Root ALL Git/index/setup, separate selected Sol6.1/high candidate review and NEW final arc composition gate persist. All six 04 rows open; A01/A02 only done, A03–A06 and all nine project rows open. Current source/output remains accepted 03/NORMAL. Held 05/06 author still requires accepted 04 and fresh current intake; 07 wire decisions remain owned and pending. Continue 04–07 through actual arc close; stop before Arc02, Main integration or remote actions.
+
+- 2026-12-12 v1.9 — Open 04 after complete current source/guidance readiness. Exact 24-pattern recognition, source grammar, generic Notes output and source-error equality are the useful increment; all remaining owners and original parent first five fields unchanged.
