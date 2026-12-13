@@ -1,6 +1,6 @@
 ---
 slice: slice03-chord-realization
-status: planned
+status: active
 version: 1.0
 depends-on: [slice02-intervals-and-spelling]
 ---
@@ -11,7 +11,7 @@ A public consumer constructs every source Chord kind, inspects the unchanged roo
 
 ## Current baseline, roles and ownership
 
-Operator's 2026-12-12 whole-Arc01 Autonomous authorization and selected OpenAI CDC gpt-6.1-sol/high, CC gpt-6-luna/high persist. Coordinating CDC is /root/lykn_arc01_cdc03. Root /root owns ALL Git/index/ref/worktree mutations and SDK setup. Source /Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x is clean accepted17625a663ff4ec32772dd947de62ab5fb9f751b5. Planning starts clean d16f541b06a226ba3422dd33d6839be93f2da040; Rust reference b5fc62a80ecf242abe8596e52b31655f44e3589a is read-only. Actual fresh selected CC context is recorded at dispatch; one writer/loader owner transfers CDC -> CC -> independent reviewer explicitly. Fresh selected Sol6.1/high review has its own actual identity and source cutoff in cdc-verification.md; reviewers do not repair product. CDC retains design/retrospective/parents; final fresh separate arc gate remains Root-obtained.
+Operator's 2026-12-12 whole-Arc01 Autonomous authorization and selected OpenAI CDC gpt-6.1-sol/high, CC gpt-6-luna/high persist. Coordinating CDC is /root/lykn_arc01_cdc03. Root /root owns ALL Git/index/ref/worktree mutations and SDK setup. Source /Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x is clean accepted17625a663ff4ec32772dd947de62ab5fb9f751b5. Planning starts clean d16f541b06a226ba3422dd33d6839be93f2da040; Rust reference b5fc62a80ecf242abe8596e52b31655f44e3589a is read-only. Actual selected CC context /root/lykn_arc01_cdc03/chord_cc was dispatched from planning b0424dbc4cccc7d3c849cdd2fdb61420c90f10be; one writer/loader owner transfers CDC -> CC -> independent reviewer explicitly. Fresh selected Sol6.1/high review has its own actual identity and source cutoff in cdc-verification.md; reviewers do not repair product. CDC retains design/retrospective/parents; final fresh separate arc gate remains Root-obtained.
 
 Pinned SDK source99a09c7f66f595b3b1135d328475b50b3e6c1a5c, CLI SHA2565e39842d98792c3253566d01edc3840345e2dbf408ca80a28bfbab5ba3ce0c61 and Deno2.9.6 at /tmp/lykn-music-theory-toolchain-99a09c7f. Every native subprocess prepends build/debug and runtime to inherited PATH and sets DENO_DIR to its deno-cache. Accepted ignored project.local.json macro DIRECTORY/runtime FILE/absolute docs FILE mappings remain. No SDK rebuild/clean, moving compiler, sibling guide edit, raw runtime bypass or generated-JS patch. No guide-merge completion notification at author cutoff.
 
@@ -45,4 +45,4 @@ Readiness: source-grounded, design-complete, executable and discriminating for t
 
 ## Assignment history
 
-Initial cc-prompt.md: draft before Root planning commit, not yet issued. Refinement0of5. Current assignment will become cc-prompt.md at dispatch. No close or verification success pre-created.
+Initial cc-prompt.md issued 2026-12-12 from planning b0424dbc4cccc7d3c849cdd2fdb61420c90f10be to /root/lykn_arc01_cdc03/chord_cc, OpenAI gpt-6-luna/high, fork-none. Predecessor none; reason: accepted02 enables programmaticChord. Current assignment: cc-prompt.md, active implementation, refinement0of5. Source/build/test/loader custody transfers exclusively CDC03 -> CC on this dispatch; Root keeps all Git/index/setup. Issued prompt bytes are now immutable. No close or verification success is pre-created.
