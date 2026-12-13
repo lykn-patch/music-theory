@@ -1,7 +1,7 @@
 ---
 arc: arc01-core-theory
-status: active
-version: 1.19
+status: closed
+version: 1.20
 depends-on: []
 ---
 
@@ -13,7 +13,7 @@ A consumer imports a real Lykn library and can retain written pitch identity, co
 
 Destination: `release/0.1.x`, with package source proposed under `packages/music-theory/`. Consume pinned mt-rs 0.7.0 note/interval/chord/scale and their public tests; consult [design](../design.md) and the post-merge Lykn 0.6 guides/compiler. The roadmap intentionally keeps later detailed slice plans and prompts uncreated until ready.
 
-## Capability slices (01–07 accepted; assembled candidate awaiting fresh final gate)
+## Capability slices (01–07 accepted; Arc01 independently CLOSED)
 
 | Slice | Usable result | Prerequisite and proof spine |
 | --- | --- | --- |
@@ -391,3 +391,14 @@ This replaces the prior pending-assembly current status, preserving its historic
 Final gate must reproduce the WHOLE coupled staged task/current mode integrity and assess all35 map entries, current source/traits/adaptations, seven child reviews/actual retrospectives, accumulated plan changes and honest project bubble-up. Permanent04 false pre-edit claims/late recovery, actual05–07 held-intake/body/readback/command/data/source-form/teaching failures and the assembler's own callback-arity failure/recovery remain visible, without causal/model/efficiency claims. Explicitly reconcile unchanged A06/S05 package limits: generated Apache/upstream metadata despite exact original MIT,15 concrete build declarations/mod absent versus16 forwarding stage stubs/no proved typed facade. No TS behavior/new failure/host/registry/release-ready claim or SDK/generated/source-facade remedy; future projectP06/Arc06 owns external package/toolchain remedy/publication.
 
 - 2026-12-13 v1.19 — Actual current-scale core assembly/map/task/native proof and cross-child retrospective supplied for NEW independent final gate; all original criteria and final-close separation preserved. No Arc02/Main integration/remote/publication/release authority.
+
+
+## Independently CLOSED Arc01 — 2026-12-13 v1.20
+
+This supersedes v1.19's pending final-gate status while preserving that actual assembled-candidate history. Frozen source1c1b410f84d96f17811e1f70dbe23f5467684005 and actual assembly23d165a630bf33a0071d81b1f1fa40aee4126121 received NEW separate fresh selected Sol6.1/high /root/lykn_arc01_fresh_final ACCEPT, committedde5de8814308311aae92a085c2a61708d6b41391. CDC personally read complete151-LF final record before applying formal closure. All ORIGINAL A01–A06 DONE/first5fields unchanged; all seven child slices closed,35-input/method/trait/API/error/output/wire map and WHOLE useful public task/actual synthesized retrospective complete. Independent full111/task/probe NORMAL/ACTUAL16-strip/explicit same16 restore/NEW outside staged fulltask/current hashes and all37 static/docs9/seven examples establish the current bounded result; documentation remains compilation-only. Source clean1c1/all16 buildstageNORMAL, all operational roles released/no process.
+
+Final A06/S05 explicitly reconciles unchanged bounded useful-core/runtime criteria with N01 unresolved medium packaging/publication defect and declaration/no-proved-typed-facade limitation. Exact original MIT is retained; futureP06/Arc06 owns external SDK/package remedy/publication, no source/generated workaround or TS/host/release-ready claim. Serious04 false pre-edit assertions/late recovery and all actual05–07/assembler/reviewer failures remain permanent; acceptance does not certify historical timing/cognition or process effectiveness. Actual final closing-report/CDC-retrospective append records the independent result, complete seven-slice/silent-drop/plan-change/project bubble-up walk and recommendations.
+
+ALL nine project rows remain OPEN; Arc01 delivered only its core capability, not full14-module/154-input/all-arc/host/packaging/Operator project acceptance. No new arc/resequencing is needed. Later arcs remain roadmap-only and this run STOPS at Arc01 close: no Arc02 execution/Main integration/remote push/tag/publication/release or SDK/sibling mutation.
+
+- 2026-12-13 v1.20 — NEW fresh independent final gate ACCEPT and actual formal Arc01 close; unchanged original criteria, retained process/package limits and full project obligations. Whole authorized first-arc endpoint reached; no next-stage execution.
