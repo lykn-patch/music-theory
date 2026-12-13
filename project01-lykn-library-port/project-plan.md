@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.6
+version: 1.7
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01/02 independently accepted cda02037/17625a6, remaining03–07 and arc gates open |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01/02 independently accepted cda02037/17625a6, 03 open set prepared; remaining03–07 delivery and arc gates open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -120,3 +120,9 @@ Current sequence is03 programmatic Chord;04 recognition/Notes output/Note-Interv
 ### Fresh coordinator handoff after accepted02 — 2026-12-12
 
 Planning close/currentv1.6 is committed at `7b2c00350ea5d46d57dbac4cdf6d7fc31abfd1e4`; source accepted/clean17625a6, outputs NORMAL. CDC02 accumulated complete author/reviewer/source/guidance context and will stop all planning/source/loader mutations on Root's exact two-file handoff commit/receipt. Root will staff a fresh selected OpenAI Sol6.1/high coordinator before03 authoring, preserving WHOLE remaining Arc01 through03–07, independent composition and retrospective. No03 prompt/tree exists; no iteration reset or scope reduction. Root keeps Git/index/setup, one selected Luna6/high CC owns source/loaders while active. The current arc-plan handoff gives exact Chord readiness/source extents, held scale_author identity/cutoff, toolchain/custody and final fresh separate gate. Replacement must perform its own complete current author intake rather than treat that handoff as source reading.
+
+## Current CDC03 and next Chord increment — 2026-12-12 v1.7
+
+Fresh selected CDC /root/lykn_arc01_cdc03 has personally loaded current governing notes/design/plans/ledgers, prior01/02 review/retrospectives, current source/tests and pinned programmaticChord source/guidance. Slice03 open set is arc01-core-theory/slice03-chord-realization/. Source accepted17625a6 remains unchanged; no03 delivery is accepted. Root retains all Git/index/setup, selected fresh Luna6/high CC receives sole source/loader custody at dispatch, selected independent Sol6.1/high reviewer follows committed candidate. Whole remaining03–07 and final fresh separate arc composition gate remain authorized and required. No guide merge notification; stable99a guidance/compiler retained.
+
+- 2026-12-12 v1.7 — Source-backed03 programmaticChord open set prepared by fresh CDC03, with all48recipes, spelled/register inversions, immutable updates and bounded complete intake. Later owners and every original criterion unchanged.

@@ -1,7 +1,7 @@
 ---
 arc: arc01-core-theory
 status: active
-version: 1.6
+version: 1.7
 depends-on: []
 ---
 
@@ -13,7 +13,7 @@ A consumer imports a real Lykn library and can retain written pitch identity, co
 
 Destination: `release/0.1.x`, with package source proposed under `packages/music-theory/`. Consume pinned mt-rs 0.7.0 note/interval/chord/scale and their public tests; consult [design](../design.md) and the post-merge Lykn 0.6 guides/compiler. The roadmap intentionally keeps later detailed slice plans and prompts uncreated until ready.
 
-## Capability slices (01 and 02 accepted; 03–07 unopened)
+## Capability slices (01 and 02 accepted; 03 planned; 04–07 unopened)
 
 | Slice | Usable result | Prerequisite and proof spine |
 | --- | --- | --- |
@@ -176,3 +176,9 @@ Next03 open set must include detailed implementation spine, exact allowed source
 Inspect ignored source project.local.json: testing→SDKdist/testing/ DIRECTORY, runtime jsr:@lykn/lang→SDKbuild/lang/mod.js FILE, exact absolute source target/lykn/packages/lang/mod.js docs key→same FILE. Literal runtime lyknlink writes wrong DIRECTORY; documented external runner issue, no repair here. Normal build has no strip option: compile EVERY current package source individually to its ACTUAL target/lykn/build/music-theory/<relative>.js with --strip-assertions; native tests/probe must import these files, then explicitly compile SAME files WITHOUTstrip to SAME paths, retest; incremental build alone can retain stripped output. Restore even on failure. Current five package outputs are NORMAL; native dist follows restoration. New modules expand this population. Actual docs output nested target/lykn/target/lykn/test/doctest. No core runtime SDK/Deno/host imports, provisional local package only, full original MIT notice preserved.
 
 **Final gate and endpoint.** Close each03–07 with actual independent evidence, complete row walk, preserved failures/prompts, bubble-up and required CDC retrospective; update current parent body/version before affected next prompt. Do not promote child pointers to current-scale composition. After all remaining capabilities, assemble actual arc closing report/retrospective and complete35row/API/enum/error/output/wire mapping plus coupled public/staged normal/stripped proof across parsing, spelling, intervals, Chord/Scale updates/realization, contextual keys, MIDI and output/wire failures. Root obtains FRESH separate selected Sol6.1/high independent arc-composition gate; only then close A05/A06, reconcile A03/A04 including07, and bubble up while Project01/later arcs remain active/open. Stop at Arc01 close: no Arc02, Main product integration, push/tag/publish/release or sibling product edits.
+
+## Current CDC03 and programmatic Chord open set — 2026-12-12 v1.7
+
+Actual coordinating CDC /root/lykn_arc01_cdc03, OpenAI gpt-6.1-sol/high, acknowledged source17625a6/planningd16f541 and owns planning/design/retrospective/assembly. Root keeps all Git/index/setup; CDC has made no product repairs or loader mutation. Complete current author intake and exact scoped CC intake are in slice03-chord-realization/slice-plan.md and cc-prompt.md. Initial03 open set awaits Root planning commit before selected fresh gpt-6-luna/high dispatch; actual context recorded then. Six child rows open; all parent first-five fields unchanged. Fresh separate arc gate remains mandatory.
+
+- 2026-12-12 v1.7 — Open03 programmaticChord useful increment after complete current source/guidance intake; full48recipes, exact full caches and five Gmajor9 inversions bind the assignment. No delivery accepted, later04–07 owners unchanged.

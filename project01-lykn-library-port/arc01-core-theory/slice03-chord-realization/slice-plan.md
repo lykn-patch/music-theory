@@ -1,0 +1,48 @@
+---
+slice: slice03-chord-realization
+status: planned
+version: 1.0
+depends-on: [slice02-intervals-and-spelling]
+---
+
+# Programmatic chords with spelling and registered inversions
+
+A public consumer constructs every source Chord kind, inspects the unchanged root-position recipe, realizes spelled inverted notes and replaces inputs immutably. Delivery is a locally committed, independently accepted increment on release/0.1.x; Main integration/publication is outside authority.
+
+## Current baseline, roles and ownership
+
+Operator's 2026-12-12 whole-Arc01 Autonomous authorization and selected OpenAI CDC gpt-6.1-sol/high, CC gpt-6-luna/high persist. Coordinating CDC is /root/lykn_arc01_cdc03. Root /root owns ALL Git/index/ref/worktree mutations and SDK setup. Source /Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x is clean accepted17625a663ff4ec32772dd947de62ab5fb9f751b5. Planning starts clean d16f541b06a226ba3422dd33d6839be93f2da040; Rust reference b5fc62a80ecf242abe8596e52b31655f44e3589a is read-only. Actual fresh selected CC context is recorded at dispatch; one writer/loader owner transfers CDC -> CC -> independent reviewer explicitly. Fresh selected Sol6.1/high review has its own actual identity and source cutoff in cdc-verification.md; reviewers do not repair product. CDC retains design/retrospective/parents; final fresh separate arc gate remains Root-obtained.
+
+Pinned SDK source99a09c7f66f595b3b1135d328475b50b3e6c1a5c, CLI SHA2565e39842d98792c3253566d01edc3840345e2dbf408ca80a28bfbab5ba3ce0c61 and Deno2.9.6 at /tmp/lykn-music-theory-toolchain-99a09c7f. Every native subprocess prepends build/debug and runtime to inherited PATH and sets DENO_DIR to its deno-cache. Accepted ignored project.local.json macro DIRECTORY/runtime FILE/absolute docs FILE mappings remain. No SDK rebuild/clean, moving compiler, sibling guide edit, raw runtime bypass or generated-JS patch. No guide-merge completion notification at author cutoff.
+
+## Scope and concrete shape
+
+Binding API is design.md 'Chord/output binding API preparation' read with 'Current v1.6 capability owners'. Implement make-chord(options), default-chord, CHORD-QUALITIES/NUMBERS, both enum formatters, chord-equal?, chord-intervals-for-kind, chord-pitch-classes, chord-notes and with-chord-root/octave/kind/inversion. All48recipes/full canonical Interval metadata and immutable/copy/freeze invariants are required. Root/quality/number required; octave4/inversion0 defaults only for undefined; validate options -> root -> quality -> number -> octave -> inversion; byte validation precedes modulo actual tones. Complete cache guards persist after stripping. Source getters map immutable fields; Chord.Note wraps the exact solver error cause.
+
+Recommended chord.lykn imports only lower-level Result/Pitch/Note/Interval. Copy/freeze known domain shapes; retain all caches. Rebuild via checked factory on replacement, preserving original on failure and renormalizing after kind changes. Spell cumulative PCs with source desired-letter offsets, fallback beyond single accidental, rotate spelled absolute targets, anchor first spelling at stored written octave, translate every target, then repeatedly add12 until strictly ascending. No MIDI gate and no partial successful notes.
+
+Current03 excludes ALL recognition/from-interval/from-string/identify/text prefixes, Notes adapter/error formatters (04), contextual Pitch/KeySignature/vocabulary (05), Scale (06), wires/structural canonical keys (07). Internal chord-shape?/copy-validated-chord/spelled-chord-tones may be exported from chord module for later owners, excluded from facade. No dependency from construction to recognition or from low-level modules upward.
+
+Source allowlist: packages/music-theory/chord.lykn (new), packages/music-theory/mod.lykn, test/chord_test.lykn (new), test/public_consumer_test.lykn, examples/chord-inversion.lykn (new), README.md. Existing product bodies/tests/examples/setup/license remain; README teaches exact new API call shapes and migrates historical wire05 owner pointer to07. No other source path without CDC resolution. Supporting artifacts: artifacts/execution.md for intake/readback/native results and source-to-export/test mapping; reviewer may add one focused public Lykn probe there for a concrete check not otherwise exercised. First-class close/review/retro remain slice root. Generated/scratch output stays ignored or owned /tmp.
+
+## Verification and exit
+
+Six ledger rows govern. Actual expected48table, all spelling fixtures and five Gmajor9 inversion vectors are in pinned Rust test_chord/test_enharmonics and the initial prompt. Check full metadata, equality, repeated PCs, raw255modulo/then kind change, failed numeric updates preserving old usable value and forged complete-cache misuse. Bmajor255 constructs/PCs successfully but notes fail Chord.Note(UnrepresentableNote D#,3087); this must not turn into MIDI failure or constructor rejection.
+
+Native build; complete test suite (all current20 retained); native check/fmt --check every package/test/example Lykn source and lint packages/music-theory test examples; README docs compilation with0skips (not assertion runtime proof); all three examples; native dist after restoration; fresh standalone consumer with ONLY music-theory -> staged mod.js mapping exercises actual Chord inversion/update plus old spelling/interval/MIDI/Unicode controls. Individually compile EVERY current package source to ACTUAL target/lykn/build/music-theory relative .js paths with --strip-assertions, then run same native tests/public probe; finally explicitly compile SAME files without strip to SAME paths and rerun, even on failure. No incremental restoration inference. Verify staged imports exclude SDK/tests/host globals. No Bitwig or registry claim.
+
+CC requests Root's exact source allowlist commit via CDC before review and stops all source/loaders on explicit release. CC supplies proposed six-row walk, named Bubble-up to the arc with delivered/new findings/silent-drop diff and artifact inventory. Independent reviewer inspects actual notes use/code/diff/guide interactions and reproduces gates on committed candidate. CDC then retrospective/current-parent update; A03/A04 remain OPEN including07wire obligations. No child-pointer-only A05/A06 close. Five refinements maximum, preserve every prompt.
+
+## Author readiness and reading evidence
+
+CDC03 personally loaded current source/planning AGENTS; complete notes151/design113/project122+ledger15/arc178+ledger10; both complete01/02 reviews/retrospectives; complete five accepted source modules and four test files/two examples/README/configs. Rust: complete chord/mod579/quality75/number52/errors50, test_chord647, enharmonics240, number53, quality49 and library router/core guide; recognize/regex-specific tests are04-owned, not falsely called read here. Required-data projection gives154total,35arc01(15production/20tests),119excluded, all10Chord rows/hashes verified at b5fc. First query used wrong 'kind' column and failed; corrected to actual 'role' before claiming coverage. Historical CSV flags stay unchanged.
+
+Installed framework complete skill/PM README, sizing/layout/topdown/close/iteration/prompt-authoring, ledger/evidence/closure/silentdrop/independence, review/testing/validation/retrospective and contributor packet/integration guides loaded. SDKskill808, anti1117, core1372 (including recovered1358–1372), philosophy465/host79 complete. Focused complete sections: API1–371,826–905; errors1–328,613–755; values1–468,565–670; types1–277,537–601,695–756; functions1–107,634–725,771–893,1001–1061; structure1–162,186–364,518–559; testing1–117,166–235,347–540; CLI83–350,398–460. Early oversized framework output clipped; full skill and focused documents were subsequently recovered before authoring. Stable CLI hash freshly matched.
+
+Applied notes: 'Musical behavior'1/2 (written identity/sound and ordered caches), G01–G04 compiler observations, D01–D07 binding appendix, continuation/v1.6 owners. G01 requires explicit known-shape copying/freeze; G02 explicit early return (not intermediate null); G03 shared Result import; G04 persistent finite/integer/cache guards; D02 retained Unicode regressions; D03 bounded Number; D04 no host claim; D05 package/MIT; D06 all remaining owners; D07 pinned toolchain. API/type guide recommendations to rely solely on stripped contracts are superseded by binding G04. Undefined-only defaults deliberately differ from ??'s null behavior. Manual expression ? and colon member review supplements lint.
+
+Readiness: source-grounded, design-complete, executable and discriminating for this useful bounded increment; local helper names/mechanics are CC discretion. Shared CC reads in the prompt are bounded explicitly, own assignment/plan/ledger full. Initial draft conservative full-file bound was764,501 characters (~191k chars/4), and selected-guides/full-parent upper bound692,635 (~173k); neither is model capacity or a fit claim. Before issue CDC bounded shared framework authoring to CC intake, philosophy to complete principles/implications, and domain chapters to exact applicable entries; no musical/API/negative/ownership/error or native proof contract was removed. CC must surface actual headroom problems before edits rather than skim or omit. The source-backed03–07 decomposition preserves every original capability. No unresolved03public behavior remains; future05/06 APIs and07raw-UTF16/InvalidWire decisions stay held with their owners.
+
+## Assignment history
+
+Initial cc-prompt.md: draft before Root planning commit, not yet issued. Refinement0of5. Current assignment will become cc-prompt.md at dispatch. No close or verification success pre-created.
