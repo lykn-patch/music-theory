@@ -1,0 +1,225 @@
+(import
+  "music-theory"
+  (MODES
+    SCALE-TYPES
+    DIRECTIONS
+    make-pitch
+    pitch-from-symbol
+    make-key-signature
+    key-signature-for-chord
+    key-signature-equal?
+    preferred-key-spelling
+    pitch-from-u8-with-scale-context
+    pitch-from-u8-with-direction
+    pitch-from-interval-with-context
+    pitch-from-interval-down-with-context))
+
+(func
+  require
+  :args
+  (:boolean condition :string context)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error context))))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (require (and (= result:tag "Ok") (Object:hasOwn result "value")) "own Ok")
+  result:value)
+
+(func
+  type-error
+  :args
+  (:function action)
+  :returns
+  :void
+  :body
+  (bind caught (cell false))
+  (try
+    (action)
+    (catch
+      error
+      (require (instanceof error TypeError) "TypeError class")
+      (reset! caught true)))
+  (require (express caught) "must throw"))
+
+(func
+  invalid
+  :args
+  (:object result :string field :any value :string expected)
+  :returns
+  :void
+  :body
+  (require (and (= result:tag "Err") (Object:hasOwn result "error")) "own Err")
+  (bind error result:error)
+  (require (= error:tag "InvalidInput") "InvalidInput tag")
+  (require (= error:field field) "first failure field")
+  (require (Object:hasOwn error "value") "own offending value")
+  (require (Object:is error:value value) "exact offending value")
+  (require (= error:expected expected) "expected domain"))
+
+(bind _canonical (array "C" "Cs" "D" "Ds" "E" "F" "Fs" "G" "Gs" "A" "As" "B"))
+
+(bind _dorian-letters (array "C" "C" "D" "E" "E" "F" "F" "G" "G" "A" "B" "B"))
+
+(bind _dorian-accidentals (array 0 1 0 -1 0 0 1 0 1 0 -1 0))
+
+(bind
+  _byte-values
+  (Array:from (obj :length 256) (fn (:any ignored :number index) index)))
+
+(bind motion-checks (cell 0))
+
+(for-of
+  (array start symbol)
+  (_canonical:entries)
+  (bind pitch (value-of (pitch-from-symbol symbol)))
+  (for-of
+    count
+    _byte-values
+    (bind
+      interval
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        count
+        :quality
+        "Major"
+        :number
+        "Third"
+        :step
+        "Half"))
+    (for-of
+      direction
+      (array "Ascending" "Descending")
+      (bind
+        up
+        (pitch-from-interval-with-context pitch interval "Dorian" direction))
+      (bind
+        down
+        (pitch-from-interval-down-with-context pitch interval "Dorian" direction))
+      (bind up-pc (% (+ start count) 12))
+      (bind down-pc (% (+ (- start count) 3072) 12))
+      (require
+        (and
+          (= up:letter (get _dorian-letters up-pc))
+          (= up:accidental (get _dorian-accidentals up-pc)))
+        "literal Dorian up")
+      (require
+        (and
+          (= down:letter (get _dorian-letters down-pc))
+          (= down:accidental (get _dorian-accidentals down-pc)))
+        "literal Dorian down")
+      (require
+        (and (Object:isFrozen up) (Object:isFrozen down))
+        "fresh frozen motion")
+      (swap! motion-checks (fn (:number n) (+ n 2))))
+    (require
+      (not (Object:isFrozen interval))
+      "caller raw interval remains mutable")
+    (require (= interval:semitone-count count) "raw count preserved")))
+
+(bind _pc-one (value-of (pitch-from-symbol "Cs")))
+
+(bind _pc-eleven (value-of (pitch-from-symbol "B")))
+
+(for-of
+  (array letter accidental)
+  (array (array "C" -1) (array "B" 1) (array "C" 13))
+  (bind raw (obj :tag "Pitch" :letter letter :accidental accidental))
+  (bind options (obj :tonic raw :mode null))
+  (bind key (value-of (make-key-signature options)))
+  (require
+    (= (preferred-key-spelling key _pc-one) "Db")
+    "unsupported raw key uses flats")
+  (require
+    (= (preferred-key-spelling key _pc-eleven) "B")
+    "unsupported raw key retains B fallback")
+  (require
+    (and (not (Object:isFrozen options)) (not (Object:isFrozen raw)))
+    "caller ownership")
+  (require (not (Object:is key:tonic raw)) "known tonic copied"))
+
+(bind c (value-of (make-pitch "C" 0)))
+
+(bind cs (value-of (make-pitch "C" 1)))
+
+(bind db (value-of (make-pitch "D" -1)))
+
+(require
+  (not
+    (key-signature-equal?
+      (value-of (make-key-signature (obj :tonic cs)))
+      (value-of (make-key-signature (obj :tonic db)))))
+  "raw enharmonic key identity")
+
+(bind inherited (Object:create (obj :tonic c)))
+
+(invalid (make-key-signature inherited) "tonic" undefined "Pitch")
+
+(type-error
+  (fn
+    ()
+    (preferred-key-spelling
+      (Object:create (obj :tag "KeySignature" :tonic c :mode null))
+      c)))
+
+(for-of
+  bad
+  (array undefined false "1" null NaN Infinity (- Infinity) 1.5 -1 256)
+  (invalid
+    (pitch-from-u8-with-scale-context bad "bad" "bad")
+    "value"
+    bad
+    "integer 0..255")
+  (invalid (pitch-from-u8-with-direction bad "bad") "value" bad "integer 0..255"))
+
+(bind
+  f-key
+  (value-of
+    (make-key-signature
+      (obj :tonic (value-of (make-pitch "F" 0)) :mode "Chromatic"))))
+
+(bind
+  six-context
+  (value-of (pitch-from-u8-with-scale-context 6 "Chromatic" "Descending")))
+
+(require
+  (= (preferred-key-spelling f-key six-context) "Gb")
+  "F Chromatic key flat policy")
+
+(require
+  (and (= six-context:letter "F") (= six-context:accidental 1))
+  "named Chromatic context sharp policy")
+
+(bind arbitrary (obj :caller "owned"))
+
+(invalid
+  (pitch-from-u8-with-scale-context arbitrary null "Ascending")
+  "value"
+  arbitrary
+  "integer 0..255")
+
+(require (not (Object:isFrozen arbitrary)) "arbitrary error payload not frozen")
+
+(invalid (key-signature-for-chord c arbitrary) "quality" arbitrary "ChordQuality")
+
+(require (not (Object:isFrozen arbitrary)) "chord error payload not frozen")
+
+(type-error (fn () (MODES:push "invalid")))
+
+(type-error (fn () (SCALE-TYPES:push "invalid")))
+
+(type-error (fn () (DIRECTIONS:push "invalid")))
+
+(console:log
+  "reviewer literal Dorian motion results:"
+  (express motion-checks)
+  "; raw fallback/identity/own-field/noncoercing/ownership/mutation controls passed")
