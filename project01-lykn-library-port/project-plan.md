@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.7
+version: 1.8
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01/02 independently accepted cda02037/17625a6, 03 open set prepared; remaining03–07 delivery and arc gates open |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01–03 independently accepted cda02037/17625a6/c82ce1b; remaining04–07 delivery and arc gates open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -126,3 +126,11 @@ Planning close/currentv1.6 is committed at `7b2c00350ea5d46d57dbac4cdf6d7fc31abf
 Fresh selected CDC /root/lykn_arc01_cdc03 has personally loaded current governing notes/design/plans/ledgers, prior01/02 review/retrospectives, current source/tests and pinned programmaticChord source/guidance. Slice03 open set is arc01-core-theory/slice03-chord-realization/. Source accepted17625a6 remains unchanged; no03 delivery is accepted. Root retains all Git/index/setup, selected fresh Luna6/high CC receives sole source/loader custody at dispatch, selected independent Sol6.1/high reviewer follows committed candidate. Whole remaining03–07 and final fresh separate arc composition gate remain authorized and required. No guide merge notification; stable99a guidance/compiler retained.
 
 - 2026-12-12 v1.7 — Source-backed03 programmaticChord open set prepared by fresh CDC03, with all48recipes, spelled/register inversions, immutable updates and bounded complete intake. Later owners and every original criterion unchanged.
+
+## Current accepted 03 and remaining Arc01 — 2026-12-12 v1.8
+
+Slice03 is closed after actual independent ACCEPT of c82ce1b01c03ed35edeec28cda2b25efb774f4c6, preserved379ad655 RETURN and one annotation correction. All six child rows, review and mandatory retrospective reconcile. It supplies the complete programmatic Chord increment; recognition/Notes/error formatting/cause/equality in 04, KeySignature/context in 05, Scale in 06 and all six wires in 07 remain. All nine project rows and arc A03–A06 remain OPEN. No child pointers substitute for current-scale composition. Root must obtain the separate fresh selected Sol6.1/high final arc gate after actual assembly.
+
+CDC03 retains design/planning/retrospective/whole-arc assembly; CC/reviewer stopped all writes/loaders, source clean/NORMAL. Next 04 opens only after full current author readiness and committed open set. Current notes/design clarify full source error equality and scalar-string ingress for new recognizers, plus the complete C# Ionian closure vector; no source/scope reduction or sibling/host/release authority follows.
+
+- 2026-12-12 v1.8 — Accepted03 programmatic Chord and actual retrospective bubble-up. Preserve remaining04–07/full original criteria; correct C# Ionian degree 7 versus repeated-tonic wording and source-backed next-owner API details before dependent prompts.

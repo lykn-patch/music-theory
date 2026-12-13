@@ -1,7 +1,7 @@
 ---
 arc: arc01-core-theory
 status: active
-version: 1.7
+version: 1.8
 depends-on: []
 ---
 
@@ -13,16 +13,16 @@ A consumer imports a real Lykn library and can retain written pitch identity, co
 
 Destination: `release/0.1.x`, with package source proposed under `packages/music-theory/`. Consume pinned mt-rs 0.7.0 note/interval/chord/scale and their public tests; consult [design](../design.md) and the post-merge Lykn 0.6 guides/compiler. The roadmap intentionally keeps later detailed slice plans and prompts uncreated until ready.
 
-## Capability slices (01 and 02 accepted; 03 planned; 04–07 unopened)
+## Capability slices (01–03 accepted; 04–07 unopened)
 
 | Slice | Usable result | Prerequisite and proof spine |
 | --- | --- | --- |
 | 01 spelled-pitch-and-sound | Actual package/build/test entry plus Pitch/Note constructors, explicit equality, signed sound, whole-token pitch/MIDI parsing and finite conversion | Resolve Result/wrong-primitive/ownership and parser-coordinate design; preserve Cb4/B3 distinct identity at sound59, B#4/C5 at72, C4=60 and C-1 MIDI0; accidental/octave boundaries, full-token rejection, production-stripped invariant controls; clean import consumer |
 | 02 intervals-and-spelling | Interval vocabularies, compound/simple/invert and upward/downward note production with source spelling and errors | Accepted slice01; complete 0..24 table, augmented4/diminished5 letter distinction, compound cases, zero-step identity and written-octave failure; no partial successful sequences |
-| 03 chord-realization | Programmatic Chord vocabularies, all 48 kind recipes, construction, ordered PCs/notes and immutable updates | Accepted 01/02; source spelling/rotation/register oracles, copied frozen complete caches, numeric/shape/atomic failure controls and public inversion task. Recognition/output/errors are 04; wire is 07. |
-| 04 chord-recognition-and-output | All 24 interval recognition patterns, note-list/identify/text recognizers, Notes producer/sink and Note/Interval/Chord error Display/cause | Accepted 03; exact grammar/defaults/prefix origins/scalar controls, candidate ordering, production-before-sink, exact successful text and cause phases. Wire is 07. |
+| 03 chord-realization | Accepted c82ce1b: programmatic Chord vocabularies, all 48 kind recipes, construction, ordered PCs/notes and immutable updates | Accepted 01/02; source spelling/rotation/register oracles, copied frozen complete caches, numeric/shape/atomic failure controls and public inversion task. Recognition/output/errors are 04; wire is 07. |
+| 04 chord-recognition-and-output | All 24 interval recognition patterns, note-list/identify/text recognizers, Notes producer/sink and Note/Interval/Chord error Display/cause/equality | Accepted 03; exact grammar/defaults/prefix origins/scalar controls, candidate ordering, production-before-sink, exact successful text and cause phases. Wire is 07. |
 | 05 key-signatures-and-context | Pure 14 Mode/9 ScaleType/2 Direction vocabulary, KeySignature and separate contextual Pitch helpers | Accepted 04; all 14 key tables, raw-key/relative policies, contextual modulo/direction spelling, independent literal controls and copied values. Passive wire is 07. |
-| 06 scale-realization-and-recognition | Complete Scale patterns/modes/directions, ordered realization, atomic updates, mode/Scale recognizers, identify and Scale error Display/cause | Accepted 05; 46 accepted/224 invalid matrix, literal patterns, descending melodic minor, unusual-key terminal respelling, source register/Unicode/stable-order controls. Strict wire is 07. |
+| 06 scale-realization-and-recognition | Complete Scale patterns/modes/directions, ordered realization, atomic updates, mode/Scale recognizers, identify and Scale error Display/cause/equality | Accepted 05; 46 accepted/224 invalid matrix, literal patterns, descending melodic minor, unusual-key terminal respelling, source register/Unicode/stable-order controls. Strict wire is 07. |
 | 07 checked-core-wires | Shared entry/lexeme-preserving JSON reader and all six core canonical encoders/accepted-form decoders | Accepted 02–06 factories; passive versus strict caches, serde structs/sequences/singleton enums, unknown/duplicate/numeric/string controls, structural Eq/Hash key route. A03/A04 wire criteria stay open until this child is accepted. |
 
 Sizing remains provisional. Check actual implementation/test/read scope against contributor context headroom before opening each slice. Shared circular source references (Pitch contextual spelling, Scale recognition, KeySignature/Chord policy) need one resolved module dependency plan: pure constants/enum tables should not import higher-level realization at module initialization. Later helpers can be completed with their owning capability; list any temporarily missing entry explicitly, never claim full Arc01 at Slice01.
@@ -31,7 +31,7 @@ Every opened slice gets slice-plan.md, ledger.md and cc-prompt.md before CC star
 
 ## Composition and exit
 
-Demonstrate a public consumer parsing/constructing spelled material, generating registered notes, naming intervals and deriving PCs/MIDI without collapsing those views. Preserve source policy examples such as first inversion recipe [4,3] versus realized E4/G4/C5 sounds [64,67,72], the C# Ionian terminal B# crossing, and a failed incompatible Scale update leaving the old value usable. Standalone docs and public exports must work from generated package output, not only private functions.
+Demonstrate a public consumer parsing/constructing spelled material, generating registered notes, naming intervals and deriving PCs/MIDI without collapsing those views. Preserve source policy examples such as first inversion recipe [4,3] versus realized E4/G4/C5 sounds [64,67,72], C# Ionian degree7 B#4 at72 followed by final repeated-tonic C#5 at73, and a failed incompatible Scale update leaving the old value usable. Standalone docs and public exports must work from generated package output, not only private functions.
 
 Reconcile all core source/test/map entries and any explicit API adaptations, both build modes, numeric/alias controls, validated versus passive wire records and output adapter errors. Independent review is required before row closure. New language guide findings stay in the existing project notes with their observed revision and post-merge recheck; no concurrent guide editing.
 
@@ -182,3 +182,17 @@ Inspect ignored source project.local.json: testing→SDKdist/testing/ DIRECTORY,
 Actual coordinating CDC /root/lykn_arc01_cdc03, OpenAI gpt-6.1-sol/high, acknowledged source17625a6/planningd16f541 and owns planning/design/retrospective/assembly. Root keeps all Git/index/setup; CDC has made no product repairs or loader mutation. Complete current author intake and exact scoped CC intake are in slice03-chord-realization/slice-plan.md and cc-prompt.md. Initial03 open set awaits Root planning commit before selected fresh gpt-6-luna/high dispatch; actual context recorded then. Six child rows open; all parent first-five fields unchanged. Fresh separate arc gate remains mandatory.
 
 - 2026-12-12 v1.7 — Open03 programmaticChord useful increment after complete current source/guidance intake; full48recipes, exact full caches and five Gmajor9 inversions bind the assignment. No delivery accepted, later04–07 owners unchanged.
+
+## Current 03 close and next readiness — CDC03, 2026-12-12 v1.8
+
+Programmatic03 is independently accepted c82ce1b01c03ed35edeec28cda2b25efb774f4c6 after initial 379ad655 RETURN and preserved iteration01 (1 of 5). All six child rows done; actual current review/retrospective/close in slice03-chord-realization. Fresh 27 normal/actual-six-path stripped/explicit restored, all 14 source gates, README 4 compilation-only blocks/three examples/probe/dist and isolated one-map consumer were independently reproduced. Existing source algorithms/oracles at 379 were retained with an exact annotation-only byte-equality rationale, not relabelled fresh reading. Outputs NORMAL, source clean, CC/reviewer stopped all writes/loaders. CDC03 retains planning; Root owns all Git operations.
+
+No architecture/sequencing change arose. 04 retains all 24 recognition patterns/note-list/identify/text recognizers and Notes/output/error Display/cause, with explicit source-derived Note/Interval/Chord error equality now reconciled under D01. 06 similarly owns ScaleError equality. New 04 checked string ingress rejects raw unpaired UTF16 (no Rust&str counterpart) before computing UTF8 ranges; accepted existing Pitch behavior remains unchanged. Precise rationale/APIs are in current design/notes and must be actively used in the 04 prompt. 07 raw whole-input/wire error decisions still require their primary-backed readiness.
+
+C# Ionian includes eight tones: B#4/sound72 is degree 7, followed by final repeated C#5/sound73. Primary source/test plus isolated pinned Rust execution confirm full notes/octaves/sounds/PC vector in notes. This corrects the earlier composition phrase calling B# terminal, without redesigning source behavior. 05/06 author must preserve both degree 7 and closure facts, separately from raw C+13 terminalDb6.
+
+A03 first-five fields stay VERBATIM and OPEN for recognition in 04/output/error and wire in 07; A04 remains OPEN for 05/06/07; A05/A06 need actual current-scale assembly and Root-obtained fresh separate Sol6.1/high review. All nine project rows remain open. Next 04 open set/prompt does not exist yet; complete CURRENT author intake/accepted-source/guidance refresh is required. Held05/06 author remains oldcutoff/HELD until accepted 04 (and 05 for 06) and explicit fresh mandate. No Arc02/Main product integration/remote publication follows.
+
+- 2026-12-12 v1.8 — Actual 03 acceptance and retrospective, full pending owner accounting, source-derived error equality/scalar-ingress clarification and C# Ionian closure wording correction. Parent criteria, full capability and final gate unchanged.
+
+04 teaching must also retain actual symbolic-parser defaults: C7/Cm7/Cmaj7 each produce C Major/Triad/inversion 0, verified in pinned primary bodies and the isolated Rust fixture. Number is a spelled-word search only after recognized quality; verbose minor seventh/major seventh/minor major seventh/dominant seventh controls are in notes/design. This is source-fidelity clarification within v1.8, not a new grammar feature or source03 change.

@@ -58,3 +58,7 @@ Supporting artifacts: `artifacts/execution.md` (CC iteration intake, signature m
 - **Silent-drop diff:** none. The source edit is limited to seven existing-Chord function signatures, with eight `:object` slots. Raw ingress, replacement `:any` values, helper annotations, bodies, all musical oracles and later04–07 ownership remain intact. A03/A04 remain open through accepted07 wire work; no parent/arc closure is implied.
 
 CC explicitly released all source/build/test/loaders after requesting the exact one-file commit through CDC; Root returned candidate `c82ce1b01c03ed35edeec28cda2b25efb774f4c6`. No source command or loader ran after release. Reviewer verification remains pending the stable planning packet. No Arc02, Main integration, push, publication or release follows.
+
+### CDC close receipt — 2026-12-12
+
+CDC03 records the selected independent reviewer's actual ACCEPT of c82ce1b01c03ed35edeec28cda2b25efb774f4c6, not a doer self-acceptance. All six original ledger rows are done after iteration01; earlier proposed walks/RETURN remain history. Required [CDC retrospective](cdc-retrospective.md) and current parent update are complete in this close packet. Parent A03/A04 stay open for 04/05/06/07 as applicable, and A05/A06 retain actual composition/fresh separate gate. Supporting inventory remains execution.md plus the reviewer-owned probe; this close receipt/retrospective are first-class records.
