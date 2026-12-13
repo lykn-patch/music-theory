@@ -1,6 +1,6 @@
 # CDC verification — Slice02
 
-Reviewer /root/lykn_arc01_cdc02, OpenAI gpt-6.1-sol/high; implementer /root/lykn_arc01_cdc02/interval_cc, OpenAI gpt-6-luna/high. Two contributors in Arc01 Autonomous Mode. No CDC product repair. Current verdict: **RETURN candidate9e6f798b998553190b9351ede725a08349aab970 for bounded iteration01**, despite independently passing musical/runtime checks. Source was clean at review; Root committed exact7paths before explicit CC release. CDC owns source/loader review custody until the recorded next dispatch.
+Reviewer /root/lykn_arc01_cdc02, OpenAI gpt-6.1-sol/high; implementer /root/lykn_arc01_cdc02/interval_cc, OpenAI gpt-6-luna/high. Two contributors in Arc01 Autonomous Mode. No CDC product repair. Current verdict: **ACCEPT corrected candidate17625a663ff4ec32772dd947de62ab5fb9f751b5 after iteration01**. Initial9e6f798 RETURN below is preserved historical evidence; all6rows now done. Source was clean at review; Root committed exact7paths before explicit CC release. CDC owns source/loader review custody until the recorded next dispatch.
 
 ## Scope and actual independent evidence — 2026-12-12
 
@@ -36,3 +36,30 @@ CC disclosed a raw-Deno/separate-tree stripped probe despite the native-only ini
 CDC also owns the initial small SDKskill read-boundary timing gap and unmeasured20–25k packet-fit claim, explicitly corrected in slice-plan. Later recovery/current independent source checks do not retroactively fix pre-issue timing or establish context capacity. Future shared CC reading must be scoped exactly within governing permissions, while author complete-reading duty and full behavioral contract persist. No source iteration is invented solely for receipt history.
 
 Current delivery is exactly the bounded Interval/noncontextualPitch increment. Later03Chord/Notes/error Display,04Scale/context/KeySig/error Display and05ALL6wire owners remain explicit; A03/A04wire criteria remain open until05. Source package remains release/0.1.x, no Main integration/remote action. Required retrospective follows actual acceptance, not a prefilled verdict.
+
+## Correction review and acceptance — 2026-12-12 (local date)
+
+Reviewed cc-prompt-iteration01.md issued at855e2d57e72d89767735a820e154dee89a8fc96e, refinement1of5. Root committed ONLY interval.lykn and README.md as17625a663ff4ec32772dd947de62ab5fb9f751b5. CC explicitly released all source/build/test/loaders, completed planning-only SHA receipts and stopped. CDC /root/lykn_arc01_cdc02 independently reviewed with no product repair. Read authorized exact9e6f798→17625a6diff, complete corrected README, complete affected sourceforms, native config/ignored overlays, actual saved refinement intake/6rowclose/artifactinventory/namedbubbleup. Read-only source status clean.
+
+R01 resolved: final simple-interval value selection is `?`; computed iterator access uses `Symbol:iterator`. These are the only two changed source expressions; behavior/API/guards/tables unchanged. R02 resolved: required rawfactory4fields/present nullable step and independent5/Augmented/Second/Half metadata taught with public import. ZeroC+13at7 versus nonzeroCb4+1→C4/sound60, fullcount registeredmotion versus moduloPitchcanonicalization and exactcallarities/aliases are accurate. Root's precommit read caught intermediate ordinaryC#7/missingimport; CC repaired before candidate, with affected gates repeated. R03 resolved: saved currentclose has6proposals, exactcandidate/custody, bothdurableartifacts with authorship and namedbubbleup.
+
+Fresh independent native gates at17625a6: buildPASS;20/20normal (5Interval,5Note,8Pitch,2public); all11owned .lykn check/fmt --checkPASS; lint11/0; README3blocks/3tests/0skipsPASS; both realexamples exact earlieroutputsPASS. Inspected actual generated README harness again: `typeof lykn(block)` stringassertion compiles only, does not execute embedded assertions. Runtime tests/examples/probe are separate proof. All native subprocesses use immutable99a CLI/runtime PATH,DENO_DIR,acceptedignoredlinks; no rawruntime, SDK rebuild/sibling edit/generatedJS patch.
+
+Native compile EACH result/pitch/note/interval/mod with --strip-assertions to actual target/lykn/build/music-theory/<name>.js; native20/0+unchanged3072caseprobePASS against strippedimports. Explicitly compile SAME5sources WITHOUTstrip to SAME5paths; native20/0+probePASS again. Restoration had try/finally protection; no gate failed. Outputs NORMAL. DistAFTERrestorationPASS. Fresh `/private/tmp/lykn-s02-cdc-17625a6-gu1d6h_g` with only music-theory→stagedmod.js mapping and copiedreviewerprobe passes3072cases pluslazyfirsterror,negativesound,guards,ownership,Unicode. No testoverlaycopied; inspected actualstaged localimports/selectivefacade, noSDK/Deno/Node/browser/TextEncoder runtime dependency. Fullscratchlog `/private/tmp/lykn-s02-cdc-17625a6-gates.log`; durable method/results/probe remain here.
+
+Retained earlier independent9e6f798 fullsource/table/vocabulary/rawmetadata/numeric/order/ownership review applies: exactsource delta above cannot change those contracts, dependencies/tests unchanged, and all binding current gates were freshly rerun. Oldpin/date remain historical. Nonconforming doer rawDeno/separatetree route still supplies NOacceptanceevidence. No reviewer runtime failure on this correction; aborted toolcalls did not dispatch and were retried.
+
+| Row | Independent disposition |
+|---|---|
+| S01 | done — retained complete25literal/vocab/rawmetadata/source/APIreview plus fresh20andpublicgates, exactidiomdelta inspected. |
+| S02 | done — fresh20+3072probe normal/stripped/restored, retained raw/simple/invert/between literal review and unchanged tables. |
+| S03 | done — fresh20/examples/probe preserve fullcountNote/moduloPitch, ordering, zeroidentity and firstfailures. |
+| S04 | done — actual5pathstrip and explicit same5normalrestore20+probe reproduce numeric/guard/copyfreeze controls. |
+| S05 | done — fresh all11gates/docs3compileblocks/examples/dist/isolatedfullprobe; correct usable API teaching. |
+| S06 | done — actual intake/use/API/source evidence,6opening=6doer=6reviewrows, bothartifactinventory/prompts preserved, requiredretro completed; currentparentmigration reconciles all owners. |
+
+### Bubble-up to the arc
+
+Accepted precisely assigned Interval/fullcountNote/moduloPitch capability on release/0.1.x. No02deferrals/noops/silentdrops. Doer v1.5laterowner statements match its issued assignment; subsequentCDCmigration is explicit, not attributed to CC. A02done; all9projectcriteria/A03–A06open. NoMain/remotechanges. Required [retrospective](cdc-retrospective.md) complete.
+
+Arc-plan DOES change before03: source/guidance/readinessvolume and recovery/reviewheadroom justify03programmaticChord,04recognition/Notes/errors,05KeySignature/context/vocab,06Scale/recognition/errors,07all6wires. This routineCDCdecomposition is Root-acknowledged under wholeArc01authority. Currentbody/version1.6 and design/notes record exactmigration; originalA03/A04first5fields/wirecriteria remain unchanged/open until completeownersaccepted. Historical READMEwire05pointer updates07with nextsourcecontributor. Actual current-scalecomposition/freshseparateSolgate remain pending.

@@ -75,11 +75,11 @@ The shared JSON reader/decoders also own the accepted struct-sequence and single
 
 Source error formatting is explicitly assigned to Slice03 for Note/Interval/Chord, extended by Slice04 for Scale, including nested Note causes. Before the owning prompt, choose a domain-qualified representation or formatter routing that distinguishes Interval.InvalidInterval from Scale.InvalidInterval and preserves their different messages. Existing Slice01 Note error records remain compatible. Do not replace expected failures with generic throws or classify a production cause as sink I/O merely by its shape. The Notes producer/sink Result contract in the prior paragraph remains binding; precise sink success/error convention is settled by Slice03 author readiness.
 
-### Current bounded wire owner — CDC 2026-12-12
+### Historical v1.5 bounded wire owner — CDC 2026-12-12
 
 Arc-plan v1.5 supersedes ONLY D06's delivery placement: Slice03 supplies Chord/Notes/error formatting, Slice04 Scale/KeySignature/contextualPitch/error formatting, Slice05 shared JSON reader and ALL6core wire adapters. The wire contracts remain unchanged and A03/A04 stay open until05acceptance. Exact locked visitors and actual isolated Rust fixtures establish that optional map fields are still REQUIRED positions in struct sequences. Typed keys/strings enforce paired UTF16escapes; recursively ignored unknown values accept lone escaped surrogates and huge valid numeric lexemes. Shared reader must keep opaque raw string/number nodes and object entry pairs, deferring typed string/key validation until decoding; never JSON.parse the whole object. See notes continuation and future05recipe for precise cases.
 
-### Chord/output API preparation — CDC02 2026-12-12 (binding for forthcoming03)
+### Chord/output binding API preparation — CDC02 2026-12-12 (current03/04)
 
 Complete pinned Chord production/tests and Notes/error bodies were read for this design; this is design preparation, not an issued03assignment or acceptance. Native implementation APIs below will be checked against accepted02source before its prompt. D01–D07/G01–G04 apply; no host/global runtime dependency.
 
@@ -105,3 +105,9 @@ Error family design: keep accepted Note record tags/fields unchanged. Interval I
 Binding04recipe must preserve supplied tonic spelling only for first Scale tone. Terminal tonic PC is re-spelled via actual KeySignature policy. Ionian and other default resolve_key arms return raw tonic letter/accidental; only named relative-mode arms invoke the ambiguous-PC prefer_sharps helper. Raw key(C,13) is not a14table entry and is not on the finite sharp-context whitelist, so later tones use flat fallback. Full actual Rust oracle in current notes gives C+13 written4 ->terminalDb6 at85, not C#6 or C+13 written5. This is an actual source-backed refinement, no new musical feature. Do not canonicalize raw KeySignature keys or substitute the contextualPitch mode-PC policy.
 
 Core derived Eq/Hash adaptation is reconciled in05: fixed-order explicit canonical encoders can serve as structural Map/Set keys for Pitch/Note/Interval without a redundant key API. They must preserve full spelling/register/rawmetadata and equality, so Cb4 andB3 remain distinct keys despite equal sound59; newly allocated equal values produce identical canonical strings. Primitive enum strings preserve equality/hash directly; ScaleType ordering is its source-order vocabulary index. Document/test this route in05 and the whole-core map.
+
+### Current v1.6 capability owners — CDC02 2026-12-12
+
+This supersedes DELIVERY PLACEMENT in D06 and historical numbered paragraphs only.03 owns programmatic Chord/vocabulary/all48 recipes/complete immutable caches/ordered PCs/notes/updates.04 owns all24 recognition patterns/note-list/identify/text recognizers, Notes adapter and Note/Interval/Chord error Display/cause.05 owns pure Scale vocabulary/KeySignature/contextual Pitch;06 complete Scale/recognition/errors;07 shared reader/all six wires/canonical structural-key route. All API, musical, numeric, ownership, error and output policies above remain binding. Constructor dependencies stay downward; recognizer imports construction, never the reverse. Deliberate internal access needed by04 must use selective module exports excluded from facade. Low-level Pitch/Note/Interval never import Chord/KeySignature/Scale.
+
+The complete Chord/output API preparation above applies with this current placement.03 does not silently implement or omit04 recognizers/output/errors or07 wires. Scale raw-key refinements remain mandatory05/06. Concrete05/06 APIs are finalized before their own prompts, not inferred solely from held-author recommendations. A03/A04 stay open until all applicable owners including07 are accepted.

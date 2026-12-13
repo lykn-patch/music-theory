@@ -1,7 +1,7 @@
 ---
 slice: slice02-intervals-and-spelling
-status: active
-version: 1.1
+status: closed
+version: 1.2
 depends-on: [slice01-spelled-pitch-and-sound]
 ---
 
@@ -46,6 +46,14 @@ The initial approximate20–25ktoken packet estimate was not measured and must n
 
 ## Current independent review and assignment — 2026-12-12
 
-Initial source9e6f798b998553190b9351ede725a08349aab970 RETURNED for R01sourceidioms/R02docs/R03namedbubbleup in cdc-verification.md after actual independent native20/0normal+stripped+restored, all11filegates/docscompile2/2/examples/dist and expanded3072casefreshstagedprobe. No musical defect found in checked scope. All6rows stayopen. Current assignment becomes cc-prompt-iteration01.md on Root planning commit/dispatch; predecessor cc-prompt.md at21ec55d. Refinement1of5, initialhistorypreserved. Correction source allowlist ONLY interval.lykn andREADME.md; no CDCproductrepair. Corrected doerclose retains failed/nonconformingroutes and exact6rowwalk/bubbleup.
+Initial source9e6f798b998553190b9351ede725a08349aab970 RETURNED for R01sourceidioms/R02docs/R03namedbubbleup in cdc-verification.md after actual independent native20/0normal+stripped+restored, all11filegates/docscompile2/2/examples/dist and expanded3072casefreshstagedprobe. No musical defect found in checked scope. All6rows stayopen. Current assignment is cc-prompt-iteration01.md, issued at855e2d57; predecessor cc-prompt.md at21ec55d. Refinement1of5, initialhistorypreserved. Correction source allowlist ONLY interval.lykn andREADME.md; no CDCproductrepair. Corrected doerclose retains failed/nonconformingroutes and exact6rowwalk/bubbleup.
 
 2026-12-12 v1.1 — Actual independent review returned9e6f798 after complete native/public proof; preserved iteration01 resolves mandatory idioms/accurate teaching/namedbubbleup, no musicalpolicy or APIchange. Author fullcurrentreads completed before correctiveprompt; CCsharednorms scoped explicitly to retain headroom without omitting contracts. Root commits TWOsourcepaths on correction, selectedroles/custodyunchanged.
+
+2026-12-12 iteration01 dispatch: cc-prompt-iteration01.md issued from planning855e2d57e72d89767735a820e154dee89a8fc96e to sameactual /root/lykn_arc01_cdc02/interval_cc (OpenAI gpt-6-luna/high), refinement1of5. Sourcebaseline9e6f798clean, outputsNORMAL; SOURCEinterval.lykn+README.md and ALL sharedloaders transferred exclusivelyCC. RootGit/index/setup; CDCplanning/review. No current acceptance.
+
+## Accepted close and current owners — 2026-12-12 v1.2
+
+Independent CDC accepts `17625a663ff4ec32772dd947de62ab5fb9f751b5` after iteration01. All six unchanged criteria are done; complete CC close, review and mandatory retrospective are present. Native20 normal/actual-five-path stripped/explicit same-five-path normal restoration,3,072-case probe in each mode, all11 source gates, README3 compilation blocks with zero skips, examples, dist and fresh staged use were reproduced. Outputs are NORMAL and source clean. Initial RETURN, failures, nonconforming routes and reading/sizing limits remain preserved. A02 is done; other arc/project gates remain open. Root's exact planning close commit is pending.
+
+Current v1.6 delivery placement supersedes historical later numbers:03 programmatic Chord;04 Chord recognition/Notes/Note-Interval-Chord error Display;05 KeySignature/context/vocabulary;06 Scale/recognition/errors;07 all six wires. No assigned02 scope is deferred. CDC owns planning/loaders after explicit CC release; Root owns all Git mutations. The next prompt requires complete current author readiness and a committed open set before fresh selected CC dispatch.

@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.5
+version: 1.6
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -38,7 +38,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
-| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01 independently accepted cda02037, remaining02–05 and arc gates open |
+| 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | Active; Slice01/02 independently accepted cda02037/17625a6, remaining03–07 and arc gates open |
 | 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
@@ -106,3 +106,13 @@ Slice decomposition update: Arc01 now sequences03Chord/output/errors,04Scale/con
 - 2026-12-12 v1.5 — Arc01 sizing split preserves complete wire delivery as05 after public Chord/Scale factories. Historical02–04 continuation text remains provenance; current capability sequence is02–05.
 
 Bounded staffing: Root acknowledged a fresh selected OpenAI gpt-6.1-sol/high coordinating04author for complete source/guidance intake headroom; CDC02 retains design/plan/whole-arc assembly. Exact read/loader/prompt-issue bounds are in Arc01's staffing section. No extra concurrent source writer or model substitution.
+
+Current held-author ownership: historical context /root/lykn_arc01_cdc02/scale_author (initially `04author`) now holds prospective05KeySignature/context/vocab and06Scale/recognition/errors under the acknowledged forthcoming re-decomposition. Actual intake remains its6e5786f/notificationdd9cutoff; no freshcurrent-source reading or prompt is claimed. Fullcurrent-source/governance readiness after acceptednew04/05 remains held; Arc01 records exactcustody/refreshconditions.
+
+## Current Arc01 child02 delivery and sequencing — 2026-12-12 v1.6
+
+Accepted Slice02 at `17625a663ff4ec32772dd947de62ab5fb9f751b5` delivers complete Interval and written Note production/noncontextual Pitch motion after actual independent correction review. All six child rows and A02 are done; all nine project rows and A03–A06 remain open. [Review](arc01-core-theory/slice02-intervals-and-spelling/cdc-verification.md) and [retrospective](arc01-core-theory/slice02-intervals-and-spelling/cdc-retrospective.md) preserve normal/stripped/restored native20 and expanded3,072-case staged proof, failures and procedural limits. README block tests compile only; separate tests/examples/consumer prove runtime behavior. No Main integration or remote action.
+
+Current sequence is03 programmatic Chord;04 recognition/Notes output/Note-Interval-Chord errors;05 KeySignature/context/vocabulary;06 Scale/recognition/errors;07 all six core wires. This supersedes v1.5 delivery placement only. Every original musical/API/error/wire/output obligation and ledger first five fields remains unchanged. Source-backed sizing rationale and migration are in current arc-plan, under authorized routine decomposition; no future open trees. Held-author05/06 and fresh selected review/custody arrangements require complete current author intake before dependent prompts. Fresh separate Sol6.1/high final arc gate and whole-Arc01 endpoint remain.
+
+- 2026-12-12 v1.6 — Actual Slice02 close/bubble-up; current Arc01 remaining03–07 replaces previous grouping without reducing full-library scope. Later arcs and project acceptance remain pending.
