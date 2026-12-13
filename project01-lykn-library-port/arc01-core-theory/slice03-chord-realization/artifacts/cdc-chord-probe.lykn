@@ -1,0 +1,129 @@
+(import
+  "music-theory"
+  (make-pitch make-note make-chord default-chord chord-equal?
+    chord-pitch-classes chord-notes with-chord-root with-chord-octave
+    with-chord-kind with-chord-inversion CHORD-QUALITIES CHORD-NUMBERS
+    format-chord-quality format-chord-number absolute-semitones format-pitch
+    note-equal? interval-between parse-midi-pitch midi-pitch parse-pitch-prefix
+    parse-pitch))
+
+(func same
+  :args (:any actual :any expected :string label)
+  :returns :void
+  :body
+  (if (!= (JSON:stringify actual) (JSON:stringify expected))
+    (throw (new Error (template label ": " (JSON:stringify actual))))))
+
+(func rejects
+  :args (:function operation)
+  :returns :void
+  :body
+  (bind rejected (cell false))
+  (try
+    (operation)
+    (catch error
+      (do
+        (if (not (instanceof error TypeError)) (throw error))
+        (reset! rejected true))))
+  (if (not (express rejected)) (throw (new Error "Expected TypeError"))))
+
+(func notes-sound
+  :args (:object chord)
+  :returns :array
+  :body
+  (bind notes (get (chord-notes chord) "value"))
+  (notes:map absolute-semitones))
+
+(bind base (default-chord))
+(bind major (get (with-chord-inversion base 1) "value"))
+(bind minor (get (with-chord-kind major "Minor" "Triad") "value"))
+(same (chord-pitch-classes major) (array 4 7 0) "major PCs")
+(same (notes-sound major) (array 64 67 72) "major sound")
+(same (notes-sound minor) (array 63 67 72) "minor sound")
+(same (get (with-chord-octave major 256) "tag") "Err" "failed update")
+(same (notes-sound major) (array 64 67 72) "old value after failure")
+(same major:quality "Major" "old kind")
+(same (chord-equal? major minor) false "kind identity")
+
+(for-of quality CHORD-QUALITIES
+  (same (format-chord-quality quality) quality "quality display"))
+(for-of number CHORD-NUMBERS
+  (same (format-chord-number number) number "number display"))
+(for-of invalid (array null false 4 "bad")
+  (rejects (fn () (format-chord-quality invalid)))
+  (rejects (fn () (format-chord-number invalid))))
+
+(bind mutable
+  (obj :tag "Chord" :root (obj :tag "Pitch" :letter "C" :accidental 0)
+    :octave 4 :quality "Major" :number "Triad" :inversion 0
+    :intervals (base:intervals:map (fn (:object interval) (obj
+      :tag interval:tag :semitone-count interval:semitone-count
+      :quality interval:quality :number interval:number :step interval:step)))))
+(same (chord-equal? mutable base) true "structural mutable equality")
+(same (notes-sound mutable) (array 60 64 67) "mutable query")
+(same (Object:isFrozen mutable) false "caller record remains mutable")
+(same (Object:isFrozen mutable:root) false "caller root remains mutable")
+(same (Object:isFrozen mutable:intervals) false "caller cache remains mutable")
+(bind raised (get (with-chord-octave mutable 5) "value"))
+(bind d-root (obj :tag "Pitch" :letter "D" :accidental 0))
+(bind re-rooted (get (with-chord-root mutable d-root) "value"))
+(same (notes-sound raised) (array 72 76 79) "successful octave replacement")
+(same (notes-sound re-rooted) (array 62 66 69) "successful root replacement")
+(set! d-root:accidental 1)
+(same re-rooted:root:accidental 0 "replacement copies root")
+(same (notes-sound mutable) (array 60 64 67) "successful updates preserve original")
+(rejects (fn () (set! raised:octave 9)))
+(rejects (fn () (set! raised:root:letter "D")))
+(rejects (fn () (raised:intervals:push (get base:intervals 0))))
+(bind raised-first (get raised:intervals 0))
+(rejects (fn () (set! raised-first:quality "Minor")))
+
+(bind bad-cache (assoc mutable :intervals (new Array 2)))
+(bind wrong-cache (assoc mutable :intervals (array
+  (assoc (get base:intervals 0) :quality "Minor") (get base:intervals 1))))
+(for-of forged (array bad-cache wrong-cache)
+  (rejects (fn () (chord-pitch-classes forged)))
+  (rejects (fn () (chord-notes forged)))
+  (rejects (fn () (chord-equal? forged base)))
+  (rejects (fn () (chord-equal? base forged)))
+  (rejects (fn () (with-chord-root forged null)))
+  (rejects (fn () (with-chord-octave forged 256)))
+  (rejects (fn () (with-chord-kind forged "bad" "bad")))
+  (rejects (fn () (with-chord-inversion forged 256))))
+(bind inherited (Object:create
+  (obj :root base:root :quality "Major" :number "Triad")))
+(same (get (get (make-chord inherited) "error") "field") "root" "own root")
+(bind explicit-missing (obj :root base:root :quality undefined :number "Triad"))
+(same (get (get (make-chord explicit-missing) "error") "field") "quality" "undefined required")
+(bind unusual-root (get (make-pitch "C" 13) "value"))
+(bind unusual (get (make-chord
+  (obj :root unusual-root :quality "Major" :number "Triad")) "value"))
+(bind unusual-notes (get (chord-notes unusual) "value"))
+(same (get (get unusual-notes 0) "pitch") unusual-root "wide supplied root spelling")
+
+(bind edge (get (make-chord
+  (obj :root (get (make-pitch "B" 0) "value") :octave 255
+    :quality "Major" :number "Triad")) "value"))
+(same (chord-pitch-classes edge) (array 11 3 6) "edge symbolic PCs")
+(same (get (chord-notes edge) "error")
+  (obj :tag "Note" :family "Chord" :cause
+    (obj :tag "UnrepresentableNote" :pitch (get (make-pitch "D" 1) "value")
+      :absolute-semitones 3087)) "first nested solver failure")
+(bind cb4 (get (make-note (get (make-pitch "C" -1) "value") 4) "value"))
+(bind b3 (get (make-note (get (make-pitch "B" 0) "value") 3) "value"))
+(same (note-equal? cb4 b3) false "written identity")
+(same (array (absolute-semitones cb4) (absolute-semitones b3)) (array 59 59) "equal sound")
+(same (get (get (interval-between cb4:pitch b3:pitch) "value") "semitoneCount") 0 "interval")
+(same (get (parse-midi-pitch "C-1") "value") 0 "MIDI zero")
+(bind high (get (with-chord-octave base 10) "value"))
+(bind high-notes (get (chord-notes high) "value"))
+(same (get (midi-pitch (get high-notes 0)) "tag") "Err" "separate finite MIDI boundary")
+(for-of (array text token end16 end8)
+  (array (array "C𝄞minor" "C" 1 1) (array "C𝄪𝄞minor" "C𝄪" 3 5))
+  (bind prefix (get (parse-pitch-prefix text) "value"))
+  (same prefix:origin text "prefix origin")
+  (same prefix:token token "prefix token")
+  (same prefix:end-utf16 end16 "UTF16")
+  (same prefix:end-utf8 end8 "UTF8")
+  (same (get (parse-pitch text) "tag") "Err" "whole-token rejection"))
+(console:log "CDC Chord public probe passed")
