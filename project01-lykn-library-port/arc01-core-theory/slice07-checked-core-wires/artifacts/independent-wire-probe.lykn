@@ -1,0 +1,263 @@
+(import
+  "music-theory"
+  (decode-pitch
+    encode-pitch
+    decode-note
+    encode-note
+    decode-interval
+    decode-key-signature
+    encode-key-signature
+    decode-core-vocabulary
+    absolute-semitones))
+
+(func
+  _require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func
+  _ok
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "probe expected Ok with own matching value")))
+  result:value)
+
+(func
+  _wire
+  :args
+  (:object result :string target)
+  :returns
+  :void
+  :body
+  (_require
+    (and
+      (Object:hasOwn result "tag")
+      (= result:tag "Err")
+      (Object:hasOwn result "error"))
+    "probe Err payload")
+  (bind error result:error)
+  (_require
+    (and
+      (Object:hasOwn error "tag")
+      (= error:tag "InvalidWire")
+      (Object:hasOwn error "target")
+      (= error:target target)
+      (Object:isFrozen error))
+    "probe exact frozen wire target")
+  (_require
+    (and (not (Object:hasOwn error "cause")) (not (Object:hasOwn error "value")))
+    "wire error does not leak lower data"))
+
+(func
+  _input
+  :args
+  (:object result :string field :any value :string expected)
+  :returns
+  :void
+  :body
+  (_require
+    (and
+      (Object:hasOwn result "tag")
+      (= result:tag "Err")
+      (Object:hasOwn result "error"))
+    "probe input Err")
+  (bind error result:error)
+  (_require
+    (and
+      (Object:hasOwn error "tag")
+      (= error:tag "InvalidInput")
+      (Object:hasOwn error "field")
+      (= error:field field)
+      (Object:hasOwn error "value")
+      (Object:is error:value value)
+      (Object:hasOwn error "expected")
+      (= error:expected expected)
+      (Object:isFrozen error))
+    "probe exact input error"))
+
+(bind _pitch-json "{\"letter\":\"C\",\"accidental\":0}")
+
+(bind _slash (String:fromCharCode 92))
+
+(bind _quote (String:fromCharCode 34))
+
+(for-of
+  lexeme
+  (array "1.0" "1e0" "-0" "1e99999" "0e-99999")
+  (bind
+    ignored
+    (template "{\"letter\":\"C\",\"accidental\":0,\"extra\":" lexeme "}"))
+  (_require
+    (= (encode-pitch (_ok (decode-pitch ignored))) _pitch-json)
+    "ignored number remains opaque")
+  (_wire (decode-pitch (template "[\"C\"," lexeme "]")) "Pitch"))
+
+(for-of
+  bad
+  (array
+    "01"
+    "-01"
+    "1."
+    "1e+"
+    "[1,]"
+    "{\"x\":}"
+    "true false"
+    (template _quote _slash "q" _quote)
+    (template _quote _slash "uZZZZ" _quote))
+  (_wire
+    (decode-pitch
+      (template "{\"letter\":\"C\",\"accidental\":0,\"extra\":" bad "}"))
+    "Pitch"))
+
+(bind _escaped-lone (template _slash "ud800"))
+
+(bind
+  _ignored
+  (template
+    "{\"letter\":\"C\",\"accidental\":0,\"extra\":{\""
+    _escaped-lone
+    "\":\""
+    _escaped-lone
+    "\"}}"))
+
+(_require
+  (= (encode-pitch (_ok (decode-pitch _ignored))) _pitch-json)
+  "ignored key and value retain lone units")
+
+(_wire
+  (decode-pitch
+    (template "{\"letter\":\"C\",\"accidental\":0,\"" _escaped-lone "\":0}"))
+  "Pitch")
+
+(bind _raw-lone (String:fromCharCode 55296))
+
+(bind
+  _raw-ignored
+  (template "{\"letter\":\"C\",\"accidental\":0,\"extra\":\"" _raw-lone "\"}"))
+
+(_input (decode-pitch _raw-ignored) "text" _raw-ignored "Unicode scalar string")
+
+(_input
+  (decode-core-vocabulary "Unknown" _raw-lone)
+  "kind"
+  "Unknown"
+  "CoreVocabulary")
+
+(bind
+  _interval
+  "{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null}")
+
+(_ok (decode-interval _interval))
+
+(_wire
+  (decode-interval
+    (template
+      "{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null,\""
+      _slash
+      "u0073tep\":null}"))
+  "Interval")
+
+(_wire
+  (decode-key-signature
+    (template "{\"tonic\":[\"C\",0],\"mode\":null,\"" _slash "u006dode\":null}"))
+  "KeySignature")
+
+(_wire (decode-key-signature "[[\"C\",0]]") "KeySignature")
+
+(_require
+  (=
+    (encode-key-signature (_ok (decode-key-signature "{\"tonic\":[\"C\",0]}")))
+    "{\"tonic\":{\"letter\":\"C\",\"accidental\":0},\"mode\":null}")
+  "missing passive map mode only")
+
+(bind _prefix (cell ""))
+
+(bind _suffix (cell ""))
+
+(bind _depth (cell 0))
+
+(while
+  (< (express _depth) 700)
+  (reset! _prefix (template (express _prefix) "{\"a\":["))
+  (reset! _suffix (template "]}" (express _suffix)))
+  (reset! _depth (+ (express _depth) 1)))
+
+(bind
+  _deep
+  (template
+    "{\"letter\":\"C\",\"accidental\":0,\"extra\":"
+    (express _prefix)
+    _quote
+    _escaped-lone
+    _quote
+    (express _suffix)
+    "}"))
+
+(_require
+  (= (encode-pitch (_ok (decode-pitch _deep))) _pitch-json)
+  "1400-container opaque payload")
+
+(bind _caller-pitch (obj :tag "Pitch" :letter "C" :accidental 0))
+
+(bind
+  _caller-note
+  (obj
+    :tag
+    "Note"
+    :pitch
+    _caller-pitch
+    :octave
+    4
+    :toJSON
+    (fn () (if true (throw (new Error "caller toJSON must not run"))) null)))
+
+(bind _encoded-note (encode-note _caller-note))
+
+(_require
+  (= _encoded-note "{\"pitch\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4}")
+  "known DTO excludes hook")
+
+(bind _detached (_ok (decode-note _encoded-note)))
+
+(set! _caller-pitch:accidental 1)
+
+(_require
+  (and (not (Object:isFrozen _caller-note)) (not (Object:isFrozen _caller-pitch)))
+  "caller ownership")
+
+(_require (= _detached:pitch:accidental 0) "decoded Note detached")
+
+(_require
+  (and (Object:isFrozen _detached) (Object:isFrozen _detached:pitch))
+  "known child freeze")
+
+(_require
+  (!= (encode-note _caller-note) _encoded-note)
+  "actual mutation changes later key")
+
+(bind _cb4 (_ok (decode-note "[[\"C\",-1],4]")))
+
+(bind _b3 (_ok (decode-note "[[\"B\",0],3]")))
+
+(_require
+  (= (absolute-semitones _cb4) (absolute-semitones _b3))
+  "enharmonic sound control")
+
+(_require
+  (!= (encode-note _cb4) (encode-note _b3))
+  "written keys retain identity")
+
+(console:log
+  "independent wire probe: grammar, nullable duplicate, deep opaque and ownership controls passed")
