@@ -1,7 +1,7 @@
 ---
 slice: slice05-key-signatures-and-context
-status: planned
-version: 1.0
+status: active
+version: 1.1
 ---
 
 # Key signatures and contextual Pitch spelling
@@ -68,3 +68,15 @@ Initial author readiness is complete. Source-grounded: actual b5fc KeySignature/
 Current notes189 and design211 were completely loaded; personally read a3 project220/arc314 bodies are retained at their real cutoff, with exact current prefixes independently compared (apart from version1.13) and new8-line parent suffixes loaded. Own plan/ledger and completed prompt were read back fully. Earlier clipped output was recovered before use; failed guessed paths/cwd queries supplied no evidence. This author self-review is not independent acceptance.
 
 - Initial cc-prompt.md is ready for Root's exact seven-path planning commit, before dispatch. Actual CC/reviewer identities and explicit custody handoffs are recorded when they occur. No product writer or native loader was activated by author readiness.
+
+## Actual dispatch and prospective execution transfer — CDC05, 2026-12-13
+
+Root committed the exact seven-path open set at d9a7beb0e97f7963d0515b51a4291165fb356fbb. Fresh /root/lykn_arc01_cdc05/key_context_cc, selected OpenAI gpt-6-luna/high fork-none, received that assignment in Phase I only; its sole write was the existing execution.md intake record. Fresh /root/lykn_arc01_cdc05/key_context_review, selected OpenAI gpt-6.1-sol/high fork-none, completed stable read-only preparation and HOLDS without writes/native custody/verdict. It is not the later mandatory NEW separate final Arc01 reviewer.
+
+CDC personally compared the complete current execution record, issued manifest/current file identities and cited contract readback before execution transfer. Initial guessed counts/cleanliness, clipped spans, wrong paths, missing CLI06 and Type121–125, and readback byte/MIDI/direction/query-order ambiguities were recovered or corrected append-only while custody remained held. Actual per-file R/S/framework/language extents and full35-row/hash/data/inventory outcomes are now accounted; current corrections distinguish bounded Chord645 from physical EOF874 and metadata SHA from the CC's actual CLI hash. Direct current source/body checks and guide-entry boundary comparison support the account; receipts remain attestation, not proof of cognition or complete historical chronology. Full actual code/gates and independent S06 review remain pending.
+
+Immediately before the separate explicit transfer, CDC's read-only checks observed P HEADd9a7beb with only execution.md dirty, S HEAD0701c21ac5fee2f57fafbac5bd82afae6a81605d clean; R b5fc clean and actual CLI SHA5e39842d98792c3253566d01edc3840345e2dbf408ca80a28bfbab5ba3ce0c61 had also been checked. CDC now grants ONLY the named CC exclusive Phase II source/build/test/loader custody under the unchanged exact committed ten-path assignment. This planning-only dispatch/concordance entry supplies the actual role/transfer record without a new artifact or required administrative commit. Root still owns all Git/index/ref/worktree/setup. CC must record receipt of the explicit grant before its first edit/native action, then implement and return a committed candidate and release all custody before review activation. No05 implementation, test result or acceptance exists at this handoff.
+
+## Initial candidate handback — CDC05, 2026-12-13 v1.1
+
+Root committed exactly ten product paths as 3aca5cac5982b09b58c4506851205d5048b11169 on release/0.1.x; S is clean. CC reports full56 normal/actual12-import stripped/explicit same12-path restored tests, all5 examples and exact README block in each mode, all12 post-loader hashes, all28 check/fmt/lint,7 docs blocks/zero skips and both exact full outside consumers checked/run through one public staged mapping. CDC inspected the full recorded normal/stripped hash tables and independently matched current all12 build outputs and all12 staged copies to recorded NORMAL bytes; both exact external copies match source example/block SHA47ce059f28fbed4aed3114f3a38764c895b7636dcc7a1ccbd82600c37df1913d, with only the public staged mapping. Complete staged graph is reported12 nodes/37 relative resolved edges; all12 stubs include mod once. These are doer/read-only handback observations, not independent acceptance. All six own rows remain open, refinement0/5; candidate review awaits exact committed P doer packet and full CC release. No source repair or native gate was run by CDC/Root. Existing notes now retain the bounded observed G02 emission forms/source-only fixes for06/07; N01/declaration limits and serious04 history retain their original final-gate/future owners.
