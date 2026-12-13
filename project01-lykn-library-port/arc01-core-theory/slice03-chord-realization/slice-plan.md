@@ -1,7 +1,7 @@
 ---
 slice: slice03-chord-realization
 status: active
-version: 1.0
+version: 1.1
 depends-on: [slice02-intervals-and-spelling]
 ---
 
@@ -54,3 +54,11 @@ Actual selected reviewer /root/lykn_arc01_cdc03/chord_review, OpenAI gpt-6.1-sol
 2026-12-12 candidate handback: Root committed exactly six product paths as379ad655778fdfbc3773b3e1bf79303628ec5af7 and reports clean source. CC explicitly released all source/build/test/loaders; only coordinated planning SHA receipts remain until its final stop. Doer attests27/27 normal/actual-six-path stripped/explicit six-path restored tests and all native source/docs/examples/dist/fresh-consumer gates. Six ledger statuses remain OPEN with attested proposals; no independent acceptance yet. Stable doer close/ledger/execution plus this plan will be committed before reviewer handoff. Reviewer /root/lykn_arc01_cdc03/chord_review receives sole source/loader review custody after that exact planning receipt; it may not repair product.
 
 2026-12-12 actual independent review dispatch: stable doer planning98e7d752eedd110bcc1b5daca6c1cc7a72b80ad2 and clean source379ad655778fdfbc3773b3e1bf79303628ec5af7 handed to /root/lykn_arc01_cdc03/chord_review. CC stopped ALL writes/loaders; reviewer now exclusively owns source/build/test/loader review custody, with no product repair. Root remains Git/index custodian; CDC source-only reading/design, no loaders. Reviewer must reproduce a truly fresh/private/tmp staged consumer or verify effective config isolation; doer S/target consumer isolation is qualified, not presumed. Actual notes-use, typed-query guidance and every row remain subject to independent verdict.
+
+## Independent RETURN and corrective iteration01 — 2026-12-12
+
+Reviewer /root/lykn_arc01_cdc03/chord_review returned candidate379ad655 for R01/S06: eight existing-Chord parameter slots across seven public functions use:any instead of the supplied:object interface. All required behavior/native/package gates independently reproduced; no musical/cache/ownership/error failure found. Full initial verdict/probe committed planning6f299bdf0967ff6ad9763e80f79b92f3bcf123f2, preserving exact first attempt. Reviewer explicitly released ALLsource/build/test/loaders and stoppedwrites; outputs NORMAL. No CDC/reviewer product repair. Six ledger rows remain OPEN, first-five fields unchanged.
+
+Current assignment becomes cc-prompt-iteration01.md, refinement1of5, after Root commits this two-file packet and explicit dispatch to resumed same selected /root/lykn_arc01_cdc03/chord_cc. CC reported coherent bounded intake/recovery headroom without a capacity estimate; no source work authorized by that readiness receipt. Product allowlist narrows to chord.lykn ONLY, exactly eight annotations; checked raw ingress/replacements/helper:any and persistent guards stay unchanged. Initial cc-prompt.md remains byte-for-byte preserved. Reviewer's unaffected independently reproduced source/fixture findings may be retained with actual correction-review applicability rationale; all binding current native modes/static/package gates rerun. CDC retains planning/design/retrospective/parents, Root allGit.
+
+Corrective author personally read complete CURRENT notes151/design117/project128+9rowledger/arc184+6rowledger/ownplan+6rowledger/initialprompt119, full reviewer75/probe129 and complete candidateChord632 plus current tests/facade/example/README; reloaded affected type/API/source-form guidance and full corrective/intake/retention rules. Arc output clipped during refresh was recovered contiguously94–125/126–158/159–184 before authoring. Current tenChordsource-map rows/hashes rechecked (154total/35core/119excluded), historical survey labels preserved. No scope/architecture or musical contract changes; R01 is literal signature conformance under existing D01/G04.
