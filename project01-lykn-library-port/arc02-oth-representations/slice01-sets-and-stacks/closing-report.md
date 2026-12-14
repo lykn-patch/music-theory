@@ -141,3 +141,8 @@ The change is limited to the two focused tests named in the issued correction03 
 ### Supporting-artifact inventory and handoff
 
 The only durable supporting artifact updated for this assignment is the existing `artifacts/execution.md`. No new supporting artifact was created. Temporary mode-proof files and the external consumer are under `/private/tmp` and are verification fixtures, not delivered artifacts. The issued prompt, slice plan, ledger and this slice-root report are first-class records. CC proposes this candidate for independent CDC review. All six ledger rows remain open; independent reproduction, acceptance and the required retrospective are pending.
+
+
+## CDC final disposition and retrospective link — 2026-12-14
+
+CDC independently ACCEPTS source303abe3d966a34cba159dd6113d36df71c8a7c2e under the complete original six-row contract; see [actual independent review](cdc-verification.md) and [required CDC retrospective](cdc-retrospective.md). The preceding CC proposed-done and failed-review history is preserved, not rewritten as prior acceptance. All6 slice rows now DONE, Arc02 A01 DONE, A02–A06/all9 project rows OPEN. Supporting inventory remains only artifacts/execution.md; the retrospective is a first-class required closing record. No architecture/decomposition change; next02/03, actual arc composition and NEW separate fresh gate remain authorized and required. Outputs are restored normal, source clean and all contributor-owned processes/custody released; Root owns Git/setup.

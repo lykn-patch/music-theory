@@ -1,10 +1,10 @@
 # Arc02 acceptance ledger
 
-All rows OPEN. Child acceptance and actual composition are distinct gates.
+A01 DONE from actual independent Slice01 acceptance; A02–A06 OPEN. Child acceptance and actual composition are distinct gates.
 
 | ID | Criterion | Verify | Significance | Origin | Status | Evidence | Notes |
 |---|---|---|---|---|---|---|---|
-| A01 | Sets, named stacks, raw interval tuples and explicit selection/duality/rendering are independently accepted | Slice01 ledger/review plus all495 exact-selection oracle and public staged task | serious | Reference OTH set/stack contracts | open | None yet | No delivery acceptance inferred |
+| A01 | Sets, named stacks, raw interval tuples and explicit selection/duality/rendering are independently accepted | Slice01 ledger/review plus all495 exact-selection oracle and public staged task | serious | Reference OTH set/stack contracts | done | None yet<br>REPRODUCED: Slice01 all6 DONE at source303abe3d; slice01-sets-and-stacks/cdc-verification.md correction03 ACCEPT, actual148/modes/20hashes/new public staged task, closing-report.md and actual cdc-retrospective.md. | No delivery acceptance inferred<br>Accepted set/stack/raw-tuple increment only; A02–A06/actual arc composition and fresh final gate remain OPEN. |
 | A02 | Finite physical carriers, quartal marker and scientific roots are independently accepted | Slice02 ledger/review plus full signed-root/first-error and projection controls | serious | Reference physical/root contracts | open | None yet | No delivery acceptance inferred |
 | A03 | Canonical cyclic scales and checked bidirectional finite fibers compose | Slice03 ledger/review plus exact cycles/every-voice movement/L1/opposite-direction controls | serious | Reference fiber contracts | open | None yet | No delivery acceptance inferred |
 | A04 | All Arc02 owned representation traits, errors and accepted wire forms are accounted for without silent drops | Reconcile24 source inputs/public facades/method adaptations and explicit later owners against actual public tests | serious | Full-library roadmap and source-map | open | None yet | No delivery acceptance inferred |

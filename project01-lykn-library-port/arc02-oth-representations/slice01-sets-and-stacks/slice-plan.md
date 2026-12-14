@@ -1,6 +1,6 @@
 # Slice01 — explicit OTH sets and named stacks
 
-Status: OPEN; initial3ec20b9/correction01 b1cbd9d/correction02 c43325a0 independently RETURN. Current correction03/refinement3/5 exact TWO-test committed candidate303abe3d966a34cba159dd6113d36df71c8a7c2e is doer-proposed complete, UNACCEPTED. Same selected Luna6/high CC fully released source/native/loaders before Root commit, then separately granted P-only four-record closeout and fully released those records with no owned process. CDC Sol6.1/high now takes sole independent source/native review custody; Root ALL Git/setup. All six rows remain OPEN pending actual independent review and retrospective; whole Arc02 endpoint unchanged.
+Status: CLOSED by independent CDC ACCEPT of source303abe3d966a34cba159dd6113d36df71c8a7c2e after doer closefbd08fb6; all SIX original rows DONE, actual native148 normal/stripped/restored/full20 hashes/staged whole task and CDC retrospective complete. Initial and correction01/02 RETURNs, all four issued prompts and failed claims/recoveries are preserved. Root ALL Git/setup; all contributor S/source/native/build/test/loader custody released, no owned process. This closes only Slice01; remaining02/03/actual Arc02 composition/NEW separate fresh final gate remain required.
 
 ## Goal and scope
 
@@ -155,3 +155,7 @@ Correction03 PhaseI concordance is SATISFIED for the preserved exact TWO-test as
 ## Correction03 proposed-done status — 2026-12-14
 
 CC proposes correction03/refinement3-of-5 complete at the exact two-test source candidate `303abe3d966a34cba159dd6113d36df71c8a7c2e` (`release/0.1.x`, Root-reported clean/index-empty). Scope is exactly `test/oth_sets_test.lykn` and `test/oth_wire_test.lykn`; all final native, same-path restoration, staged and external-consumer evidence is attested in the existing `artifacts/execution.md` and walked in the slice-root `closing-report.md`. All six ledger Status values remain `open`; this is proposed-done only, pending CDC independent candidate review and required retrospective. Source/native/build/test/loader custody has been fully released by CC with no contributor-owned process. Root retains Git/setup. The unrelated app-server-owned PID46900 observation is recorded in execution and was left untouched. No Arc03/Main/remote/publication/release authority follows.
+
+## Actual independent close and arc bubble-up — 2026-12-14
+
+CDC accepted the complete original six-row contract at source303abe3d and appended actual independent evidence/row walk to cdc-verification.md and artifacts/execution.md. Required cdc-retrospective.md is complete and linked from closing-report.md. All first-five tuples match opening61962c7; no deferral/no-op, scope reduction or support-artifact proliferation. Close-time arc-plan question: no new architecture/decomposition/sequencing change; update actual state and observations before02. ArcA01 DONE, A02–A06/all9 project rows OPEN. Outputs are restored NORMAL, exact source clean, no owned native process; Root scoped planning close commit follows.

@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.12
+version: 1.13
 depends-on: [arc01-core-theory]
 ---
 
@@ -25,7 +25,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Initial3ec20b9/correction01 b1cbd9d/correction02 c43325a0 independently RETURN; correction03/refinement3of5 exact2-test candidate303abe3d proposed complete; CC fully released S/native and P-only records; CDC committed-candidate independent review next; no acceptance |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | CLOSED: source303abe3d independent CDC ACCEPT, all6 original rows DONE, actual148/modes/all20samepathhashes/stagedwholeconsumer and required CDC retrospective; initial and correction01/02 RETURN history preserved |
 | 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks | Planned; detail after01 |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
@@ -86,3 +86,5 @@ N01 wrong generated npm Apache/upstream metadata despite exact original MIT and 
 - 2026-12-14 v1.11 — Actual correction03 qualified intake/current-data concordance committed1f41ace7; Root explicitly granted SAME LunaCC sole source/native/build/test/loader custody for preserved f479 exact2-test correction3/5, delivered by actual followup_task with receipt-before-work. No second intake after grant, no production repair/acceptance. Root allGit/setup; CDC no concurrent loader. All original whole-Arc02/final-fresh-gate obligations remain.
 
 - 2026-12-14 v1.12 — Correction03 exact2-test candidate303abe3d committed after actual full source/native release; same CC separately completed and released P-only four-record closeout. All148/modes/task/stage gates remain doer-attested pending CDC independent reproduction. No new source-form or missing B/D/E cell found in complete committed delta; no acceptance or architecture/scope/decomposition change. Original RETURNs, actual custody/locator/process observations and whole-Arc02 obligations preserved.
+
+- 2026-12-14 v1.13 — Slice01 independently ACCEPTED at303abe3d/Pdoerclosefbd08fb6 after full actual current native/mode/restoration/stage floor; all6 original slice rows DONE and actual CDC retrospective/bubble-up complete. ArcA01 DONE; A02–A06/all9 project rows OPEN. The close-time plan-change question finds no new architecture/decomposition/sequencing need; record actual accepted increment, retained process/verifier failures and N01/typing/later owners. Next useful02/03 then actual coupled assembly/NEW separate fresh gate remain binding. All contributor source/native custody released/no owned process; Root Git/setup.

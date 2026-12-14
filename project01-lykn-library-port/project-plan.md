@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.21
+version: 1.22
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -317,3 +317,12 @@ Canonical arc02-oth-representations/arc-plan.md and ledger.md now own three usef
 Native inputs remain immutable99a/CLI5e39842d/Deno2.9.6; prospective Arc02 command policy records pinned native environment versus ordinary read-only inspection. Current guide merge still separately owned/unreported. Every initial/corrective prompt personally reloads full current notes/applicable design/owning plans+ledgers/source/guidance and names concrete G/D decisions. Source baseline5ceec1b contains only governance after accepted1c1b410; planning initial custodyfcf1045. No CC prompt issued or source/native mutation authorized at this opening cutoff.
 
 - 2026-12-13 v1.21 — Explicit whole-Arc02 Autonomous scope/settings and canonical three-slice plan opened; preserve all original project first-five fields, musical scope and later-arc/publication gates.
+
+
+## Arc02 Slice01 independently accepted — 2026-12-14 v1.22
+
+Source303abe3d966a34cba159dd6113d36df71c8a7c2e and doer-closefbd08fb6 received actual selected Sol6.1/high CDC ACCEPT under the original six-row Slice01 contract, with complete public set/stack/raw-tuple/selection/duality/trait/error/wire/teaching capability and actual required retrospective. The initial and correction01/02 RETURNs and all four issued prompts remain preserved. Final independent148 NORMAL/STRIPPED/RESTORED, all44 static checks,10 docs compile-only/0skip,9 actual runtime fences,8 examples, all20 SAME-path strip/explicit normal restoration/post-loader hashes,45-file stage/78 actual internal edges/exactREADME+MIT/forwarding declarations and NEW outside-only-public-map complete task prove the current bounded increment. CDC's own final scanner false matches were diagnosed from actual diagnostic-string text and recovered by a bounded stage-only continuation; original failure remains recorded. No product repair by reviewer, source/SDK workaround or historical process certification.
+
+Slice01 all6 rows DONE; Arc02 A01 DONE, A02–A06 OPEN. Close-time bubble-up finds no new architecture/decomposition/resequencing need. Next authorized Slice02 delivers finite registered MIDI carriers/quartal marker/scientific selected roots, Slice03 canonical cyclic scales/bidirectional finite fibers; actual arc composition and NEW separate fresh selected Sol6.1/high final gate remain mandatory. All NINE project rows stay OPEN. Inherited N01/P06/Arc06 metadata/publication and no-proved-typed-facade/Bitwig limits, Arc04 graph/neighbor/orbit methods and Arc05 assignment remain explicit. Root retains Git/setup; all contributor native custody released with restored normal outputs and clean release source. No Arc03/Main/remote/publication/release authority follows.
+
+- 2026-12-14 v1.22 — Independent Arc02 Slice01 acceptance/actual retrospective and project bubble-up; current useful increment recorded without closing remaining arc/project gates or changing original first-five fields.
