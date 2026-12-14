@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.20
+version: 1.21
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -39,7 +39,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
 | 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | CLOSED; all seven children accepted, source1c1b410; actual composition/map/retro and NEW fresh final gate ACCEPTde5de881, formal close complete |
-| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | Roadmap only |
+| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | ACTIVE; Arc02 authorized2026-12-13, three representation increments planned; no implementation accepted |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
 | 05 assignment-and-harmonization | Exact generic voice assignment, finite ranked OTH melody progressions and functional views, figured bass and bounded counterpoint | Arc01 symbolic notes; Arc02 physical voices; bounded Arc04 graph/orbit/region inputs for harmonization | Roadmap only |
@@ -306,3 +306,14 @@ Final A06/S05 explicitly reconciles unchanged bounded useful-core/runtime criter
 ALL nine project rows remain OPEN; Arc01 delivered only its core capability, not full14-module/154-input/all-arc/host/packaging/Operator project acceptance. No new arc/resequencing is needed. Later arcs remain roadmap-only and this run STOPS at Arc01 close: no Arc02 execution/Main integration/remote push/tag/publication/release or SDK/sibling mutation.
 
 - 2026-12-13 v1.20 — NEW fresh independent final gate ACCEPT and actual formal Arc01 close; unchanged original criteria, retained process/package limits and full project obligations. Whole authorized first-arc endpoint reached; no next-stage execution.
+
+
+## Authorized whole Arc02 — 2026-12-13 v1.21
+
+Duncan: “plan and implement the whole of Arc02 in Autonomous Mode, with CDC at 6.1 Sol High and CC at 6 Luna High”. Selected OpenAI CDC gpt-6.1-sol/high actual /root/lykn_arc02_cdc and CC gpt-6-luna/high (actual context at dispatch). Root retains ALL Git/index/ref/worktree/setup, CDC co-design/planning/review/retrospective, one CC source/native owner after full held intake and explicit clean-source transfer. A NEW separate fresh final selected Sol6.1/high context follows actual Arc02 composition. Full endpoint is Arc02 close; no Arc03/Main product integration/push/publication/release/compiler/sibling guide mutation. Existing roadmap names/layout/model selection are already authorized.
+
+Canonical arc02-oth-representations/arc-plan.md and ledger.md now own three useful increments: sets/stacks/tuples, finite registered voicings/scientific roots, cyclic scales/bidirectional fibers. Each delivers own wires/errors/tests/docs. All new arc and all nine project rows remain OPEN; accepted Arc01 is unchanged. Method-level source reconciliation explicitly leaves quartal_neighbors/BaseSpace and graph/orbit verifiers in Arc04, generic assignment in Arc05; source file ownership does not falsely imply delivered methods. The OTH numeric-block octave mismatch was a bug fixed by reference0.7.0: core written u8 and OTH signed i8 domains differ only in range, with scientific C4=MIDI60 throughout.
+
+Native inputs remain immutable99a/CLI5e39842d/Deno2.9.6; prospective Arc02 command policy records pinned native environment versus ordinary read-only inspection. Current guide merge still separately owned/unreported. Every initial/corrective prompt personally reloads full current notes/applicable design/owning plans+ledgers/source/guidance and names concrete G/D decisions. Source baseline5ceec1b contains only governance after accepted1c1b410; planning initial custodyfcf1045. No CC prompt issued or source/native mutation authorized at this opening cutoff.
+
+- 2026-12-13 v1.21 — Explicit whole-Arc02 Autonomous scope/settings and canonical three-slice plan opened; preserve all original project first-five fields, musical scope and later-arc/publication gates.
