@@ -103,7 +103,7 @@
   (match
     result
     ((Err error)
-      (if
+      (?
         (= error:tag "InvalidInput")
         (Err error)
         (Err (quintal-error-to-quartal error))))
@@ -173,7 +173,7 @@
   (match
     (voiced-chord-to-pc-chord (obj :tag "VoicedChord" :pitches value:pitches))
     ((Err error)
-      (if
+      (?
         (= error:tag "InvalidInput")
         (Err error)
         (Err (quintal-error-to-quartal error))))
@@ -201,7 +201,7 @@
   :object
   :body
   (copy-validated-oth-error
-    (if
+    (?
       (= tag "WrongIntervalCount")
       (obj :tag tag :family "Quartal" :count payload)
       (obj :tag tag :family "Quartal" :interval payload))))

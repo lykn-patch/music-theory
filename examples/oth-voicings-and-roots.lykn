@@ -248,6 +248,16 @@
     (array 60 66 73 79))
   "asymmetric Q5 registered octave 4")
 
+(bind
+  _asym-q4-four
+  (value-of (quartal-root asymmetric 4) "asymmetric paired Q4 octave 4"))
+
+(require
+  (and
+    (= _asym-q4-four:tag "QuartalVoicedChord")
+    (same-array? _asym-q4-four:pitches (array 67 73 78 84)))
+  "asymmetric paired Q4 root4 is a guarded owned quartal value")
+
 (bind q4-error (error-of (quartal-root asymmetric 8) "asymmetric Q4 octave 8"))
 
 (require

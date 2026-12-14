@@ -1542,3 +1542,278 @@
   (is-equal (get quartal-calls 0) 0)
   (is-equal (get quartal-intervals 0) 19)
   (is-equal (Object:isFrozen quartal-intervals) false))
+
+(import "music-theory" (from-stacked-fourths-voiced))
+
+(test
+  "valid stack and recipe hook paths read only caller slots"
+  (bind q5-pcs (array 0 7 2 9))
+  (bind q5-calls (array 0))
+  (Reflect:set
+    q5-pcs
+    "entries"
+    (fn () (Reflect:set q5-calls 0 (+ (get q5-calls 0) 1)) (array)))
+  (Reflect:set
+    q5-pcs
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set q5-calls 0 (+ (get q5-calls 0) 1))
+      (throw (new Error "Q5 iterator invoked"))))
+  (bind q5 (value-of (make-pc-stack "Quintal" q5-pcs)))
+  (is-equal q5:pitch-classes-in-stack-order (array 0 7 2 9))
+  (is-equal (get q5-calls 0) 0)
+  (is-equal
+    (array (get q5-pcs 0) (get q5-pcs 1) (get q5-pcs 2) (get q5-pcs 3))
+    (array 0 7 2 9))
+  (is-equal (Object:isFrozen q5-pcs) false)
+  (bind q4-pcs (array 0 5 10 3))
+  (bind q4-calls (array 0))
+  (Reflect:set
+    q4-pcs
+    "entries"
+    (fn () (Reflect:set q4-calls 0 (+ (get q4-calls 0) 1)) (array)))
+  (Reflect:set
+    q4-pcs
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set q4-calls 0 (+ (get q4-calls 0) 1))
+      (throw (new Error "Q4 iterator invoked"))))
+  (bind q4 (value-of (make-pc-stack "Quartal" q4-pcs)))
+  (is-equal q4:pitch-classes-in-stack-order (array 0 5 10 3))
+  (is-equal (get q4-calls 0) 0)
+  (is-equal
+    (array (get q4-pcs 0) (get q4-pcs 1) (get q4-pcs 2) (get q4-pcs 3))
+    (array 0 5 10 3))
+  (is-equal (Object:isFrozen q4-pcs) false)
+  (bind q5-steps (array 7 7 7))
+  (bind q5-step-calls (array 0))
+  (Reflect:set
+    q5-steps
+    "entries"
+    (fn () (Reflect:set q5-step-calls 0 (+ (get q5-step-calls 0) 1)) (array)))
+  (Reflect:set
+    q5-steps
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set q5-step-calls 0 (+ (get q5-step-calls 0) 1))
+      (throw (new Error "Q5 step iterator invoked"))))
+  (is-equal
+    (get
+      (value-of (pc-stack-from-intervals "Quintal" 0 q5-steps))
+      "pitchClassesInStackOrder")
+    (array 0 7 2 9))
+  (is-equal (get q5-step-calls 0) 0)
+  (is-equal
+    (array (get q5-steps 0) (get q5-steps 1) (get q5-steps 2))
+    (array 7 7 7))
+  (is-equal (Object:isFrozen q5-steps) false)
+  (bind q4-steps (array 5 5 5))
+  (bind q4-step-calls (array 0))
+  (Reflect:set
+    q4-steps
+    "entries"
+    (fn () (Reflect:set q4-step-calls 0 (+ (get q4-step-calls 0) 1)) (array)))
+  (Reflect:set
+    q4-steps
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set q4-step-calls 0 (+ (get q4-step-calls 0) 1))
+      (throw (new Error "Q4 step iterator invoked"))))
+  (is-equal
+    (get
+      (value-of (pc-stack-from-intervals "Quartal" 0 q4-steps))
+      "pitchClassesInStackOrder")
+    (array 0 5 10 3))
+  (is-equal (get q4-step-calls 0) 0)
+  (is-equal
+    (array (get q4-steps 0) (get q4-steps 1) (get q4-steps 2))
+    (array 5 5 5))
+  (is-equal (Object:isFrozen q4-steps) false)
+  (bind legacy-steps (array 5 5 5))
+  (bind legacy-calls (array 0))
+  (Reflect:set
+    legacy-steps
+    "entries"
+    (fn () (Reflect:set legacy-calls 0 (+ (get legacy-calls 0) 1)) (array)))
+  (Reflect:set
+    legacy-steps
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set legacy-calls 0 (+ (get legacy-calls 0) 1))
+      (throw (new Error "legacy iterator invoked"))))
+  (is-equal
+    (get (value-of (from-stacked-fourths 9 legacy-steps)) "pcs")
+    (array 0 2 7 9))
+  (is-equal (get legacy-calls 0) 0)
+  (is-equal
+    (array (get legacy-steps 0) (get legacy-steps 1) (get legacy-steps 2))
+    (array 5 5 5))
+  (is-equal (Object:isFrozen legacy-steps) false)
+  (bind absolute-steps (array 5 5 5))
+  (bind absolute-calls (array 0))
+  (Reflect:set
+    absolute-steps
+    "entries"
+    (fn () (Reflect:set absolute-calls 0 (+ (get absolute-calls 0) 1)) (array)))
+  (Reflect:set
+    absolute-steps
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set absolute-calls 0 (+ (get absolute-calls 0) 1))
+      (throw (new Error "absolute iterator invoked"))))
+  (is-equal
+    (get (value-of (from-stacked-fourths-voiced 57 absolute-steps)) "pitches")
+    (array 57 62 67 72))
+  (is-equal (get absolute-calls 0) 0)
+  (is-equal
+    (array (get absolute-steps 0) (get absolute-steps 1) (get absolute-steps 2))
+    (array 5 5 5))
+  (is-equal (Object:isFrozen absolute-steps) false))
+
+(test
+  "raw byte tuples accept hooked wide triples and compare hooked numbers"
+  (bind generic-raw (array 255 17 0))
+  (bind generic-calls (array 0))
+  (Reflect:set
+    generic-raw
+    "entries"
+    (fn () (Reflect:set generic-calls 0 (+ (get generic-calls 0) 1)) (array)))
+  (Reflect:set
+    generic-raw
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set generic-calls 0 (+ (get generic-calls 0) 1))
+      (throw (new Error "generic raw iterator invoked"))))
+  (bind generic-value (value-of (make-interval-structure generic-raw)))
+  (is-equal generic-value:intervals (array 255 17 0))
+  (is-equal (Object:isFrozen generic-value) true)
+  (is-equal (Object:isFrozen generic-value:intervals) true)
+  (is-equal (interval-structure-legal? generic-value) false)
+  (is-equal (get generic-calls 0) 0)
+  (is-equal
+    (array (get generic-raw 0) (get generic-raw 1) (get generic-raw 2))
+    (array 255 17 0))
+  (is-equal (Object:isFrozen generic-raw) false)
+  (bind quartal-raw (array 255 17 0))
+  (bind quartal-calls (array 0))
+  (Reflect:set
+    quartal-raw
+    "entries"
+    (fn () (Reflect:set quartal-calls 0 (+ (get quartal-calls 0) 1)) (array)))
+  (Reflect:set
+    quartal-raw
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set quartal-calls 0 (+ (get quartal-calls 0) 1))
+      (throw (new Error "quartal raw iterator invoked"))))
+  (bind quartal-value (value-of (make-quartal-interval-structure quartal-raw)))
+  (is-equal quartal-value:intervals (array 255 17 0))
+  (is-equal (Object:isFrozen quartal-value) true)
+  (is-equal (Object:isFrozen quartal-value:intervals) true)
+  (is-equal (quartal-interval-structure-legal? quartal-value) false)
+  (is-equal (get quartal-calls 0) 0)
+  (is-equal
+    (array (get quartal-raw 0) (get quartal-raw 1) (get quartal-raw 2))
+    (array 255 17 0))
+  (is-equal (Object:isFrozen quartal-raw) false)
+  (bind a-values (array 2 3 0))
+  (bind b-values (array 2 10 0))
+  (bind a-calls (array 0))
+  (bind b-calls (array 0))
+  (Reflect:set
+    a-values
+    "entries"
+    (fn () (Reflect:set a-calls 0 (+ (get a-calls 0) 1)) (array)))
+  (Reflect:set
+    a-values
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set a-calls 0 (+ (get a-calls 0) 1))
+      (throw (new Error "compare A iterator invoked"))))
+  (Reflect:set
+    b-values
+    "entries"
+    (fn () (Reflect:set b-calls 0 (+ (get b-calls 0) 1)) (array)))
+  (Reflect:set
+    b-values
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set b-calls 0 (+ (get b-calls 0) 1))
+      (throw (new Error "compare B iterator invoked"))))
+  (bind raw-a (obj :tag "IntervalStructure" :intervals a-values))
+  (bind raw-b (obj :tag "IntervalStructure" :intervals b-values))
+  (is-equal (compare-interval-structures raw-a raw-b) -1)
+  (is-equal (compare-interval-structures raw-b raw-a) 1)
+  (is-equal (compare-interval-structures raw-a raw-a) 0)
+  (is-equal (get a-calls 0) 0)
+  (is-equal (get b-calls 0) 0)
+  (is-equal
+    (array (get a-values 0) (get a-values 1) (get a-values 2))
+    (array 2 3 0))
+  (is-equal
+    (array (get b-values 0) (get b-values 1) (get b-values 2))
+    (array 2 10 0))
+  (is-equal (Object:isFrozen a-values) false)
+  (is-equal (Object:isFrozen b-values) false)
+  (bind qa (obj :tag "QuartalIntervalStructure" :intervals a-values))
+  (bind qb (obj :tag "QuartalIntervalStructure" :intervals b-values))
+  (is-equal (compare-quartal-interval-structures qa qb) -1)
+  (is-equal (compare-quartal-interval-structures qb qa) 1)
+  (is-equal (compare-quartal-interval-structures qa qa) 0)
+  (is-equal (get a-calls 0) 0)
+  (is-equal (get b-calls 0) 0))
+
+(test
+  "PcChord validates every hooked byte before pitch-class range and sorting"
+  (bind bad-pcs (array 12 0 0 256))
+  (bind bad-calls (array 0))
+  (Reflect:set
+    bad-pcs
+    "entries"
+    (fn () (Reflect:set bad-calls 0 (+ (get bad-calls 0) 1)) (array)))
+  (bind bad-result (make-pc-chord bad-pcs))
+  (is-equal
+    (error-of bad-result)
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "pcs[3]"
+      :value
+      256
+      :expected
+      "integer 0..255"))
+  (is-equal (get bad-calls 0) 0)
+  (is-equal
+    (array (get bad-pcs 0) (get bad-pcs 1) (get bad-pcs 2) (get bad-pcs 3))
+    (array 12 0 0 256))
+  (is-equal (Object:isFrozen bad-pcs) false)
+  (bind unsorted (array 9 0 7 2))
+  (bind unsorted-calls (array 0))
+  (Reflect:set
+    unsorted
+    "entries"
+    (fn () (Reflect:set unsorted-calls 0 (+ (get unsorted-calls 0) 1)) (array)))
+  (Reflect:set
+    unsorted
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set unsorted-calls 0 (+ (get unsorted-calls 0) 1))
+      (throw (new Error "PcChord iterator invoked"))))
+  (is-equal (get (value-of (make-pc-chord unsorted)) "pcs") (array 0 2 7 9))
+  (is-equal (get unsorted-calls 0) 0)
+  (is-equal
+    (array (get unsorted 0) (get unsorted 1) (get unsorted 2) (get unsorted 3))
+    (array 9 0 7 2))
+  (is-equal (Object:isFrozen unsorted) false))

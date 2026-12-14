@@ -504,7 +504,17 @@
       "integer -128..127"))
   (for-of
     octave
-    (array undefined null "4" 4n NaN Infinity (- Infinity) 4.5 -129 128)
+    (array
+      undefined
+      null
+      "4"
+      4n
+      NaN
+      Infinity
+      (Number:parseFloat "-Infinity")
+      4.5
+      -129
+      128)
     (assert-invalid-input
       (quintal-root cgda octave)
       "baseOctave"
@@ -1337,10 +1347,7 @@
         (bind error (error-of result))
         (bind
           voice
-          (if
-            (> root 127)
-            0
-            (if (> (+ root 5) 127) 1 (if (> (+ root 10) 127) 2 3))))
+          (? (> root 127) 0 (? (> (+ root 5) 127) 1 (? (> (+ root 10) 127) 2 3))))
         (is-equal
           error
           (obj
@@ -1667,7 +1674,7 @@
         "5"
         NaN
         Infinity
-        (- Infinity)
+        (Number:parseFloat "-Infinity")
         1.5
         -1
         256
@@ -1911,3 +1918,127 @@
   (bind bad-second (obj :tag "QuartalVoicedChord" :pitches (array 2 3 4 128)))
   (is-thrown (quartal-voiced-chord-equal? bad-first quartal) TypeError)
   (is-thrown (quartal-voiced-chord-equal? quartal bad-second) TypeError))
+
+(test
+  "numeric comparator distinguishes 2 from 10 in both directions"
+  (bind low (value-of (make-voiced-chord (array 2 3 4 5))))
+  (bind high (value-of (make-voiced-chord (array 10 11 12 13))))
+  (is-equal (compare-voiced-chords low high) -1)
+  (is-equal (compare-voiced-chords high low) 1)
+  (is-equal (compare-voiced-chords low low) 0))
+
+(test
+  "half-inherited physical fields fail all typed entries and roots guard before octave"
+  (bind valid-generic (obj :tag "VoicedChord" :pitches (array 48 55 62 69)))
+  (bind generic-parent (obj :tag "VoicedChord"))
+  (bind inherited-generic-tag (Object:create generic-parent))
+  (Reflect:set inherited-generic-tag "pitches" (array 48 55 62 69))
+  (assert-invalid-generic-typed inherited-generic-tag)
+  (is-thrown (voiced-chord-equal? inherited-generic-tag valid-generic) TypeError)
+  (is-thrown (voiced-chord-equal? valid-generic inherited-generic-tag) TypeError)
+  (is-thrown
+    (compare-voiced-chords inherited-generic-tag valid-generic)
+    TypeError)
+  (is-thrown
+    (compare-voiced-chords valid-generic inherited-generic-tag)
+    TypeError)
+  (bind generic-pitches-parent (obj :pitches (array 48 55 62 69)))
+  (bind inherited-generic-pitches (Object:create generic-pitches-parent))
+  (Reflect:set inherited-generic-pitches "tag" "VoicedChord")
+  (assert-invalid-generic-typed inherited-generic-pitches)
+  (bind
+    valid-quartal
+    (obj :tag "QuartalVoicedChord" :pitches (array 48 55 62 69)))
+  (bind quartal-parent (obj :tag "QuartalVoicedChord"))
+  (bind inherited-quartal-tag (Object:create quartal-parent))
+  (Reflect:set inherited-quartal-tag "pitches" (array 48 55 62 69))
+  (assert-invalid-quartal-typed inherited-quartal-tag)
+  (is-thrown
+    (quartal-voiced-chord-equal? inherited-quartal-tag valid-quartal)
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-equal? valid-quartal inherited-quartal-tag)
+    TypeError)
+  (bind quartal-pitches-parent (obj :pitches (array 48 55 62 69)))
+  (bind inherited-quartal-pitches (Object:create quartal-pitches-parent))
+  (Reflect:set inherited-quartal-pitches "tag" "QuartalVoicedChord")
+  (assert-invalid-quartal-typed inherited-quartal-pitches)
+  (bind valid-pcs (array 0 2 7 9))
+  (bind pcs-parent (obj :tag "PcChord"))
+  (bind inherited-pc-tag (Object:create pcs-parent))
+  (Reflect:set inherited-pc-tag "pcs" valid-pcs)
+  (is-thrown (quintal-root inherited-pc-tag 128) TypeError)
+  (is-thrown (quartal-root inherited-pc-tag 128) TypeError)
+  (bind pcs-field-parent (obj :pcs (array 0 2 7 9)))
+  (bind inherited-pc-pcs (Object:create pcs-field-parent))
+  (Reflect:set inherited-pc-pcs "tag" "PcChord")
+  (is-thrown (quintal-root inherited-pc-pcs 128) TypeError)
+  (is-thrown (quartal-root inherited-pc-pcs 128) TypeError)
+  (is-thrown
+    (quintal-root (obj :tag "PcChord" :pcs (array 9 0 7 2)) 128)
+    TypeError)
+  (is-thrown
+    (quartal-root (obj :tag "PcChord" :pcs (array 9 0 7 2)) 128)
+    TypeError)
+  (bind root-calls (array 0))
+  (Reflect:set
+    valid-pcs
+    "entries"
+    (fn () (Reflect:set root-calls 0 (+ (get root-calls 0) 1)) (array)))
+  (Reflect:set
+    valid-pcs
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set root-calls 0 (+ (get root-calls 0) 1))
+      (throw (new Error "root caller iterator invoked"))))
+  (bind valid-pc (obj :tag "PcChord" :pcs valid-pcs :extra "retained"))
+  (is-equal
+    (get (value-of (quintal-root valid-pc 4)) "pitches")
+    (array 60 67 74 81))
+  (is-equal
+    (get (value-of (quartal-root valid-pc 4)) "pitches")
+    (array 69 74 79 84))
+  (is-equal (get root-calls 0) 0)
+  (is-equal (get valid-pcs 0) 0)
+  (is-equal (get valid-pcs 1) 2)
+  (is-equal (get valid-pcs 2) 7)
+  (is-equal (get valid-pcs 3) 9)
+  (is-equal (Object:isFrozen valid-pc) false)
+  (is-equal (Object:isFrozen valid-pcs) false)
+  (is-equal valid-pc:extra "retained"))
+
+(test
+  "valid physical views projections and encoders do not mutate a foreign map result"
+  (bind pitches (array 48 55 62 69))
+  (bind foreign (array 0 1 2 3))
+  (bind calls (array 0))
+  (Reflect:set
+    pitches
+    "map"
+    (fn (:any callback) (Reflect:set calls 0 (+ (get calls 0) 1)) foreign))
+  (bind generic (obj :tag "VoicedChord" :pitches pitches :extra "caller"))
+  (is-equal (voiced-chord-pitch-classes-in-voice-order generic) (array 0 7 2 9))
+  (is-equal
+    (get (value-of (voiced-chord-to-pc-chord generic)) "pcs")
+    (array 0 2 7 9))
+  (is-equal (encode-voiced-chord generic) "{\"pitches\":[48,55,62,69]}")
+  (bind quartal (quartal-voiced-chord-from-voiced generic))
+  (is-equal
+    (get (value-of (quartal-voiced-chord-to-pc-chord quartal)) "pcs")
+    (array 0 2 7 9))
+  (is-equal (encode-quartal-voiced-chord quartal) "{\"pitches\":[48,55,62,69]}")
+  (is-equal (get calls 0) 0)
+  (is-equal
+    (array (get pitches 0) (get pitches 1) (get pitches 2) (get pitches 3))
+    (array 48 55 62 69))
+  (is-equal foreign (array 0 1 2 3))
+  (is-equal (Object:isFrozen pitches) false)
+  (is-equal (Object:isFrozen foreign) false)
+  (Reflect:set foreign 0 42)
+  (is-equal (get foreign 0) 42)
+  (Reflect:set foreign 0 0)
+  (is-equal foreign (array 0 1 2 3))
+  (is-equal
+    (array (get pitches 0) (get pitches 1) (get pitches 2) (get pitches 3))
+    (array 48 55 62 69)))

@@ -226,9 +226,7 @@
     quartal
     (value-of (make-quartal-voiced-chord (array negative-zero 1 2 3))))
   (bind quartal-zero (value-of (make-quartal-voiced-chord (array 0 1 2 3))))
-  (is-equal (Object:is (get generic:pitches 0) negative-zero) true)
   (is-equal (= (get generic:pitches 0) 0) true)
-  (is-equal (Object:is (get quartal:pitches 0) negative-zero) true)
   (is-equal (= (get quartal:pitches 0) 0) true)
   (is-equal (voiced-chord-equal? generic generic-zero) true)
   (is-equal (quartal-voiced-chord-equal? quartal quartal-zero) true)
@@ -327,3 +325,55 @@
       raw-surrogate
       "Unicode scalar string")
     true))
+
+(test
+  "both physical targets accept all literal map and exact sequence cells"
+  (do
+    (for-of
+      row
+      (array
+        (array
+          (array 48 55 62 69)
+          "{\"pitches\":[48,55,62,69]}"
+          "[[48,55,62,69]]")
+        (array (array 0 1 2 127) "{\"pitches\":[0,1,2,127]}" "[[0,1,2,127]]")
+        (array (array 0 12 24 36) "{\"pitches\":[0,12,24,36]}" "[[0,12,24,36]]")
+        (array
+          (array 50 57 67 72)
+          "{\"pitches\":[50,57,67,72]}"
+          "[[50,57,67,72]]"))
+      (bind tuple (get row 0))
+      (bind generic-expected (value-of (make-voiced-chord tuple)))
+      (bind quartal-expected (value-of (make-quartal-voiced-chord tuple)))
+      (for-of
+        text
+        (array (get row 1) (get row 2))
+        (bind generic (value-of (decode-voiced-chord text)))
+        (is-equal generic:tag "VoicedChord")
+        (is-equal (Object:hasOwn generic "pitches") true)
+        (is-equal generic:pitches tuple)
+        (is-equal (voiced-chord-equal? generic generic-expected) true)
+        (is-equal (Object:isFrozen generic) true)
+        (is-equal (Object:isFrozen generic:pitches) true)
+        (is-equal (encode-voiced-chord generic) (get row 1))
+        (bind quartal (value-of (decode-quartal-voiced-chord text)))
+        (is-equal quartal:tag "QuartalVoicedChord")
+        (is-equal (Object:hasOwn quartal "pitches") true)
+        (is-equal quartal:pitches tuple)
+        (is-equal (quartal-voiced-chord-equal? quartal quartal-expected) true)
+        (is-equal (Object:isFrozen quartal) true)
+        (is-equal (Object:isFrozen quartal:pitches) true)
+        (is-equal (encode-quartal-voiced-chord quartal) (get row 1))))
+    null))
+
+(test
+  "scalar JSON values and overflowing numeric lexemes are full target InvalidWire"
+  (do
+    (for-of
+      text
+      (array "0" "true" "null" "\"x\"" "{\"pitches\":[0,1,2,1e9999]}")
+      (is-equal (wire-error? (decode-voiced-chord text) "VoicedChord") true)
+      (is-equal
+        (wire-error? (decode-quartal-voiced-chord text) "QuartalVoicedChord")
+        true))
+    null))

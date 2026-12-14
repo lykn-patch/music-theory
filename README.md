@@ -2843,13 +2843,13 @@ Direct factories and constructors report their own source `Result` errors. Physi
 
 Each validated-object call checks its own `tag` and `pitches` fields and the dense, four-number, finite, integral, MIDI-range, strictly ascending invariant. Equality and generic comparison validate both operands before looking for a difference. Mutable caller records with valid own fields and unrelated extras are accepted without being frozen or changed; known copied outputs omit caller-only fields and `toJSON` hooks. The quartal marker has no invented ordering trait. Use the explicit numeric comparator rather than sorting encoded strings; canonical model JSON can serve as an adapter for a model's `Map` key, not as a promised global order. These OTH APIs make no written interval-quality or `Debug`-wire promise.
 
-Reference-style `pitches()` becomes the readable frozen `.pitches` field. Rust `borrow`, `inner`, `as_voiced`, and `into_voiced` adaptations are explicit owned conversions between the quartal marker and generic voiced value; neither conversion aliases the pitch array. These APIs promise no aliasing, `Debug` wire shape, or `QuartalOrd` trait. A generic carrier and quartal-marked carrier may encode to the same physical JSON, while each decoder still returns its own tag; keep separate `Map` key namespaces when those model identities matter.
+Reference-style `pitches()` becomes the readable frozen `.pitches` field. Rust `borrow`, `inner`, `as_voiced`, and `into_voiced` adaptations are explicit owned conversions between the quartal marker and generic voiced value: `quartal-voiced-chord-to-voiced` returns an owned copy, and `quartal-voiced-chord-from-voiced` wraps and copies without moving pitches; neither conversion aliases the pitch array. These APIs promise no aliasing, `Debug` wire shape, or `QuartalOrd` trait. A generic carrier and quartal-marked carrier may encode to the same physical JSON, while each decoder still returns its own tag; keep separate `Map` key namespaces when those model identities matter.
 
-The numeric-factory order is byte validation for every slot, then MIDI range for every slot, then strict ascending order. Thus an invalid byte at slot 3 is reported before an earlier byte that is MIDI-invalid or out of order. Typed physical calls require their own `tag` and `pitches`; root calls instead require a valid `PcChord` with own `tag` and `pcs`. Core C4 is MIDI 60 under its `u8` pitch contract, and OTH scientific octave 4 also roots at MIDI 60 under its `i8` octave contract. The domains differ; the octave convention does not. A runtime numeric `-0` is accepted as MIDI zero and canonicalizes to JSON `0`; the JSON lexeme `-0` is not an integer spelling accepted by the strict wire visitor.
+The numeric-factory order is byte validation for every slot, then MIDI range for every slot, then strict ascending order. Thus an invalid byte at slot 3 is reported before an earlier byte that is MIDI-invalid or out of order. Typed physical calls require their own `tag` and `pitches`; root calls instead require a valid `PcChord` with own `tag` and `pcs`. Core `Note` written octaves are `u8`; OTH root octaves are `i8`. These range domains use the same scientific octave convention: C4 is MIDI 60 in both APIs. The former block-4/MIDI-48 root is scientific octave 3. A runtime numeric `-0` is accepted as MIDI zero and canonicalizes to JSON `0`; the JSON lexeme `-0` is not an integer spelling accepted by the strict wire visitor.
 
-The step bands `6..8` for quintal and `4..6` for quartal describe modular pitch-class traversals. They do not name spelled diminished, perfect, or augmented interval qualities. For CGDA, the three open step values sum to 21; they store neither register nor span nor a fourth closing step. The four cyclic pitch-class gaps `[2,5,2,3]` sum to 12 and are a separate observation. Arc03 fibers, Arc04 computed geometry, and Arc05 assignment remain future work; the inherited N01, typing, host, and publication limits remain in force.
+The step bands `6..8` for quintal and `4..6` for quartal describe modular pitch-class traversals. They do not name spelled diminished, perfect, or augmented interval qualities. For CGDA, the three open step values sum to 21; they store neither register nor span nor a fourth closing step. The four cyclic pitch-class gaps `[2,5,2,3]` sum to 12 and are a separate observation. Arc02 Slice03 owns fibers; Arc04 geometry and Arc05 assignment remain future work. The inherited N01, typing, host, and publication limits remain in force.
 
-The complete public example below exercises the spelled C4/MIDI-60 boundary, all three selection policies, paired registered roots, the asymmetric octave-8 error, physical gap direction, repeated-PC projection, an absolute fourths recipe, copy ownership, and both wire round trips.
+The complete public example below exercises the spelled C4/MIDI-60 boundary, all three selection policies, paired registered roots at octave 4, the asymmetric octave-8 error, physical gap direction, repeated-PC projection, an absolute fourths recipe, copy ownership, and both wire round trips.
 
 ```lykn,run
 (import
@@ -3101,6 +3101,16 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
       "pitches")
     (array 60 66 73 79))
   "asymmetric Q5 registered octave 4")
+
+(bind
+  _asym-q4-four
+  (value-of (quartal-root asymmetric 4) "asymmetric paired Q4 octave 4"))
+
+(require
+  (and
+    (= _asym-q4-four:tag "QuartalVoicedChord")
+    (same-array? _asym-q4-four:pitches (array 67 73 78 84)))
+  "asymmetric paired Q4 root4 is a guarded owned quartal value")
 
 (bind q4-error (error-of (quartal-root asymmetric 8) "asymmetric Q4 octave 8"))
 
