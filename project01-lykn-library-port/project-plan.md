@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.23
+version: 1.24
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -39,7 +39,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
 | 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | CLOSED; all seven children accepted, source1c1b410; actual composition/map/retro and NEW fresh final gate ACCEPTde5de881, formal close complete |
-| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | ACTIVE; Slice01 independently accepted at303abe3d; remaining02/03, actual arc composition and NEW separate fresh final gate OPEN |
+| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | ACTIVE; historical Slice01 accepted303abe3d; current affected A01 revalidation OPEN in Slice02 correction01 after initial c638777 RETURN; remaining02/03/composition/NEW fresh gate OPEN |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
 | 05 assignment-and-harmonization | Exact generic voice assignment, finite ranked OTH melody progressions and functional views, figured bass and bounded counterpoint | Arc01 symbolic notes; Arc02 physical voices; bounded Arc04 graph/orbit/region inputs for harmonization | Roadmap only |
@@ -328,3 +328,10 @@ Slice01 all6 rows DONE; Arc02 A01 DONE, A02–A06 OPEN. Close-time bubble-up fin
 - 2026-12-14 v1.22 — Independent Arc02 Slice01 acceptance/actual retrospective and project bubble-up; current useful increment recorded without closing remaining arc/project gates or changing original first-five fields.
 
 - 2026-12-14 v1.23 — After actual ten-path acceptance/retro commit54473f6, corrected the current roadmap Arc02 State cell that still said no implementation accepted. The appendedv1.22 acceptance already recorded the correct result; this one-file concordance follow-up changes no criterion, source, scope or accepted history. Remaining02/03/composition/fresh gate and all9 project rows remain OPEN.
+
+
+## Arc02 current dependency re-entry — 2026-12-14 v1.24
+
+Initial Slice02 candidate c638777 independently RETURN reveals caller-array hook violations in physical boundaries and the shared accepted PcChord guard, plus static-derived raw-factory/comparator consequences. Root approved the exact-ten narrow correction01 within existing whole-Arc02 bugfix authority. Current Arc02 A01 is OPEN for affected ownership/guard/error/constructor/comparator/renderer revalidation; historical actual303abe Slice01 acceptance, six DONE child rows and retrospective remain intact. No domain/export/selection algorithm/architecture change. All Slice02 rows/A02–A06 and NINE project rows remain OPEN; remaining03/actual composition/NEW separate fresh final gate/formal arc close and inherited P06/Arc06 limitations persist. All source/native custody released/no process; only a committed correction/read-only intake/concordance/separate Root grant permits the doer to implement.
+
+- 2026-12-14 v1.24 — Current roadmap and affected Arc02 dependency re-entry reflect actual initial02 RETURN while preserving historical independent acceptance and all first-five ledger fields. No product repair or next-arc authority.

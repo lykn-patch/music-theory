@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.17
+version: 1.18
 depends-on: [arc01-core-theory]
 ---
 
@@ -25,8 +25,8 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | CLOSED: source303abe3d independent CDC ACCEPT, all6 original rows DONE, actual148/modes/all20samepathhashes/stagedwholeconsumer and required CDC retrospective; initial and correction01/02 RETURN history preserved |
-| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial0/5 Source candidatec638777 committed; Source/native and P-only records FULLY released/no process; independent committed review pending, no02 acceptance |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Historical source303abe3d independent ACCEPT/all6 original rows DONE/actual retrospective preserved; CURRENT affected A01 ownership/error/guard revalidation OPEN within02 correction01 |
+| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial0/5 c638777 independently RETURN; correction01/refinement1of5 exact-ten contract repair/proof packet PREPARED; all custody FULLY released/no process; all6 OPEN |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
 Each slice is a usable public increment with tests/docs, its owned serialization and error behavior, not an evidence-only phase. Detailed future trees/prompts are not pre-created. Sizing leaves source/review/refinement headroom; actual growth may justify tracked re-slicing without losing any obligation. Five corrective iterations per slice; preserve initial `cc-prompt.md` and numbered siblings.
@@ -97,4 +97,7 @@ N01 wrong generated npm Apache/upstream metadata despite exact original MIT and 
 
 - 2026-12-14 v1.17 — Root committed exact3 intake/concordance paths2e47c9e9, rechecked clean S303abe/index empty and explicitly granted SAME fresh oth_voicing_cc sole source/native/build/test/loader custody for preserved8b716658 initial0/5/exact9 product paths. CDC delivered actual grant via followup_task with receipt-before-dependent-work and no second intake. Root allGit/setup; CDC no product repair/concurrentloader. Finish/restoration/full release/no process/scoped commit request precede Root commit and separately granted P-only close. No implementation acceptance or gate/scope/model change; wholeArc02 continues.
 
-Current Slice02 checkpoint — Source candidatec63877721265c8807eeb086a9a0496914fbb435e is committed/clean after CC full source/native/build/test/loader release/no process; the separately granted four owning P close records are now complete and fully released/no process. Doer normal161/docs11/49sources/allruntime/mode22/stage/outside evidence is proposed, not independent acceptance. CDC statically reviews immutable candidate bodies in parallel; native review stays held until Root scoped packet commit and explicit review transfer. Known conformance concerns are being consolidated before any verdict; no product repair or gate/criterion change.
+Historical initial proposed-close checkpoint (b5331457) — Source candidatec63877721265c8807eeb086a9a0496914fbb435e is committed/clean after CC full source/native/build/test/loader release/no process; the separately granted four owning P close records are now complete and fully released/no process. Doer normal161/docs11/49sources/allruntime/mode22/stage/outside evidence is proposed, not independent acceptance. CDC statically reviews immutable candidate bodies in parallel; native review stays held until Root scoped packet commit and explicit review transfer. Known conformance concerns are being consolidated before any verdict; no product repair or gate/criterion change.
+
+
+- 2026-12-14 v1.18 — Independent initial02 RETURN identified actual caller-array hook validation/ownership defects plus source-form/teaching/missing proof. Root approved exact-ten narrow correction including protected PcChord ten-function and raw-tuple three-function repair; binding design/own plan/preserved correction01 specify sites and proof. Historical01 acceptance remains intact; current A01 affected dependency revalidation is OPEN, all other arc/project rows OPEN. No feature/algorithm/export/domain change, writer/native grant or full failed-candidate acceptance replay. Complete corrected-candidate floor, remaining03/actual composition/NEW separate fresh final gate/formal close remain required.
