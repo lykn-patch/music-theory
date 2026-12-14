@@ -1288,3 +1288,429 @@
   (bind raw-control (template "{\"pcs\":[0,3," (String:fromCharCode 1) ",10]}"))
   (must-wire-error (decode-pc-chord raw-control) "PcChord")
   (must-wire-error (decode-pc-chord "{\"pcs\":[0,3,5,10]") "PcChord"))
+
+(test
+  "each passive struct error accepts its exact map and struct sequence"
+  (bind
+    cases
+    (array
+      (array
+        "Quintal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60}}"
+        "{\"MidiPitchOutOfRange\":[0,60]}"
+        (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 0 :pitch 60)
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60}}")
+      (array
+        "Quartal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60}}"
+        "{\"MidiPitchOutOfRange\":[0,60]}"
+        (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 0 :pitch 60)
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60}}")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7}}"
+        "{\"IllegalStep\":[\"quintal\",0,7]}"
+        (obj
+          :tag
+          "IllegalStep"
+          :family
+          "Stack"
+          :kind
+          "Quintal"
+          :index
+          0
+          :semitones
+          7)
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7}}")))
+  (for-of
+    case_
+    cases
+    (bind family (get case_ 0))
+    (bind expected (get case_ 3))
+    (for-of
+      text
+      (array (get case_ 1) (get case_ 2))
+      (bind decoded (value-of (decode-oth-error family text)))
+      (is-equal (oth-error-equal? decoded expected) true)
+      (is-equal (encode-oth-error decoded) (get case_ 4)))))
+
+(test
+  "typed struct wire rows reject every missing and duplicate known field"
+  (bind
+    bad-cases
+    (array
+      (array "Quintal" "{\"MidiPitchOutOfRange\":{\"pitch\":60}}" "QuintalError")
+      (array "Quintal" "{\"MidiPitchOutOfRange\":{\"voice\":0}}" "QuintalError")
+      (array "Quartal" "{\"MidiPitchOutOfRange\":{\"pitch\":60}}" "QuartalError")
+      (array "Quartal" "{\"MidiPitchOutOfRange\":{\"voice\":0}}" "QuartalError")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"index\":0,\"semitones\":7}}"
+        "StackError")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"semitones\":7}}"
+        "StackError")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0}}"
+        "StackError")
+      (array
+        "Quintal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"voice\":0,\"pitch\":60}}"
+        "QuintalError")
+      (array
+        "Quintal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60,\"pitch\":60}}"
+        "QuintalError")
+      (array
+        "Quartal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"voice\":0,\"pitch\":60}}"
+        "QuartalError")
+      (array
+        "Quartal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60,\"pitch\":60}}"
+        "QuartalError")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"kind\":\"quintal\",\"index\":0,\"semitones\":7}}"
+        "StackError")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"index\":0,\"semitones\":7}}"
+        "StackError")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7,\"semitones\":7}}"
+        "StackError")
+      (array "Quintal" "{\"MidiPitchOutOfRange\":[0]}" "QuintalError")
+      (array "Quintal" "{\"MidiPitchOutOfRange\":[0,60,1]}" "QuintalError")
+      (array "Quartal" "{\"MidiPitchOutOfRange\":[0]}" "QuartalError")
+      (array "Quartal" "{\"MidiPitchOutOfRange\":[0,60,1]}" "QuartalError")
+      (array "Stack" "{\"IllegalStep\":[\"quintal\",0]}" "StackError")
+      (array "Stack" "{\"IllegalStep\":[\"quintal\",0,7,9]}" "StackError")
+      (array
+        "Quintal"
+        (template
+          "{\"MidiPitchOutOfRange\":{\"voice\":0,\""
+          (String:fromCharCode 92)
+          "u0076oice\":0,\"pitch\":60}}")
+        "QuintalError")
+      (array
+        "Quintal"
+        (template
+          "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60,\""
+          (String:fromCharCode 92)
+          "u0070itch\":60}}")
+        "QuintalError")
+      (array
+        "Quartal"
+        (template
+          "{\"MidiPitchOutOfRange\":{\"voice\":0,\""
+          (String:fromCharCode 92)
+          "u0076oice\":0,\"pitch\":60}}")
+        "QuartalError")
+      (array
+        "Quartal"
+        (template
+          "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60,\""
+          (String:fromCharCode 92)
+          "u0070itch\":60}}")
+        "QuartalError")
+      (array
+        "Stack"
+        (template
+          "{\"IllegalStep\":{\"kind\":\"quintal\",\""
+          (String:fromCharCode 92)
+          "u006bind\":\"quintal\",\"index\":0,\"semitones\":7}}")
+        "StackError")
+      (array
+        "Stack"
+        (template
+          "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\""
+          (String:fromCharCode 92)
+          "u0069ndex\":0,\"semitones\":7}}")
+        "StackError")
+      (array
+        "Stack"
+        (template
+          "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7,\""
+          (String:fromCharCode 92)
+          "u0073emitones\":7}}")
+        "StackError")))
+  (for-of
+    case_
+    bad-cases
+    (must-wire-error (decode-oth-error (get case_ 0) (get case_ 1)) (get case_ 2))))
+
+(test
+  "ignored passive struct values stay opaque without changing typed records"
+  (bind
+    cases
+    (array
+      (array
+        "Quintal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60,\"x\":1,\"x\":2,\"extraDecimal\":1.0,\"extraExponent\":1e0,\"extraNegativeZero\":-0,\"extraHuge\":1e99999}}"
+        (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 0 :pitch 60)
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60}}")
+      (array
+        "Quartal"
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60,\"x\":1,\"x\":2,\"extraDecimal\":1.0,\"extraExponent\":1e0,\"extraNegativeZero\":-0,\"extraHuge\":1e99999}}"
+        (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 0 :pitch 60)
+        "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60}}")
+      (array
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7,\"x\":1,\"x\":2,\"extraDecimal\":1.0,\"extraExponent\":1e0,\"extraNegativeZero\":-0,\"extraHuge\":1e99999}}"
+        (obj
+          :tag
+          "IllegalStep"
+          :family
+          "Stack"
+          :kind
+          "Quintal"
+          :index
+          0
+          :semitones
+          7)
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7}}")))
+  (for-of
+    case_
+    cases
+    (bind decoded (value-of (decode-oth-error (get case_ 0) (get case_ 1))))
+    (is-equal (oth-error-equal? decoded (get case_ 2)) true)
+    (is-equal (encode-oth-error decoded) (get case_ 3))))
+
+(test
+  "outer wire entries stay strict and raw structures preserve byte tuple boundaries"
+  (must-wire-error (decode-pc-chord "[]") "PcChord")
+  (must-wire-error
+    (decode-pc-stack
+      "{\"kind\":\"quintal\",\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[0,7,2,9]}")
+    "PcStack")
+  (must-wire-error
+    (decode-pc-stack
+      (template
+        "{\"kind\":\"quintal\",\""
+        (String:fromCharCode 92)
+        "u006bind\":\"quintal\",\"pitch_classes_in_stack_order\":[0,7,2,9]}"))
+    "PcStack")
+  (must-wire-error
+    (decode-pc-stack
+      "{\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[0,7,2,9],\"pitch_classes_in_stack_order\":[0,7,2,9]}")
+    "PcStack")
+  (must-wire-error
+    (decode-pc-stack
+      (template
+        "{\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[0,7,2,9],\""
+        (String:fromCharCode 92)
+        "u0070itch_classes_in_stack_order\":[0,7,2,9]}"))
+    "PcStack")
+  (must-wire-error
+    (decode-oth-error
+      "Quintal"
+      "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60},\"extra\":null}")
+    "QuintalError")
+  (must-wire-error
+    (decode-oth-error
+      "Quartal"
+      "{\"MidiPitchOutOfRange\":{\"voice\":0,\"pitch\":60},\"extra\":null}")
+    "QuartalError")
+  (for-of
+    bad
+    (array
+      (array "IntervalStructure" "[6,7,1.5]" "IntervalStructure")
+      (array "IntervalStructure" "[6,7,256]" "IntervalStructure")
+      (array "QuartalIntervalStructure" "[4,5,1.5]" "QuartalIntervalStructure")
+      (array "QuartalIntervalStructure" "[4,5,256]" "QuartalIntervalStructure"))
+    (bind
+      result
+      (?
+        (= (get bad 0) "IntervalStructure")
+        (decode-interval-structure (get bad 1))
+        (decode-quartal-interval-structure (get bad 1))))
+    (must-wire-error result (get bad 2))))
+
+(test
+  "unit and numeric newtype payloads require their exact source shapes"
+  (bind
+    units
+    (array
+      (array "Quintal" "DuplicatePitchClasses")
+      (array "Quintal" "NotAscending")
+      (array "Quintal" "NoLegalStacking")
+      (array "Quartal" "DuplicatePitchClasses")
+      (array "Quartal" "NotAscending")
+      (array "Quartal" "NoLegalStacking")
+      (array "Stack" "DuplicatePitchClasses")))
+  (for-of
+    unit_
+    units
+    (bind family (get unit_ 0))
+    (bind tag (get unit_ 1))
+    (must-wire-error
+      (decode-oth-error family (template "{\"" tag "\":1}"))
+      (template family "Error")))
+  (bind
+    newtypes
+    (array
+      (array
+        "Quintal"
+        "PitchClassOutOfRange"
+        12
+        "{\"PitchClassOutOfRange\":12}"
+        "{\"PitchClassOutOfRange\":[12]}"
+        (obj :tag "PitchClassOutOfRange" :family "Quintal" :pitchClass 12))
+      (array
+        "Quintal"
+        "WrongCardinality"
+        4
+        "{\"WrongCardinality\":4}"
+        "{\"WrongCardinality\":[4]}"
+        (obj :tag "WrongCardinality" :family "Quintal" :cardinality 4))
+      (array
+        "Quartal"
+        "PitchClassOutOfRange"
+        0
+        "{\"PitchClassOutOfRange\":0}"
+        "{\"PitchClassOutOfRange\":[0]}"
+        (obj :tag "PitchClassOutOfRange" :family "Quartal" :pitchClass 0))
+      (array
+        "Quartal"
+        "WrongCardinality"
+        0
+        "{\"WrongCardinality\":0}"
+        "{\"WrongCardinality\":[0]}"
+        (obj :tag "WrongCardinality" :family "Quartal" :cardinality 0))
+      (array
+        "Quartal"
+        "IllegalInterval"
+        6
+        "{\"IllegalInterval\":6}"
+        "{\"IllegalInterval\":[6]}"
+        (obj :tag "IllegalInterval" :family "Quartal" :interval 6))
+      (array
+        "Quartal"
+        "WrongIntervalCount"
+        3
+        "{\"WrongIntervalCount\":3}"
+        "{\"WrongIntervalCount\":[3]}"
+        (obj :tag "WrongIntervalCount" :family "Quartal" :count 3))
+      (array
+        "Stack"
+        "PitchClassOutOfRange"
+        255
+        "{\"PitchClassOutOfRange\":255}"
+        "{\"PitchClassOutOfRange\":[255]}"
+        (obj :tag "PitchClassOutOfRange" :family "Stack" :pitchClass 255))))
+  (for-of
+    item
+    newtypes
+    (bind family (get item 0))
+    (bind expected (get item 5))
+    (bind decoded (value-of (decode-oth-error family (get item 3))))
+    (is-equal (oth-error-equal? decoded expected) true)
+    (is-equal (encode-oth-error decoded) (get item 3))
+    (must-wire-error
+      (decode-oth-error family (get item 4))
+      (template family "Error"))))
+
+(test
+  "usize wire values include zero, exact BigInt frontiers, and pairwise identity"
+  (bind
+    values
+    (array
+      (value-of (decode-oth-error "Quintal" "{\"WrongCardinality\":0}"))
+      (value-of
+        (decode-oth-error "Quintal" "{\"WrongCardinality\":9007199254740991}"))
+      (value-of
+        (decode-oth-error "Quintal" "{\"WrongCardinality\":9007199254740992}"))
+      (value-of
+        (decode-oth-error "Quintal" "{\"WrongCardinality\":9007199254740993}"))
+      (value-of
+        (decode-oth-error "Quintal" "{\"WrongCardinality\":18446744073709551615}"))))
+  (bind
+    expected-values
+    (array
+      0
+      9007199254740991
+      9007199254740992n
+      9007199254740993n
+      18446744073709551615n))
+  (bind
+    expected-wire
+    (array
+      "{\"WrongCardinality\":0}"
+      "{\"WrongCardinality\":9007199254740991}"
+      "{\"WrongCardinality\":9007199254740992}"
+      "{\"WrongCardinality\":9007199254740993}"
+      "{\"WrongCardinality\":18446744073709551615}"))
+  (for-of
+    index
+    (array 0 1 2 3 4)
+    (bind error (get values index))
+    (bind expected-value (get expected-values index))
+    (bind expected-type (? (< index 2) "number" "bigint"))
+    (is-equal error:cardinality expected-value)
+    (is-equal (js:typeof error:cardinality) expected-type)
+    (is-equal (encode-oth-error error) (get expected-wire index)))
+  (is-equal
+    (oth-error-equal?
+      (get values 0)
+      (obj :tag "WrongCardinality" :family "Quintal" :cardinality 0n))
+    true)
+  (is-equal
+    (oth-error-equal?
+      (get values 1)
+      (obj
+        :tag
+        "WrongCardinality"
+        :family
+        "Quintal"
+        :cardinality
+        9007199254740991n))
+    true)
+  (bind i (cell 0))
+  (while
+    (< (express i) values:length)
+    (bind j (cell (+ (express i) 1)))
+    (while
+      (< (express j) values:length)
+      (is-equal
+        (oth-error-equal? (get values (express i)) (get values (express j)))
+        false)
+      (reset! j (+ (express j) 1)))
+    (reset! i (+ (express i) 1))))
+
+(test
+  "raw controls inside ignored JSON strings remain strict JSON"
+  (bind
+    baseline
+    (value-of
+      (decode-oth-error
+        "Stack"
+        "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7,\"extra\":\"ab\"}}")))
+  (bind
+    expected
+    (obj :tag "IllegalStep" :family "Stack" :kind "Quintal" :index 0 :semitones 7))
+  (is-equal (oth-error-equal? baseline expected) true)
+  (is-equal
+    (encode-oth-error baseline)
+    "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7}}")
+  (bind
+    raw-control
+    (template
+      "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7,\"extra\":\"a"
+      (String:fromCharCode 1)
+      "b\"}}"))
+  (must-wire-error (decode-oth-error "Stack" raw-control) "StackError")
+  (bind
+    escaped-control
+    (template
+      "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7,\"extra\":\"a"
+      (String:fromCharCode 92)
+      "u0001b\"}}"))
+  (bind decoded (value-of (decode-oth-error "Stack" escaped-control)))
+  (is-equal (oth-error-equal? decoded expected) true)
+  (is-equal
+    (encode-oth-error decoded)
+    "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":0,\"semitones\":7}}"))

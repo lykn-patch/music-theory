@@ -519,6 +519,8 @@
 
 (test
   "constructor precedence and passive source error fields stay exact"
+  (bind positive (value-of (make-pc-chord (array 0 2 7 9))))
+  (is-equal positive:pcs (array 0 2 7 9))
   (bind cardinality (error-of (make-pc-chord (array 999))))
   (is-equal cardinality:tag "WrongCardinality")
   (is-equal cardinality:family "Quintal")
@@ -528,14 +530,21 @@
   (is-equal byte-ingress:field "pcs[1]")
   (is-equal byte-ingress:value 256)
   (bind range (error-of (make-pc-chord (array 12 12 0 0))))
-  (is-equal range:tag "PitchClassOutOfRange")
-  (is-equal range:pitch-class 12)
+  (is-equal
+    (oth-error-equal?
+      range
+      (obj :tag "PitchClassOutOfRange" :family "Quintal" :pitchClass 12))
+    true)
   (bind byte-before-range (error-of (make-pc-chord (array 12 0 0 "x"))))
-  (is-equal byte-before-range:tag "InvalidInput")
-  (is-equal byte-before-range:field "pcs[3]")
-  (is-equal byte-before-range:expected "integer 0..255")
+  (is-equal
+    (invalid-input-matches? (Err byte-before-range) "pcs[3]" "x" "integer 0..255")
+    true)
   (bind duplicate (error-of (make-pc-chord (array 0 0 7 9))))
-  (is-equal duplicate:tag "DuplicatePitchClasses")
+  (is-equal
+    (oth-error-equal?
+      duplicate
+      (obj :tag "DuplicatePitchClasses" :family "Quintal"))
+    true)
   (bind illegal (error-of (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))))
   (is-equal illegal:tag "IllegalStep")
   (is-equal illegal:family "Stack")
