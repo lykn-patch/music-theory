@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.5
+version: 1.6
 depends-on: [arc01-core-theory]
 ---
 
@@ -25,7 +25,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Was initial61962c7 PhaseI held; current candidate3ec20b9 independently RETURN; correction01/refinement1of5 ACTIVE after explicit3c1fc5df grant to sole selected CC; no acceptance |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Initial3ec20b9 and correction01 b1cbd9d independently RETURN; correction02/refinement2of5 PREPARED, not issued; source/native HELD pending committed prompt/actual intake/concordance/explicit Root grant; no acceptance |
 | 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks | Planned; detail after01 |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
@@ -72,3 +72,5 @@ N01 wrong generated npm Apache/upstream metadata despite exact original MIT and 
 - 2026-12-14 v1.4 — Actual complete correction01 concordance/finalpregrantclarifications committed3c1fc5df; RootexplicitsoleS/native/build/test/loadergrant to SAME LunaCC at clean3ec20b9, delivered byCDC with receipt-beforework. Correction1/5 nowACTIVE, no source acceptance; RootallGit/setup, CDCno product repair/concurrentloader. Alloriginalscope/gates/finalwholeArc02endpoint unchanged.
 
 - 2026-12-14 v1.5 — Corrected the standing authority paragraph's stale commit-before-release wording to match the already-preserved correction01 contract: finish/restore, full custody release with no process and exact scoped commit request, Root commit, then separately granted P-only closeout and independent review. This corrects the current plan's handoff wording; it adds no grant, product scope or acceptance.
+
+- 2026-12-14 v1.6 — Correction01 exact8-path candidateb1cbd9d/doer-closefedab810 independently RETURN: one remaining value-selector tail, previously required incomplete boundary/wire/pair/depth proof, and one task-label wording error. Prepare exact5-path correction02 within unchanged01 scope; preserve all prior claims, first-five fields and every whole-Arc02/final-fresh-gate obligation. Both roles released source/native, CC released P-only records; next PhaseI remains held until actual concordance and explicit Root grant. No decomposition, architecture or acceptance change.
