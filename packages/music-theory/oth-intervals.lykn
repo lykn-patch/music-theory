@@ -1,0 +1,370 @@
+(import "./result.js" (Ok Err))
+
+(exports
+  IntervalStructure
+  QuartalIntervalStructure
+  STACK-KINDS
+  valid-byte?
+  interval-structure-shape?
+  copy-validated-interval-structure
+  make-interval-structure
+  interval-structure-legal?
+  interval-structure-equal?
+  compare-interval-structures
+  make-quartal-interval-structure
+  quartal-interval-structure-shape?
+  copy-validated-quartal-interval-structure
+  quartal-interval-structure-legal?
+  quartal-interval-structure-equal?
+  compare-quartal-interval-structures
+  quintal-to-quartal-interval
+  quartal-to-quintal-interval
+  quintal-to-quartal-structure
+  quartal-to-quintal-structure)
+
+(type IntervalStructure (IntervalStructure :array intervals))
+
+(type QuartalIntervalStructure (QuartalIntervalStructure :array intervals))
+
+(bind STACK-KINDS (Object:freeze (array "Quintal" "Quartal")))
+
+(func
+  valid-byte?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  dense-triple?
+  :args
+  (:any values)
+  :returns
+  :boolean
+  :body
+  (if (not (Array:isArray values)) (return false))
+  (if (!= values:length 3) (return false))
+  (and
+    (valid-byte? (get values 0))
+    (valid-byte? (get values 1))
+    (valid-byte? (get values 2))))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  valid-interval-array?
+  :args
+  (:any values)
+  :returns
+  :boolean
+  :body
+  (if (not (Array:isArray values)) (return false))
+  (if (!= values:length 3) (return false))
+  (and
+    (valid-byte? (get values 0))
+    (valid-byte? (get values 1))
+    (valid-byte? (get values 2))))
+
+(func
+  interval-structure-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= value null)
+    (= (js:typeof value) "object")
+    (not (Array:isArray value))
+    (Object:hasOwn value "tag")
+    (= value:tag "IntervalStructure")
+    (Object:hasOwn value "intervals")
+    (valid-interval-array? value:intervals)))
+
+(func
+  assert-interval-structure
+  :args
+  (:any value)
+  :returns
+  :void
+  :body
+  (if
+    (not (interval-structure-shape? value))
+    (throw (new TypeError "Expected a valid IntervalStructure value"))))
+
+(func
+  copy-validated-interval-structure
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (assert-interval-structure value)
+  (Object:freeze
+    (IntervalStructure
+      (Object:freeze
+        (array
+          (get value:intervals 0)
+          (get value:intervals 1)
+          (get value:intervals 2))))))
+
+(func
+  make-interval-structure
+  :args
+  (:any intervals)
+  :returns
+  :any
+  :body
+  (if
+    (not (Array:isArray intervals))
+    (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
+  (if
+    (!= intervals:length 3)
+    (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
+  (for-of
+    (array index value)
+    (intervals:entries)
+    (if
+      (not (valid-byte? value))
+      (return
+        (Err
+          (invalid-input (template "intervals[" index "]") value "integer 0..255")))))
+  (Ok
+    (copy-validated-interval-structure
+      (IntervalStructure
+        (array (get intervals 0) (get intervals 1) (get intervals 2))))))
+
+(func
+  interval-structure-legal?
+  :args
+  (:object value)
+  :returns
+  :boolean
+  :body
+  (assert-interval-structure value)
+  (and
+    (>= (get value:intervals 0) 6)
+    (<= (get value:intervals 0) 8)
+    (>= (get value:intervals 1) 6)
+    (<= (get value:intervals 1) 8)
+    (>= (get value:intervals 2) 6)
+    (<= (get value:intervals 2) 8)))
+
+(func
+  interval-structure-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-interval-structure a)
+  (assert-interval-structure b)
+  (and
+    (= (get a:intervals 0) (get b:intervals 0))
+    (= (get a:intervals 1) (get b:intervals 1))
+    (= (get a:intervals 2) (get b:intervals 2))))
+
+(func
+  compare-triples
+  :args
+  (:array a :array b)
+  :returns
+  :number
+  :body
+  (for-of
+    (array index av)
+    (a:entries)
+    (bind bv (get b index))
+    (if (< av bv) (return -1))
+    (if (> av bv) (return 1)))
+  0)
+
+(func
+  compare-interval-structures
+  :args
+  (:object a :object b)
+  :returns
+  :number
+  :body
+  (assert-interval-structure a)
+  (assert-interval-structure b)
+  (compare-triples a:intervals b:intervals))
+
+(func
+  quartal-interval-structure-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= value null)
+    (= (js:typeof value) "object")
+    (not (Array:isArray value))
+    (Object:hasOwn value "tag")
+    (= value:tag "QuartalIntervalStructure")
+    (Object:hasOwn value "intervals")
+    (valid-interval-array? value:intervals)))
+
+(func
+  assert-quartal-interval-structure
+  :args
+  (:any value)
+  :returns
+  :void
+  :body
+  (if
+    (not (quartal-interval-structure-shape? value))
+    (throw (new TypeError "Expected a valid QuartalIntervalStructure value"))))
+
+(func
+  copy-validated-quartal-interval-structure
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (assert-quartal-interval-structure value)
+  (Object:freeze
+    (QuartalIntervalStructure
+      (Object:freeze
+        (array
+          (get value:intervals 0)
+          (get value:intervals 1)
+          (get value:intervals 2))))))
+
+(func
+  make-quartal-interval-structure
+  :args
+  (:any intervals)
+  :returns
+  :any
+  :body
+  (if
+    (not (Array:isArray intervals))
+    (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
+  (if
+    (!= intervals:length 3)
+    (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
+  (for-of
+    (array index value)
+    (intervals:entries)
+    (if
+      (not (valid-byte? value))
+      (return
+        (Err
+          (invalid-input (template "intervals[" index "]") value "integer 0..255")))))
+  (Ok
+    (copy-validated-quartal-interval-structure
+      (QuartalIntervalStructure
+        (array (get intervals 0) (get intervals 1) (get intervals 2))))))
+
+(func
+  quartal-interval-structure-legal?
+  :args
+  (:object value)
+  :returns
+  :boolean
+  :body
+  (assert-quartal-interval-structure value)
+  (and
+    (>= (get value:intervals 0) 4)
+    (<= (get value:intervals 0) 6)
+    (>= (get value:intervals 1) 4)
+    (<= (get value:intervals 1) 6)
+    (>= (get value:intervals 2) 4)
+    (<= (get value:intervals 2) 6)))
+
+(func
+  quartal-interval-structure-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-quartal-interval-structure a)
+  (assert-quartal-interval-structure b)
+  (and
+    (= (get a:intervals 0) (get b:intervals 0))
+    (= (get a:intervals 1) (get b:intervals 1))
+    (= (get a:intervals 2) (get b:intervals 2))))
+
+(func
+  compare-quartal-interval-structures
+  :args
+  (:object a :object b)
+  :returns
+  :number
+  :body
+  (assert-quartal-interval-structure a)
+  (assert-quartal-interval-structure b)
+  (compare-triples a:intervals b:intervals))
+
+(func
+  quintal-to-quartal-interval
+  :args
+  (:number semitones)
+  :returns
+  :number
+  :body
+  (if
+    (not (valid-byte? semitones))
+    (throw (new TypeError "Expected a byte interval")))
+  (% (- 12 (% semitones 12)) 12))
+
+(func
+  quartal-to-quintal-interval
+  :args
+  (:number semitones)
+  :returns
+  :number
+  :body
+  (if
+    (not (valid-byte? semitones))
+    (throw (new TypeError "Expected a byte interval")))
+  (% (- 12 (% semitones 12)) 12))
+
+(func
+  quintal-to-quartal-structure
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-interval-structure value)
+  (copy-validated-quartal-interval-structure
+    (QuartalIntervalStructure
+      (array
+        (quintal-to-quartal-interval (get value:intervals 2))
+        (quintal-to-quartal-interval (get value:intervals 1))
+        (quintal-to-quartal-interval (get value:intervals 0))))))
+
+(func
+  quartal-to-quintal-structure
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-quartal-interval-structure value)
+  (copy-validated-interval-structure
+    (IntervalStructure
+      (array
+        (quartal-to-quintal-interval (get value:intervals 2))
+        (quartal-to-quintal-interval (get value:intervals 1))
+        (quartal-to-quintal-interval (get value:intervals 0))))))

@@ -164,3 +164,72 @@
     decode-scale
     encode-core-vocabulary
     decode-core-vocabulary))
+
+(export
+  "./oth-intervals.js"
+  (names
+    STACK-KINDS
+    make-interval-structure
+    interval-structure-legal?
+    interval-structure-equal?
+    compare-interval-structures
+    make-quartal-interval-structure
+    quartal-interval-structure-legal?
+    quartal-interval-structure-equal?
+    compare-quartal-interval-structures
+    quintal-to-quartal-interval
+    quartal-to-quintal-interval
+    quintal-to-quartal-structure
+    quartal-to-quintal-structure))
+
+(export
+  "./oth-errors.js"
+  (names
+    format-oth-error
+    oth-error-cause
+    oth-error-equal?
+    quintal-error-to-quartal
+    stack-error-to-quartal))
+
+(export
+  "./pc-chord.js"
+  (names
+    make-pc-chord
+    pc-chord-equal?
+    compare-pc-chords
+    pc-chord-legal?
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    pc-chord-interval-structure
+    pc-chord-quartal-intervals
+    make-pc-stack
+    pc-stack-from-intervals
+    pc-stack-equal?
+    compare-pc-stacks
+    pc-stack-upward-intervals
+    pc-stack-to-pc-chord
+    dual-pc-stack
+    from-stacked-fourths
+    pure-quartal-stack
+    pc-to-note-name
+    render-pcset-dashed
+    render-chord-dashed
+    render-quartal-chord-dashed
+    render-quartal-is))
+
+(export
+  "./oth-wire.js"
+  (names
+    encode-pc-chord
+    decode-pc-chord
+    encode-pc-stack
+    decode-pc-stack
+    encode-interval-structure
+    decode-interval-structure
+    encode-quartal-interval-structure
+    decode-quartal-interval-structure
+    encode-oth-vocabulary
+    decode-oth-vocabulary
+    encode-oth-error
+    decode-oth-error))

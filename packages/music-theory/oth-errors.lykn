@@ -1,0 +1,539 @@
+(import "./result.js" (Ok Err))
+
+(import "./oth-intervals.js" (STACK-KINDS valid-byte?))
+
+(exports
+  valid-usize?
+  valid-i16?
+  valid-stack-error?
+  valid-oth-error?
+  copy-validated-oth-error
+  format-oth-error
+  oth-error-cause
+  oth-error-equal?
+  quintal-error-to-quartal
+  stack-error-to-quartal
+  usize-to-wire-text
+  wire-usize
+  wire-i16)
+
+(func
+  valid-object?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  has-own?
+  :args
+  (:object value :string key)
+  :returns
+  :boolean
+  :body
+  (Object:hasOwn value key))
+
+(bind MAX-U64 (BigInt "18446744073709551615"))
+
+(bind MIN-U64 (BigInt "0"))
+
+(bind MAX-SAFE (BigInt "9007199254740991"))
+
+(bind MIN-I16 -32768)
+
+(bind MAX-I16 32767)
+
+(func
+  valid-usize?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (cond
+    ((= (js:typeof value) "bigint") (and (>= value MIN-U64) (<= value MAX-U64)))
+    ((= (js:typeof value) "number")
+      (and
+        (Number:isFinite value)
+        (Number:isInteger value)
+        (>= value 0)
+        (<= value 9007199254740991)))
+    (:else false)))
+
+(func
+  valid-i16?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value MIN-I16)
+    (<= value MAX-I16)))
+
+(func
+  valid-stack-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (has-own? error "tag")
+    (has-own? error "family")
+    (= error:family "Stack")
+    (cond
+      ((= error:tag "PitchClassOutOfRange")
+        (and (has-own? error "pitchClass") (valid-byte? error:pitch-class)))
+      ((= error:tag "DuplicatePitchClasses") true)
+      ((= error:tag "IllegalStep")
+        (and
+          (has-own? error "kind")
+          (STACK-KINDS:includes error:kind)
+          (has-own? error "index")
+          (valid-usize? error:index)
+          (has-own? error "semitones")
+          (valid-byte? error:semitones)))
+      (:else false))))
+
+(func
+  valid-quintal-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (has-own? error "tag")
+    (has-own? error "family")
+    (= error:family "Quintal")
+    (cond
+      ((= error:tag "PitchClassOutOfRange")
+        (and (has-own? error "pitchClass") (valid-byte? error:pitch-class)))
+      ((= error:tag "DuplicatePitchClasses") true)
+      ((= error:tag "WrongCardinality")
+        (and (has-own? error "cardinality") (valid-usize? error:cardinality)))
+      ((= error:tag "MidiPitchOutOfRange")
+        (and
+          (has-own? error "voice")
+          (valid-usize? error:voice)
+          (has-own? error "pitch")
+          (valid-i16? error:pitch)))
+      ((= error:tag "NotAscending") true)
+      ((= error:tag "NoLegalStacking") true)
+      (:else false))))
+
+(func
+  valid-quartal-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (has-own? error "tag")
+    (has-own? error "family")
+    (= error:family "Quartal")
+    (cond
+      ((= error:tag "PitchClassOutOfRange")
+        (and (has-own? error "pitchClass") (valid-byte? error:pitch-class)))
+      ((= error:tag "DuplicatePitchClasses") true)
+      ((= error:tag "WrongCardinality")
+        (and (has-own? error "cardinality") (valid-usize? error:cardinality)))
+      ((= error:tag "MidiPitchOutOfRange")
+        (and
+          (has-own? error "voice")
+          (valid-usize? error:voice)
+          (has-own? error "pitch")
+          (valid-i16? error:pitch)))
+      ((= error:tag "NotAscending") true)
+      ((= error:tag "NoLegalStacking") true)
+      ((= error:tag "IllegalInterval")
+        (and (has-own? error "interval") (valid-byte? error:interval)))
+      ((= error:tag "WrongIntervalCount")
+        (and (has-own? error "count") (valid-usize? error:count)))
+      ((= error:tag "StackValidation")
+        (and (has-own? error "cause") (valid-stack-error? error:cause)))
+      (:else false))))
+
+(func
+  valid-oth-error?
+  :args
+  (:any error)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? error)
+    (has-own? error "family")
+    (cond
+      ((= error:family "Stack") (valid-stack-error? error))
+      ((= error:family "Quintal") (valid-quintal-error? error))
+      ((= error:family "Quartal") (valid-quartal-error? error))
+      (:else false))))
+
+(func
+  assert-oth-error
+  :args
+  (:any error)
+  :returns
+  :void
+  :body
+  (if
+    (not (valid-oth-error? error))
+    (throw (new TypeError "Expected a valid OTHError value"))))
+
+(func
+  copy-stack-error
+  :args
+  (:object error)
+  :returns
+  :object
+  :body
+  (cond
+    ((= error:tag "PitchClassOutOfRange")
+      (Object:freeze
+        (obj :tag error:tag :family "Stack" :pitchClass error:pitch-class)))
+    ((= error:tag "DuplicatePitchClasses")
+      (Object:freeze (obj :tag error:tag :family "Stack")))
+    (:else
+      (Object:freeze
+        (obj
+          :tag
+          "IllegalStep"
+          :family
+          "Stack"
+          :kind
+          error:kind
+          :index
+          error:index
+          :semitones
+          error:semitones)))))
+
+(func
+  copy-validated-oth-error
+  :args
+  (:any error)
+  :returns
+  :object
+  :body
+  (assert-oth-error error)
+  (cond
+    ((= error:family "Stack") (copy-stack-error error))
+    ((= error:family "Quintal")
+      (cond
+        ((= error:tag "PitchClassOutOfRange")
+          (Object:freeze
+            (obj
+              :tag
+              error:tag
+              :family
+              error:family
+              :pitchClass
+              error:pitch-class)))
+        ((= error:tag "DuplicatePitchClasses")
+          (Object:freeze (obj :tag error:tag :family error:family)))
+        ((= error:tag "WrongCardinality")
+          (Object:freeze
+            (obj
+              :tag
+              error:tag
+              :family
+              error:family
+              :cardinality
+              error:cardinality)))
+        ((= error:tag "MidiPitchOutOfRange")
+          (Object:freeze
+            (obj
+              :tag
+              error:tag
+              :family
+              error:family
+              :voice
+              error:voice
+              :pitch
+              error:pitch)))
+        (:else (Object:freeze (obj :tag error:tag :family error:family)))))
+    (:else
+      (cond
+        ((= error:tag "PitchClassOutOfRange")
+          (Object:freeze
+            (obj
+              :tag
+              error:tag
+              :family
+              error:family
+              :pitchClass
+              error:pitch-class)))
+        ((= error:tag "DuplicatePitchClasses")
+          (Object:freeze (obj :tag error:tag :family error:family)))
+        ((= error:tag "WrongCardinality")
+          (Object:freeze
+            (obj
+              :tag
+              error:tag
+              :family
+              error:family
+              :cardinality
+              error:cardinality)))
+        ((= error:tag "MidiPitchOutOfRange")
+          (Object:freeze
+            (obj
+              :tag
+              error:tag
+              :family
+              error:family
+              :voice
+              error:voice
+              :pitch
+              error:pitch)))
+        ((= error:tag "IllegalInterval")
+          (Object:freeze
+            (obj :tag error:tag :family error:family :interval error:interval)))
+        ((= error:tag "WrongIntervalCount")
+          (Object:freeze
+            (obj :tag error:tag :family error:family :count error:count)))
+        ((= error:tag "StackValidation")
+          (Object:freeze
+            (obj
+              :tag
+              error:tag
+              :family
+              error:family
+              :cause
+              (copy-stack-error error:cause))))
+        (:else (Object:freeze (obj :tag error:tag :family error:family)))))))
+
+(func
+  usize-text
+  :args
+  (:any value)
+  :returns
+  :string
+  :body
+  (if (= (js:typeof value) "bigint") (String value) (String value)))
+
+(func
+  usize-to-wire-text
+  :args
+  (:any value)
+  :returns
+  :string
+  :body
+  (if
+    (not (valid-usize? value))
+    (throw (new TypeError "Expected a valid usize value")))
+  (usize-text value))
+
+(func
+  format-oth-error
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (assert-oth-error error)
+  (cond
+    ((= error:tag "PitchClassOutOfRange")
+      (template
+        "pitch class out of range: "
+        error:pitch-class
+        " (must be 0..=11)"))
+    ((= error:tag "DuplicatePitchClasses")
+      (if
+        (= error:family "Stack")
+        "duplicate pitch classes in stack"
+        "duplicate pitch classes"))
+    ((= error:tag "WrongCardinality")
+      (template
+        "wrong cardinality: expected 4, got "
+        (usize-text error:cardinality)))
+    ((= error:tag "MidiPitchOutOfRange")
+      (template
+        "MIDI pitch out of range at voice "
+        (usize-text error:voice)
+        ": "
+        error:pitch
+        " (must be 0..=127)"))
+    ((= error:tag "NotAscending") "pitches must be in strictly ascending order")
+    ((= error:tag "NoLegalStacking")
+      "pitch-class chord has no legal quintal stacking")
+    ((= error:tag "IllegalStep")
+      (template
+        "illegal "
+        (if (= error:kind "Quintal") "Quintal" "Quartal")
+        " step at index "
+        (usize-text error:index)
+        ": "
+        error:semitones
+        " semitones"))
+    ((= error:tag "IllegalInterval")
+      (template
+        "illegal quartal interval: "
+        error:interval
+        " (must be 4, 5, or 6)"))
+    ((= error:tag "WrongIntervalCount")
+      (template "wrong interval count: expected 3, got " (usize-text error:count)))
+    (:else (template "stack validation failed: " (format-oth-error error:cause)))))
+
+(func
+  oth-error-cause
+  :args
+  (:object error)
+  :returns
+  :any
+  :body
+  (assert-oth-error error)
+  (if (= error:tag "StackValidation") error:cause null))
+
+(func
+  usize-equal?
+  :args
+  (:any a :any b)
+  :returns
+  :boolean
+  :body
+  (= (BigInt a) (BigInt b)))
+
+(func
+  oth-error-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-oth-error a)
+  (assert-oth-error b)
+  (if (or (!= a:family b:family) (!= a:tag b:tag)) (return false))
+  (cond
+    ((or
+  (= a:tag "DuplicatePitchClasses")
+  (= a:tag "NotAscending")
+  (= a:tag "NoLegalStacking"))
+      true)
+    ((= a:tag "PitchClassOutOfRange") (= a:pitch-class b:pitch-class))
+    ((= a:tag "WrongCardinality") (usize-equal? a:cardinality b:cardinality))
+    ((= a:tag "MidiPitchOutOfRange")
+      (and (usize-equal? a:voice b:voice) (= a:pitch b:pitch)))
+    ((= a:tag "IllegalStep")
+      (and
+        (= a:kind b:kind)
+        (usize-equal? a:index b:index)
+        (= a:semitones b:semitones)))
+    ((= a:tag "IllegalInterval") (= a:interval b:interval))
+    ((= a:tag "WrongIntervalCount") (usize-equal? a:count b:count))
+    (:else (oth-error-equal? a:cause b:cause))))
+
+(func
+  quintal-error-to-quartal
+  :args
+  (:object error)
+  :returns
+  :object
+  :body
+  (if
+    (not (valid-quintal-error? error))
+    (throw (new TypeError "Expected a valid QuintalError value")))
+  (copy-validated-oth-error
+    (cond
+      ((= error:tag "PitchClassOutOfRange")
+        (obj :tag error:tag :family "Quartal" :pitchClass error:pitch-class))
+      ((= error:tag "DuplicatePitchClasses")
+        (obj :tag error:tag :family "Quartal"))
+      ((= error:tag "WrongCardinality")
+        (obj :tag error:tag :family "Quartal" :cardinality error:cardinality))
+      ((= error:tag "MidiPitchOutOfRange")
+        (obj
+          :tag
+          error:tag
+          :family
+          "Quartal"
+          :voice
+          error:voice
+          :pitch
+          error:pitch))
+      (:else (obj :tag error:tag :family "Quartal")))))
+
+(func
+  stack-error-to-quartal
+  :args
+  (:object error)
+  :returns
+  :object
+  :body
+  (if
+    (not (valid-stack-error? error))
+    (throw (new TypeError "Expected a valid StackError value")))
+  (Object:freeze (obj :tag "StackValidation" :family "Quartal" :cause error)))
+
+(func
+  valid-digit?
+  :args
+  (:string character)
+  :returns
+  :boolean
+  :body
+  (and
+    (= character:length 1)
+    (>= (character:charCodeAt 0) 48)
+    (<= (character:charCodeAt 0) 57)))
+
+(func
+  wire-usize
+  :args
+  (:object token)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= token:kind "number") (= token:raw "-0") (= token:raw:length 0))
+    (return null))
+  (bind raw token:raw)
+  (bind start (if (= (raw:charAt 0) "-") 1 0))
+  (if (>= start raw:length) (return null))
+  (bind valid? (cell true))
+  (for-of
+    character
+    (raw:substring start)
+    (if (not (valid-digit? character)) (reset! valid? false)))
+  (if (not (express valid?)) (return null))
+  (bind value (BigInt raw))
+  (if (or (< value MIN-U64) (> value MAX-U64)) (return null))
+  (if (<= value MAX-SAFE) (Number raw) value))
+
+(func
+  wire-i16
+  :args
+  (:object token)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= token:kind "number") (= token:raw "-0") (= token:raw:length 0))
+    (return null))
+  (bind raw token:raw)
+  (bind start (if (= (raw:charAt 0) "-") 1 0))
+  (if (>= start raw:length) (return null))
+  (bind valid? (cell true))
+  (for-of
+    character
+    (raw:substring start)
+    (if (not (valid-digit? character)) (reset! valid? false)))
+  (if (not (express valid?)) (return null))
+  (bind value (Number raw))
+  (if
+    (or
+      (not (Number:isFinite value))
+      (not (Number:isInteger value))
+      (< value MIN-I16)
+      (> value MAX-I16))
+    null
+    value))

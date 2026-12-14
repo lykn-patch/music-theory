@@ -73,7 +73,27 @@
     encode-scale
     decode-scale
     encode-core-vocabulary
-    decode-core-vocabulary))
+    decode-core-vocabulary
+    STACK-KINDS
+    make-pc-chord
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    pc-chord-interval-structure
+    make-interval-structure
+    interval-structure-legal?
+    quintal-to-quartal-structure
+    quartal-to-quintal-structure
+    from-stacked-fourths
+    format-oth-error
+    encode-pc-chord
+    decode-pc-chord
+    encode-pc-stack
+    decode-pc-stack
+    encode-interval-structure
+    decode-interval-structure
+    encode-oth-error
+    decode-oth-error))
 
 (func
   public-value
@@ -383,3 +403,45 @@
     error
     (public-error (decode-pitch "{\"letter\":\"C\",\"accidental\":1e0}")))
   (is-equal error:tag "InvalidWire"))
+
+(test
+  "public OTH sets, independent stacks, raw tuples, and passive diagnostics compose"
+  (is-equal STACK-KINDS (array "Quintal" "Quartal"))
+  (bind supplied (array 7 0 1 6))
+  (bind chord (public-value (make-pc-chord supplied)))
+  (is-equal chord:pcs (array 0 1 6 7))
+  (Reflect:set supplied 0 11)
+  (is-equal chord:pcs (array 0 1 6 7))
+  (bind quintal (pc-chord-quintal-stack chord))
+  (bind quartal (pc-chord-quartal-stack chord))
+  (bind paired (pc-chord-quartal-stack-from-quintal chord))
+  (is-equal quintal:pitch-classes-in-stack-order (array 0 6 1 7))
+  (is-equal quartal:pitch-classes-in-stack-order (array 1 7 0 6))
+  (is-equal paired:pitch-classes-in-stack-order (array 7 1 6 0))
+  (bind chord-intervals (pc-chord-interval-structure chord))
+  (is-equal chord-intervals:intervals (array 6 7 6))
+  (bind raw (public-value (make-interval-structure (array 255 17 0))))
+  (is-equal (interval-structure-legal? raw) false)
+  (bind quartal-raw (quintal-to-quartal-structure raw))
+  (is-equal quartal-raw:intervals (array 0 7 9))
+  (bind quintal-round-trip (quartal-to-quintal-structure quartal-raw))
+  (is-equal quintal-round-trip:intervals (array 3 5 0))
+  (bind invalid (public-error (from-stacked-fourths 0 (array 19 7 7))))
+  (is-equal invalid:tag "IllegalInterval")
+  (is-equal invalid:family "Quartal")
+  (is-equal invalid:interval 19)
+  (is-equal
+    (format-oth-error invalid)
+    "illegal quartal interval: 19 (must be 4, 5, or 6)")
+  (is-equal (encode-pc-chord chord) "{\"pcs\":[0,1,6,7]}")
+  (is-equal
+    (encode-pc-chord (public-value (decode-pc-chord (encode-pc-chord chord))))
+    (encode-pc-chord chord))
+  (is-equal
+    (encode-pc-stack (public-value (decode-pc-stack (encode-pc-stack paired))))
+    (encode-pc-stack paired))
+  (bind error-wire (encode-oth-error invalid))
+  (is-equal error-wire "{\"IllegalInterval\":19}")
+  (is-equal
+    (format-oth-error (public-value (decode-oth-error "Quartal" error-wire)))
+    (format-oth-error invalid)))

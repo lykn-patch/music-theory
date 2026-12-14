@@ -1,0 +1,137 @@
+(import
+  "music-theory"
+  (make-pc-chord
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    render-pcset-dashed
+    render-chord-dashed
+    render-quartal-chord-dashed
+    make-interval-structure
+    interval-structure-legal?
+    quintal-to-quartal-structure
+    quartal-to-quintal-structure
+    pc-stack-from-intervals
+    format-oth-error
+    encode-pc-chord
+    encode-pc-stack))
+
+(func
+  require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func
+  value-of
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (throw (new Error (+ label " must be Ok with its own value"))))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error (+ label " must be Err with its own error"))))
+  result:error)
+
+(func
+  same-array?
+  :args
+  (:array a :array b)
+  :returns
+  :boolean
+  :body
+  (if (!= a:length b:length) (return false))
+  (for-of
+    index
+    (Array:from (obj :length a:length) (fn (:any ignored :number index) index))
+    (if (!= (get a index) (get b index)) (return false)))
+  true)
+
+(bind chord (value-of (make-pc-chord (array 7 1 6 0)) "pitch-class set"))
+
+(bind quintal (pc-chord-quintal-stack chord))
+
+(bind _quartal (pc-chord-quartal-stack chord))
+
+(bind _paired (pc-chord-quartal-stack-from-quintal chord))
+
+(require
+  (same-array? chord:pcs (array 0 1 6 7))
+  "the set stores sorted pitch classes")
+
+(require
+  (same-array? quintal:pitch-classes-in-stack-order (array 0 6 1 7))
+  "quintal selection retains its fifth-ordered walk")
+
+(require
+  (same-array? _quartal:pitch-classes-in-stack-order (array 1 7 0 6))
+  "quartal selection is independent")
+
+(require
+  (same-array? _paired:pitch-classes-in-stack-order (array 7 1 6 0))
+  "the paired dual follows the reversed quintal walk")
+
+(console:log "set:" (render-pcset-dashed chord))
+
+(console:log "quintal:" (render-chord-dashed chord))
+
+(console:log "independent quartal:" (render-quartal-chord-dashed chord))
+
+(console:log "canonical wire set:" (encode-pc-chord chord))
+
+(console:log "canonical wire stack:" (encode-pc-stack quintal))
+
+(bind raw (value-of (make-interval-structure (array 255 17 0)) "raw byte tuple"))
+
+(require
+  (not (interval-structure-legal? raw))
+  "byte-only tuples need not be legal recipes")
+
+(bind as-quartal (quintal-to-quartal-structure raw))
+
+(bind _round-trip (quartal-to-quintal-structure as-quartal))
+
+(require
+  (same-array? as-quartal:intervals (array 0 7 9))
+  "quintal to quartal conversion")
+
+(require
+  (same-array? _round-trip:intervals (array 3 5 0))
+  "quartal to quintal conversion")
+
+(console:log "raw tuple:" raw:intervals)
+
+(console:log "converted tuples:" as-quartal:intervals _round-trip:intervals)
+
+(bind
+  illegal
+  (error-of
+    (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))
+    "quintal stack recipe"))
+
+(require
+  (and
+    (= illegal:tag "IllegalStep")
+    (= illegal:family "Stack")
+    (= illegal:kind "Quintal")
+    (= illegal:index 0)
+    (= illegal:semitones 19))
+  "stack recipe legality is checked before pitch-class accumulation")
+
+(console:log "recipe error:" (format-oth-error illegal))

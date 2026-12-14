@@ -44,7 +44,13 @@
   encode-scale
   decode-scale
   encode-core-vocabulary
-  decode-core-vocabulary)
+  decode-core-vocabulary
+  wire-prepare
+  wire-fields
+  wire-integer
+  wire-string-value
+  wire-invalid
+  wire-invalid-input)
 
 (func
   wire-invalid-input

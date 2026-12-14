@@ -1,0 +1,155 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pc-chord
+    pc-chord-quintal-stack
+    make-interval-structure
+    make-quartal-interval-structure
+    encode-pc-chord
+    decode-pc-chord
+    encode-pc-stack
+    decode-pc-stack
+    encode-interval-structure
+    decode-interval-structure
+    encode-quartal-interval-structure
+    decode-quartal-interval-structure
+    encode-oth-vocabulary
+    decode-oth-vocabulary
+    encode-oth-error
+    decode-oth-error
+    stack-error-to-quartal
+    oth-error-equal?))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (throw (new Error "expected Ok Result with own value payload")))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err Result with own error payload")))
+  result:error)
+
+(test
+  "OTH values encode in canonical Rust wire shapes and round trip"
+  (bind chord (value-of (make-pc-chord (array 10 0 5 3))))
+  (is-equal (encode-pc-chord chord) "{\"pcs\":[0,3,5,10]}")
+  (bind decoded-chord (value-of (decode-pc-chord "{\"pcs\":[0,3,5,10]}")))
+  (is-equal decoded-chord:pcs chord:pcs)
+  (bind stack (pc-chord-quintal-stack chord))
+  (is-equal
+    (encode-pc-stack stack)
+    "{\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[3,10,5,0]}")
+  (bind
+    decoded-stack
+    (value-of
+      (decode-pc-stack
+        "{\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[3,10,5,0]}")))
+  (is-equal decoded-stack:kind "Quintal")
+  (is-equal
+    decoded-stack:pitch-classes-in-stack-order
+    stack:pitch-classes-in-stack-order)
+  (is-equal (encode-oth-vocabulary "StackKind" "Quartal") "\"quartal\"")
+  (is-equal
+    (value-of (decode-oth-vocabulary "StackKind" "\"quintal\""))
+    "Quintal"))
+
+(test
+  "raw interval structures preserve any byte tuple on the wire"
+  (bind quintal (value-of (make-interval-structure (array 255 17 0))))
+  (bind quartal (value-of (make-quartal-interval-structure (array 0 7 9))))
+  (is-equal (encode-interval-structure quintal) "[255,17,0]")
+  (is-equal (encode-quartal-interval-structure quartal) "[0,7,9]")
+  (bind decoded-quintal (value-of (decode-interval-structure "[255,17,0]")))
+  (bind decoded-quartal (value-of (decode-quartal-interval-structure "[0,7,9]")))
+  (is-equal decoded-quintal:intervals (array 255 17 0))
+  (is-equal decoded-quartal:intervals (array 0 7 9)))
+
+(test
+  "wire decoders reject malformed shapes, unknown fields, and invalid numbers"
+  (is-equal
+    (get (error-of (decode-pc-chord "{\"pcs\":[0,3,5,10],\"extra\":true}")) "tag")
+    "InvalidWire")
+  (is-equal
+    (get (error-of (decode-pc-chord "{\"pcs\":[0,3,5,12]}")) "tag")
+    "InvalidWire")
+  (is-equal
+    (get
+      (error-of
+        (decode-pc-stack
+          "{\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[3,10,5,0],\"other\":0}"))
+      "tag")
+    "InvalidWire")
+  (is-equal
+    (get
+      (error-of
+        (decode-pc-stack
+          "{\"kind\":\"Quintal\",\"pitch_classes_in_stack_order\":[3,10,5,0]}"))
+      "tag")
+    "InvalidWire")
+  (is-equal
+    (get (error-of (decode-interval-structure "[0,3,5,10]")) "tag")
+    "InvalidWire")
+  (is-equal
+    (get (error-of (decode-oth-vocabulary "StackKind" "\"unknown\"")) "tag")
+    "InvalidWire")
+  (is-equal
+    (get (error-of (decode-oth-vocabulary "Other" "\"quintal\"")) "tag")
+    "InvalidInput"))
+
+(test
+  "OTH error wire adapters preserve nested identity and numeric boundaries"
+  (bind
+    quintal-range
+    (obj :tag "PitchClassOutOfRange" :family "Quintal" :pitchClass 255))
+  (is-equal (encode-oth-error quintal-range) "{\"PitchClassOutOfRange\":255}")
+  (bind
+    decoded-range
+    (value-of (decode-oth-error "Quintal" "{\"PitchClassOutOfRange\":255}")))
+  (is-equal (oth-error-equal? quintal-range decoded-range) true)
+  (bind
+    stack-step
+    (obj
+      :tag
+      "IllegalStep"
+      :family
+      "Stack"
+      :kind
+      "Quintal"
+      :index
+      18446744073709551615n
+      :semitones
+      19))
+  (bind stack-wire (encode-oth-error stack-step))
+  (is-equal
+    stack-wire
+    "{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":18446744073709551615,\"semitones\":19}}")
+  (bind decoded-stack-step (value-of (decode-oth-error "Stack" stack-wire)))
+  (is-equal (oth-error-equal? stack-step decoded-stack-step) true)
+  (bind quartal-wrapper (stack-error-to-quartal stack-step))
+  (is-equal
+    (encode-oth-error quartal-wrapper)
+    "{\"StackValidation\":{\"IllegalStep\":{\"kind\":\"quintal\",\"index\":18446744073709551615,\"semitones\":19}}}")
+  (bind
+    decoded-wrapper
+    (value-of (decode-oth-error "Quartal" (encode-oth-error quartal-wrapper))))
+  (is-equal (oth-error-equal? quartal-wrapper decoded-wrapper) true)
+  (is-thrown
+    (encode-oth-error
+      (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 0 :pitch 32768))
+    TypeError))

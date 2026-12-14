@@ -1,0 +1,677 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./core-wire.js"
+  (wire-prepare
+    wire-fields
+    wire-integer
+    wire-string-value
+    wire-invalid
+    wire-invalid-input))
+
+(import
+  "./oth-intervals.js"
+  (STACK-KINDS
+    IntervalStructure
+    QuartalIntervalStructure
+    make-interval-structure
+    interval-structure-shape?
+    copy-validated-interval-structure
+    make-quartal-interval-structure
+    quartal-interval-structure-shape?
+    copy-validated-quartal-interval-structure))
+
+(import
+  "./oth-errors.js"
+  (valid-usize?
+    valid-i16?
+    valid-oth-error?
+    valid-stack-error?
+    copy-validated-oth-error
+    usize-to-wire-text
+    wire-usize
+    wire-i16))
+
+(import
+  "./pc-chord.js"
+  (PcChord
+    PcStack
+    pc-chord-shape?
+    copy-validated-pc-chord
+    pc-stack-shape?
+    copy-validated-pc-stack
+    make-pc-chord
+    make-pc-stack))
+
+(exports
+  encode-pc-chord
+  decode-pc-chord
+  encode-pc-stack
+  decode-pc-stack
+  encode-interval-structure
+  decode-interval-structure
+  encode-quartal-interval-structure
+  decode-quartal-interval-structure
+  encode-oth-vocabulary
+  decode-oth-vocabulary
+  encode-oth-error
+  decode-oth-error)
+
+(bind WIRE-STACK-KINDS (Object:freeze (array "quintal" "quartal")))
+
+(func
+  invalid-wire-result
+  :args
+  (:string target)
+  :returns
+  :object
+  :body
+  (Err (wire-invalid target)))
+
+(func
+  decode-pc-array
+  :args
+  (:object node :number length)
+  :returns
+  :any
+  :body
+  (if (!= node:kind "array") (return null))
+  (if (!= node:items:length length) (return null))
+  (bind values (array))
+  (bind valid? (cell true))
+  (for-of
+    token
+    node:items
+    (bind value (wire-integer token 0 255))
+    (if (= value null) (reset! valid? false) (values:push value)))
+  (if (not (express valid?)) (return null))
+  values)
+
+(func
+  wire-kind-to-runtime
+  :args
+  (:string kind)
+  :returns
+  :any
+  :body
+  (cond
+    ((= kind "quintal") "Quintal")
+    ((= kind "quartal") "Quartal")
+    (:else null)))
+
+(func
+  runtime-kind-to-wire
+  :args
+  (:string kind)
+  :returns
+  :string
+  :body
+  (if (= kind "Quintal") "quintal" "quartal"))
+
+(func
+  stack-kind-node
+  :args
+  (:object token)
+  :returns
+  :any
+  :body
+  (bind value (wire-string-value token WIRE-STACK-KINDS false))
+  (if (not value:valid?) (return null))
+  (wire-kind-to-runtime value:value))
+
+(func
+  wire-pc-chord-node
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (bind fields (wire-fields node (array "pcs") true (array)))
+  (if (not fields:valid?) (return null))
+  (bind values (decode-pc-array (get fields:values 0) 4))
+  (if (= values null) (return null))
+  (bind result (make-pc-chord values))
+  (if (= result:tag "Err") (return null))
+  (copy-validated-pc-chord result:value))
+
+(func
+  wire-pc-stack-node
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (bind
+    fields
+    (wire-fields node (array "kind" "pitch_classes_in_stack_order") true (array)))
+  (if (not fields:valid?) (return null))
+  (bind kind (stack-kind-node (get fields:values 0)))
+  (bind pcs (decode-pc-array (get fields:values 1) 4))
+  (if (or (= kind null) (= pcs null)) (return null))
+  (bind result (make-pc-stack kind pcs))
+  (if (= result:tag "Err") (return null))
+  (copy-validated-pc-stack result:value))
+
+(func
+  wire-raw-model-node
+  :args
+  (:object node :boolean quartal?)
+  :returns
+  :any
+  :body
+  (bind values (decode-pc-array node 3))
+  (if (= values null) (return null))
+  (bind
+    result
+    (if
+      quartal?
+      (make-quartal-interval-structure values)
+      (make-interval-structure values)))
+  (if (= result:tag "Err") null result:value))
+
+(func
+  wire-model-node
+  :args
+  (:object node :string target)
+  :returns
+  :any
+  :body
+  (cond
+    ((= target "PcChord") (wire-pc-chord-node node))
+    ((= target "PcStack") (wire-pc-stack-node node))
+    ((= target "IntervalStructure") (wire-raw-model-node node false))
+    (:else (wire-raw-model-node node true))))
+
+(func
+  decode-oth-model
+  :args
+  (:any text :string target)
+  :returns
+  :any
+  :body
+  (bind prepared (wire-prepare text target))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind value (wire-model-node prepared:value target))
+  (if (= value null) (return (invalid-wire-result target)))
+  (Ok value))
+
+(func
+  encode-pc-chord
+  :args
+  (:object chord)
+  :returns
+  :string
+  :body
+  (if
+    (not (pc-chord-shape? chord))
+    (throw (new TypeError "Expected a valid PcChord value")))
+  (bind copied (copy-validated-pc-chord chord))
+  (JSON:stringify (Object:fromEntries (array (array "pcs" copied:pcs)))))
+
+(func
+  decode-pc-chord
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (decode-oth-model text "PcChord"))
+
+(func
+  encode-pc-stack
+  :args
+  (:object stack)
+  :returns
+  :string
+  :body
+  (if
+    (not (pc-stack-shape? stack))
+    (throw (new TypeError "Expected a valid PcStack value")))
+  (bind copied (copy-validated-pc-stack stack))
+  (JSON:stringify
+    (Object:fromEntries
+      (array
+        (array "kind" (runtime-kind-to-wire copied:kind))
+        (array "pitch_classes_in_stack_order" copied:pitch-classes-in-stack-order)))))
+
+(func
+  decode-pc-stack
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (decode-oth-model text "PcStack"))
+
+(func
+  encode-interval-structure
+  :args
+  (:object structure)
+  :returns
+  :string
+  :body
+  (if
+    (not (interval-structure-shape? structure))
+    (throw (new TypeError "Expected a valid IntervalStructure value")))
+  (bind copied (copy-validated-interval-structure structure))
+  (JSON:stringify copied:intervals))
+
+(func
+  decode-interval-structure
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (decode-oth-model text "IntervalStructure"))
+
+(func
+  encode-quartal-interval-structure
+  :args
+  (:object structure)
+  :returns
+  :string
+  :body
+  (if
+    (not (quartal-interval-structure-shape? structure))
+    (throw (new TypeError "Expected a valid QuartalIntervalStructure value")))
+  (bind copied (copy-validated-quartal-interval-structure structure))
+  (JSON:stringify copied:intervals))
+
+(func
+  decode-quartal-interval-structure
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (decode-oth-model text "QuartalIntervalStructure"))
+
+(func
+  encode-oth-vocabulary
+  :args
+  (:string kind :string value)
+  :returns
+  :string
+  :body
+  (if
+    (!= kind "StackKind")
+    (throw (new TypeError "Expected an OTH vocabulary kind")))
+  (if
+    (not (STACK-KINDS:includes value))
+    (throw (new TypeError "Expected a StackKind value")))
+  (JSON:stringify (runtime-kind-to-wire value)))
+
+(func
+  decode-oth-vocabulary
+  :args
+  (:any kind :any text)
+  :returns
+  :any
+  :body
+  (if
+    (!= kind "StackKind")
+    (return (Err (wire-invalid-input "kind" kind "OTHVocabulary"))))
+  (bind prepared (wire-prepare text "StackKind"))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind value (stack-kind-node prepared:value))
+  (if (= value null) (return (invalid-wire-result "StackKind")))
+  (Ok value))
+
+(func
+  object-entry
+  :args
+  (:string key :any value)
+  :returns
+  :string
+  :body
+  (template (JSON:stringify key) ":" value))
+
+(func encode-byte :args (:number value) :returns :string :body (String value))
+
+(func
+  encode-stack-error-wire
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (bind quote (String:fromCharCode 34))
+  (cond
+    ((= error:tag "PitchClassOutOfRange")
+      (template
+        "{"
+        quote
+        "PitchClassOutOfRange"
+        quote
+        ":"
+        (encode-byte error:pitch-class)
+        "}"))
+    ((= error:tag "DuplicatePitchClasses")
+      (template quote "DuplicatePitchClasses" quote))
+    (:else
+      (template
+        "{"
+        quote
+        "IllegalStep"
+        quote
+        ":{"
+        quote
+        "kind"
+        quote
+        ":"
+        (JSON:stringify (runtime-kind-to-wire error:kind))
+        ","
+        quote
+        "index"
+        quote
+        ":"
+        (usize-to-wire-text error:index)
+        ","
+        quote
+        "semitones"
+        quote
+        ":"
+        (encode-byte error:semitones)
+        "}}"))))
+
+(func
+  encode-oth-error
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (if
+    (not (valid-oth-error? error))
+    (throw (new TypeError "Expected a valid OTHError value")))
+  (bind quote (String:fromCharCode 34))
+  (cond
+    ((= error:family "Stack") (encode-stack-error-wire error))
+    ((= error:tag "PitchClassOutOfRange")
+      (template
+        "{"
+        quote
+        "PitchClassOutOfRange"
+        quote
+        ":"
+        (encode-byte error:pitch-class)
+        "}"))
+    ((= error:tag "DuplicatePitchClasses")
+      (template quote "DuplicatePitchClasses" quote))
+    ((= error:tag "WrongCardinality")
+      (template
+        "{"
+        quote
+        "WrongCardinality"
+        quote
+        ":"
+        (usize-to-wire-text error:cardinality)
+        "}"))
+    ((= error:tag "MidiPitchOutOfRange")
+      (template
+        "{"
+        quote
+        "MidiPitchOutOfRange"
+        quote
+        ":{"
+        quote
+        "voice"
+        quote
+        ":"
+        (usize-to-wire-text error:voice)
+        ","
+        quote
+        "pitch"
+        quote
+        ":"
+        (String error:pitch)
+        "}}"))
+    ((= error:tag "NotAscending") (template quote "NotAscending" quote))
+    ((= error:tag "NoLegalStacking") (template quote "NoLegalStacking" quote))
+    ((= error:tag "IllegalInterval")
+      (template
+        "{"
+        quote
+        "IllegalInterval"
+        quote
+        ":"
+        (encode-byte error:interval)
+        "}"))
+    ((= error:tag "WrongIntervalCount")
+      (template
+        "{"
+        quote
+        "WrongIntervalCount"
+        quote
+        ":"
+        (usize-to-wire-text error:count)
+        "}"))
+    (:else
+      (template
+        "{"
+        quote
+        "StackValidation"
+        quote
+        ":"
+        (encode-stack-error-wire error:cause)
+        "}"))))
+
+(func
+  decode-error-outer
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (if
+    (= node:kind "string")
+    (do
+      (if (not node:scalar?) (return null))
+      (return (obj :tag node:value :payload null :unit? true))))
+  (if
+    (= node:kind "object")
+    (do
+      (if (!= node:entries:length 1) (return null))
+      (bind pair (get node:entries 0))
+      (bind key (get pair 0))
+      (if (or (!= key:kind "string") (not key:scalar?)) (return null))
+      (return (obj :tag key:value :payload (get pair 1) :unit? false))))
+  null)
+
+(func
+  payload-is-null?
+  :args
+  (:object token)
+  :returns
+  :boolean
+  :body
+  (= token:kind "null"))
+
+(func
+  error-map-fields
+  :args
+  (:object token :array names)
+  :returns
+  :any
+  :body
+  (if
+    (= token:kind "array")
+    (wire-fields token names true (Array:from (Array names:length) (fn () false)))
+    (wire-fields
+      token
+      names
+      false
+      (Array:from (Array names:length) (fn () false)))))
+
+(func
+  byte-value
+  :args
+  (:object token)
+  :returns
+  :any
+  :body
+  (wire-integer token 0 255))
+
+(func
+  make-wire-error
+  :args
+  (:string family :string tag)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error (obj :family family :tag tag)))
+
+(func
+  allowed-error-tag?
+  :args
+  (:string family :string tag)
+  :returns
+  :boolean
+  :body
+  (cond
+    ((= family "Stack")
+      (or
+        (= tag "PitchClassOutOfRange")
+        (= tag "DuplicatePitchClasses")
+        (= tag "IllegalStep")))
+    ((= tag "PitchClassOutOfRange") true)
+    ((= tag "DuplicatePitchClasses") true)
+    ((= tag "WrongCardinality") true)
+    ((= tag "MidiPitchOutOfRange") true)
+    ((= tag "NotAscending") true)
+    ((= tag "NoLegalStacking") true)
+    ((and (= family "Quartal") (= tag "IllegalInterval")) true)
+    ((and (= family "Quartal") (= tag "WrongIntervalCount")) true)
+    ((and (= family "Quartal") (= tag "StackValidation")) true)
+    (:else false)))
+
+(func
+  decode-stack-error-node
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (bind outer (decode-error-outer node))
+  (if (= outer null) (return null))
+  (bind tag outer:tag)
+  (if (not (allowed-error-tag? "Stack" tag)) (return null))
+  (if
+    (= tag "DuplicatePitchClasses")
+    (do
+      (if
+        (and (not outer:unit?) (not (payload-is-null? outer:payload)))
+        (return null))
+      (return (make-wire-error "Stack" tag))))
+  (if
+    (= tag "PitchClassOutOfRange")
+    (do
+      (if outer:unit? (return null))
+      (bind value (byte-value outer:payload))
+      (if (= value null) (return null))
+      (return
+        (copy-validated-oth-error
+          (obj :tag tag :family "Stack" :pitchClass value)))))
+  (if outer:unit? (return null))
+  (bind
+    fields
+    (error-map-fields outer:payload (array "kind" "index" "semitones")))
+  (if (not fields:valid?) (return null))
+  (bind kind (stack-kind-node (get fields:values 0)))
+  (bind index (wire-usize (get fields:values 1)))
+  (bind semitones (byte-value (get fields:values 2)))
+  (if (or (= kind null) (= index null) (= semitones null)) (return null))
+  (copy-validated-oth-error
+    (obj :tag tag :family "Stack" :kind kind :index index :semitones semitones)))
+
+(func
+  decode-family-error-node
+  :args
+  (:string family :object node)
+  :returns
+  :any
+  :body
+  (bind outer (decode-error-outer node))
+  (if (= outer null) (return null))
+  (bind tag outer:tag)
+  (if (not (allowed-error-tag? family tag)) (return null))
+  (if
+    (or
+      (= tag "DuplicatePitchClasses")
+      (= tag "NotAscending")
+      (= tag "NoLegalStacking"))
+    (do
+      (if
+        (and (not outer:unit?) (not (payload-is-null? outer:payload)))
+        (return null))
+      (return (make-wire-error family tag))))
+  (if outer:unit? (return null))
+  (if
+    (= tag "PitchClassOutOfRange")
+    (do
+      (bind value (byte-value outer:payload))
+      (if (= value null) (return null))
+      (return
+        (copy-validated-oth-error (obj :tag tag :family family :pitchClass value)))))
+  (if
+    (or (= tag "WrongCardinality") (= tag "WrongIntervalCount"))
+    (do
+      (bind value (wire-usize outer:payload))
+      (if (= value null) (return null))
+      (if
+        (= tag "WrongCardinality")
+        (return
+          (copy-validated-oth-error
+            (obj :tag tag :family family :cardinality value))))
+      (return
+        (copy-validated-oth-error (obj :tag tag :family family :count value)))))
+  (if
+    (= tag "MidiPitchOutOfRange")
+    (do
+      (bind fields (error-map-fields outer:payload (array "voice" "pitch")))
+      (if (not fields:valid?) (return null))
+      (bind voice (wire-usize (get fields:values 0)))
+      (bind pitch (wire-i16 (get fields:values 1)))
+      (if (or (= voice null) (= pitch null)) (return null))
+      (return
+        (copy-validated-oth-error
+          (obj :tag tag :family family :voice voice :pitch pitch)))))
+  (if
+    (= tag "IllegalInterval")
+    (do
+      (bind value (byte-value outer:payload))
+      (if (= value null) (return null))
+      (return
+        (copy-validated-oth-error (obj :tag tag :family family :interval value)))))
+  (if
+    (= tag "StackValidation")
+    (do
+      (bind nested (decode-stack-error-node outer:payload))
+      (if (= nested null) (return null))
+      (return
+        (copy-validated-oth-error
+          (obj :tag "StackValidation" :family "Quartal" :cause nested)))))
+  null)
+
+(func
+  decode-oth-error
+  :args
+  (:any family :any text)
+  :returns
+  :any
+  :body
+  (if
+    (not (or (= family "Quintal") (= family "Quartal") (= family "Stack")))
+    (return (Err (wire-invalid-input "family" family "OTHErrorFamily"))))
+  (bind target (template family "Error"))
+  (bind prepared (wire-prepare text target))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind
+    value
+    (if
+      (= family "Stack")
+      (decode-stack-error-node prepared:value)
+      (decode-family-error-node family prepared:value)))
+  (if (= value null) (return (invalid-wire-result target)))
+  (Ok value))

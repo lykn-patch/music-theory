@@ -1,0 +1,867 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./oth-intervals.js"
+  (STACK-KINDS
+    IntervalStructure
+    QuartalIntervalStructure
+    valid-byte?
+    interval-structure-shape?
+    copy-validated-interval-structure
+    make-interval-structure
+    quartal-interval-structure-shape?
+    copy-validated-quartal-interval-structure
+    make-quartal-interval-structure
+    quintal-to-quartal-interval))
+
+(import "./oth-errors.js" (copy-validated-oth-error valid-oth-error?))
+
+(exports
+  PcChord
+  PcStack
+  pc-chord-shape?
+  copy-validated-pc-chord
+  pc-stack-shape?
+  copy-validated-pc-stack
+  make-pc-chord
+  pc-chord-equal?
+  compare-pc-chords
+  pc-chord-legal?
+  pc-chord-quintal-stack
+  pc-chord-quartal-stack
+  pc-chord-quartal-stack-from-quintal
+  pc-chord-interval-structure
+  pc-chord-quartal-intervals
+  make-pc-stack
+  pc-stack-from-intervals
+  pc-stack-equal?
+  compare-pc-stacks
+  pc-stack-upward-intervals
+  pc-stack-to-pc-chord
+  dual-pc-stack
+  from-stacked-fourths
+  pure-quartal-stack
+  pc-to-note-name
+  render-pcset-dashed
+  render-chord-dashed
+  render-quartal-chord-dashed
+  render-quartal-is)
+
+(type PcChord (PcChord :array pcs))
+
+(type PcStack (PcStack :string kind :array pitch-classes-in-stack-order))
+
+(bind
+  STACK-PERMUTATIONS
+  (Object:freeze
+    (array
+      (array 0 1 2 3)
+      (array 0 1 3 2)
+      (array 0 2 1 3)
+      (array 0 2 3 1)
+      (array 0 3 1 2)
+      (array 0 3 2 1)
+      (array 1 0 2 3)
+      (array 1 0 3 2)
+      (array 1 2 0 3)
+      (array 1 2 3 0)
+      (array 1 3 0 2)
+      (array 1 3 2 0)
+      (array 2 0 1 3)
+      (array 2 0 3 1)
+      (array 2 1 0 3)
+      (array 2 1 3 0)
+      (array 2 3 0 1)
+      (array 2 3 1 0)
+      (array 3 0 1 2)
+      (array 3 0 2 1)
+      (array 3 1 0 2)
+      (array 3 1 2 0)
+      (array 3 2 0 1)
+      (array 3 2 1 0))))
+
+(bind
+  NOTE-NAMES
+  (Object:freeze (array "C" "C#" "D" "D#" "E" "F" "F#" "G" "G#" "A" "A#" "B")))
+
+(func
+  valid-object?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  quintal-error
+  :args
+  (:string tag)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error (obj :tag tag :family "Quintal")))
+
+(func
+  quartal-error
+  :args
+  (:string tag)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error (obj :tag tag :family "Quartal")))
+
+(func
+  stack-range-error
+  :args
+  (:any pitch-class)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error
+    (obj :tag "PitchClassOutOfRange" :family "Stack" :pitchClass pitch-class)))
+
+(func
+  stack-duplicate-error
+  :args
+  ()
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error (obj :tag "DuplicatePitchClasses" :family "Stack")))
+
+(func
+  quintal-range-error
+  :args
+  (:any pitch-class)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error
+    (obj :tag "PitchClassOutOfRange" :family "Quintal" :pitchClass pitch-class)))
+
+(func
+  quartal-range-error
+  :args
+  (:any pitch-class)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error
+    (obj :tag "PitchClassOutOfRange" :family "Quartal" :pitchClass pitch-class)))
+
+(func
+  byte-vector?
+  :args
+  (:any values :number length)
+  :returns
+  :boolean
+  :body
+  (if (not (Array:isArray values)) (return false))
+  (if (!= values:length length) (return false))
+  (bind valid? (cell true))
+  (for-of
+    (array ignored value)
+    (values:entries)
+    (if (not (valid-byte? value)) (reset! valid? false) null))
+  (express valid?))
+
+(func
+  sorted-four?
+  :args
+  (:any pcs)
+  :returns
+  :boolean
+  :body
+  (if (not (byte-vector? pcs 4)) (return false))
+  (bind valid? (cell true))
+  (for-of pc pcs (if (> pc 11) (reset! valid? false) null))
+  (for-of
+    index
+    (array 1 2 3)
+    (if (<= (get pcs index) (get pcs (- index 1))) (reset! valid? false) null))
+  (express valid?))
+
+(func
+  step-for
+  :args
+  (:number first :number second)
+  :returns
+  :number
+  :body
+  (% (+ (- second first) 12) 12))
+
+(func
+  legal-step?
+  :args
+  (:string kind :number step)
+  :returns
+  :boolean
+  :body
+  (if
+    (= kind "Quintal")
+    (and (>= step 6) (<= step 8))
+    (and (>= step 4) (<= step 6))))
+
+(func
+  pc-chord-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? value)
+    (Object:hasOwn value "tag")
+    (= value:tag "PcChord")
+    (Object:hasOwn value "pcs")
+    (sorted-four? value:pcs)))
+
+(func
+  assert-pc-chord
+  :args
+  (:any value)
+  :returns
+  :void
+  :body
+  (if
+    (not (pc-chord-shape? value))
+    (throw (new TypeError "Expected a valid PcChord value"))))
+
+(func
+  copy-validated-pc-chord
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (assert-pc-chord value)
+  (Object:freeze
+    (PcChord
+      (Object:freeze
+        (array
+          (get value:pcs 0)
+          (get value:pcs 1)
+          (get value:pcs 2)
+          (get value:pcs 3))))))
+
+(func
+  stack-pcs-valid?
+  :args
+  (:any pcs :string kind)
+  :returns
+  :boolean
+  :body
+  (if (not (byte-vector? pcs 4)) (return false))
+  (bind valid? (cell true))
+  (for-of
+    (array index pc)
+    (pcs:entries)
+    (if (> pc 11) (reset! valid? false) null)
+    (for-of
+      prior
+      (array 0 1 2 3)
+      (if (and (< prior index) (= pc (get pcs prior))) (reset! valid? false) null)))
+  (if (not (express valid?)) (return false))
+  (for-of
+    index
+    (array 0 1 2)
+    (if
+      (not (legal-step? kind (step-for (get pcs index) (get pcs (+ index 1)))))
+      (reset! valid? false)
+      null))
+  (express valid?))
+
+(func
+  pc-stack-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (valid-object? value)
+    (Object:hasOwn value "tag")
+    (= value:tag "PcStack")
+    (Object:hasOwn value "kind")
+    (STACK-KINDS:includes value:kind)
+    (Object:hasOwn value "pitchClassesInStackOrder")
+    (stack-pcs-valid? value:pitch-classes-in-stack-order value:kind)))
+
+(func
+  assert-pc-stack
+  :args
+  (:any value)
+  :returns
+  :void
+  :body
+  (if
+    (not (pc-stack-shape? value))
+    (throw (new TypeError "Expected a valid PcStack value"))))
+
+(func
+  copy-validated-pc-stack
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (assert-pc-stack value)
+  (Object:freeze
+    (PcStack
+      value:kind
+      (Object:freeze
+        (array
+          (get value:pitch-classes-in-stack-order 0)
+          (get value:pitch-classes-in-stack-order 1)
+          (get value:pitch-classes-in-stack-order 2)
+          (get value:pitch-classes-in-stack-order 3))))))
+
+(func
+  make-pc-chord
+  :args
+  (:any pcs)
+  :returns
+  :any
+  :body
+  (if (not (Array:isArray pcs)) (return (Err (invalid-input "pcs" pcs "array"))))
+  (if
+    (!= pcs:length 4)
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj :tag "WrongCardinality" :family "Quintal" :cardinality pcs:length)))))
+  (for-of
+    (array index value)
+    (pcs:entries)
+    (if
+      (not (valid-byte? value))
+      (return
+        (Err (invalid-input (template "pcs[" index "]") value "integer 0..255")))))
+  (for-of
+    (array ignored value)
+    (pcs:entries)
+    (if (> value 11) (return (Err (quintal-range-error value)))))
+  (bind sorted (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3)))
+  (sorted:sort (fn (:number a :number b) (- a b)))
+  (for-of
+    index
+    (array 0 1 2)
+    (if
+      (= (get sorted index) (get sorted (+ index 1)))
+      (return (Err (quintal-error "DuplicatePitchClasses")))))
+  (Ok (copy-validated-pc-chord (PcChord sorted))))
+
+(func
+  make-pc-stack
+  :args
+  (:any kind :any pcs)
+  :returns
+  :any
+  :body
+  (if
+    (not (and (= (js:typeof kind) "string") (STACK-KINDS:includes kind)))
+    (return (Err (invalid-input "kind" kind "StackKind"))))
+  (if
+    (not (Array:isArray pcs))
+    (return (Err (invalid-input "pcs" pcs "array of 4 bytes"))))
+  (if
+    (!= pcs:length 4)
+    (return (Err (invalid-input "pcs" pcs "array of 4 bytes"))))
+  (for-of
+    (array index value)
+    (pcs:entries)
+    (if
+      (not (valid-byte? value))
+      (return
+        (Err (invalid-input (template "pcs[" index "]") value "integer 0..255")))))
+  (for-of
+    (array ignored value)
+    (pcs:entries)
+    (if (> value 11) (return (Err (stack-range-error value)))))
+  (for-of
+    index
+    (array 0 1 2 3)
+    (for-of
+      prior
+      (array 0 1 2 3)
+      (if
+        (and (< prior index) (= (get pcs index) (get pcs prior)))
+        (return (Err (stack-duplicate-error))))))
+  (for-of
+    index
+    (array 0 1 2)
+    (bind step (step-for (get pcs index) (get pcs (+ index 1))))
+    (if
+      (not (legal-step? kind step))
+      (return
+        (Err
+          (copy-validated-oth-error
+            (obj
+              :tag
+              "IllegalStep"
+              :family
+              "Stack"
+              :kind
+              kind
+              :index
+              index
+              :semitones
+              step))))))
+  (Ok
+    (copy-validated-pc-stack
+      (PcStack kind (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3))))))
+
+(func
+  make-stack-from-valid-walk
+  :args
+  (:string kind :array pcs)
+  :returns
+  :object
+  :body
+  (copy-validated-pc-stack
+    (PcStack kind (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3)))))
+
+(func
+  select-stack
+  :args
+  (:object chord :string kind)
+  :returns
+  :any
+  :body
+  (for-of
+    permutation
+    STACK-PERMUTATIONS
+    (bind
+      pcs
+      (array
+        (get chord:pcs (get permutation 0))
+        (get chord:pcs (get permutation 1))
+        (get chord:pcs (get permutation 2))
+        (get chord:pcs (get permutation 3))))
+    (bind valid? (cell true))
+    (for-of
+      index
+      (array 0 1 2)
+      (if
+        (not (legal-step? kind (step-for (get pcs index) (get pcs (+ index 1)))))
+        (reset! valid? false)))
+    (if (express valid?) (return (make-stack-from-valid-walk kind pcs))))
+  null)
+
+(func
+  pc-chord-quintal-stack
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (assert-pc-chord chord)
+  (select-stack chord "Quintal"))
+
+(func
+  pc-chord-quartal-stack
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (assert-pc-chord chord)
+  (select-stack chord "Quartal"))
+
+(func
+  pc-chord-quartal-stack-from-quintal
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (assert-pc-chord chord)
+  (bind stack (select-stack chord "Quintal"))
+  (if (= stack null) (return null))
+  (dual-pc-stack stack))
+
+(func
+  pc-chord-legal?
+  :args
+  (:object chord)
+  :returns
+  :boolean
+  :body
+  (!= (pc-chord-quintal-stack chord) null))
+
+(func
+  pc-chord-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-pc-chord a)
+  (assert-pc-chord b)
+  (and
+    (= (get a:pcs 0) (get b:pcs 0))
+    (= (get a:pcs 1) (get b:pcs 1))
+    (= (get a:pcs 2) (get b:pcs 2))
+    (= (get a:pcs 3) (get b:pcs 3))))
+
+(func
+  compare-number-arrays
+  :args
+  (:array a :array b)
+  :returns
+  :number
+  :body
+  (for-of
+    (array index av)
+    (a:entries)
+    (bind bv (get b index))
+    (if (< av bv) (return -1) null)
+    (if (> av bv) (return 1) null))
+  0)
+
+(func
+  compare-pc-chords
+  :args
+  (:object a :object b)
+  :returns
+  :number
+  :body
+  (assert-pc-chord a)
+  (assert-pc-chord b)
+  (compare-number-arrays a:pcs b:pcs))
+
+(func
+  pc-stack-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-pc-stack a)
+  (assert-pc-stack b)
+  (and
+    (= a:kind b:kind)
+    (=
+      (get a:pitch-classes-in-stack-order 0)
+      (get b:pitch-classes-in-stack-order 0))
+    (=
+      (get a:pitch-classes-in-stack-order 1)
+      (get b:pitch-classes-in-stack-order 1))
+    (=
+      (get a:pitch-classes-in-stack-order 2)
+      (get b:pitch-classes-in-stack-order 2))
+    (=
+      (get a:pitch-classes-in-stack-order 3)
+      (get b:pitch-classes-in-stack-order 3))))
+
+(func
+  compare-pc-stacks
+  :args
+  (:object a :object b)
+  :returns
+  :number
+  :body
+  (assert-pc-stack a)
+  (assert-pc-stack b)
+  (bind ak (STACK-KINDS:indexOf a:kind))
+  (bind bk (STACK-KINDS:indexOf b:kind))
+  (if (< ak bk) (return -1))
+  (if (> ak bk) (return 1))
+  (compare-number-arrays
+    a:pitch-classes-in-stack-order
+    b:pitch-classes-in-stack-order))
+
+(func
+  pc-stack-upward-intervals
+  :args
+  (:object stack)
+  :returns
+  :array
+  :body
+  (assert-pc-stack stack)
+  (Object:freeze
+    (array
+      (step-for
+        (get stack:pitch-classes-in-stack-order 0)
+        (get stack:pitch-classes-in-stack-order 1))
+      (step-for
+        (get stack:pitch-classes-in-stack-order 1)
+        (get stack:pitch-classes-in-stack-order 2))
+      (step-for
+        (get stack:pitch-classes-in-stack-order 2)
+        (get stack:pitch-classes-in-stack-order 3)))))
+
+(func
+  pc-stack-to-pc-chord
+  :args
+  (:object stack)
+  :returns
+  :object
+  :body
+  (assert-pc-stack stack)
+  (bind result (make-pc-chord stack:pitch-classes-in-stack-order))
+  result:value)
+
+(func
+  dual-pc-stack
+  :args
+  (:object stack)
+  :returns
+  :object
+  :body
+  (assert-pc-stack stack)
+  (bind intervals (pc-stack-upward-intervals stack))
+  (bind kind (if (= stack:kind "Quintal") "Quartal" "Quintal"))
+  (make-stack-from-valid-walk
+    kind
+    (array
+      (get stack:pitch-classes-in-stack-order 3)
+      (get stack:pitch-classes-in-stack-order 2)
+      (get stack:pitch-classes-in-stack-order 1)
+      (get stack:pitch-classes-in-stack-order 0))))
+
+(func
+  pc-stack-from-intervals
+  :args
+  (:any kind :any root-pc :any intervals)
+  :returns
+  :any
+  :body
+  (if
+    (not (and (= (js:typeof kind) "string") (STACK-KINDS:includes kind)))
+    (return (Err (invalid-input "kind" kind "StackKind"))))
+  (if
+    (not (valid-byte? root-pc))
+    (return (Err (invalid-input "rootPc" root-pc "integer 0..255"))))
+  (if (> root-pc 11) (return (Err (stack-range-error root-pc))))
+  (if
+    (not (Array:isArray intervals))
+    (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
+  (if
+    (!= intervals:length 3)
+    (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
+  (for-of
+    (array index step)
+    (intervals:entries)
+    (if
+      (not (valid-byte? step))
+      (return
+        (Err
+          (invalid-input (template "intervals[" index "]") step "integer 0..255")))))
+  (for-of
+    (array index step)
+    (intervals:entries)
+    (if
+      (not (legal-step? kind step))
+      (return
+        (Err
+          (copy-validated-oth-error
+            (obj
+              :tag
+              "IllegalStep"
+              :family
+              "Stack"
+              :kind
+              kind
+              :index
+              index
+              :semitones
+              step))))))
+  (bind walk (array root-pc))
+  (bind current (cell root-pc))
+  (for-of
+    step
+    intervals
+    (reset! current (% (+ (express current) step) 12))
+    (walk:push (express current)))
+  (make-pc-stack kind walk))
+
+(func
+  pc-chord-interval-structure
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (assert-pc-chord chord)
+  (bind stack (select-stack chord "Quintal"))
+  (if (= stack null) (return null))
+  (bind result (make-interval-structure (pc-stack-upward-intervals stack)))
+  result:value)
+
+(func
+  pc-chord-quartal-intervals
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (assert-pc-chord chord)
+  (bind stack (select-stack chord "Quintal"))
+  (if (= stack null) (return null))
+  (bind dual (dual-pc-stack stack))
+  (bind result (make-quartal-interval-structure (pc-stack-upward-intervals dual)))
+  result:value)
+
+(func
+  pc-chord-quartal-walk
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (assert-pc-chord chord)
+  (select-stack chord "Quartal"))
+
+(func
+  from-stacked-fourths
+  :args
+  (:any root-pc :any intervals)
+  :returns
+  :any
+  :body
+  (if
+    (not (valid-byte? root-pc))
+    (return (Err (invalid-input "rootPc" root-pc "integer 0..255"))))
+  (if (> root-pc 11) (return (Err (quartal-range-error root-pc))))
+  (if
+    (not (Array:isArray intervals))
+    (return (Err (invalid-input "intervals" intervals "array"))))
+  (if
+    (!= intervals:length 3)
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj
+            :tag
+            "WrongIntervalCount"
+            :family
+            "Quartal"
+            :count
+            intervals:length)))))
+  (for-of
+    (array index step)
+    (intervals:entries)
+    (if
+      (not (valid-byte? step))
+      (return
+        (Err
+          (invalid-input (template "intervals[" index "]") step "integer 0..255")))))
+  (for-of
+    (array ignored step)
+    (intervals:entries)
+    (if
+      (or (< step 4) (> step 6))
+      (return
+        (Err
+          (copy-validated-oth-error
+            (obj :tag "IllegalInterval" :family "Quartal" :interval step))))))
+  (bind walk (array root-pc))
+  (bind current (cell root-pc))
+  (for-of
+    step
+    intervals
+    (reset! current (% (+ (express current) step) 12))
+    (walk:push (express current)))
+  (for-of
+    index
+    (array 0 1 2 3)
+    (for-of
+      prior
+      (array 0 1 2 3)
+      (if
+        (and (< prior index) (= (get walk prior) (get walk index)))
+        (return (Err (quartal-error "DuplicatePitchClasses"))))))
+  (make-pc-chord walk))
+
+(func
+  pure-quartal-stack
+  :args
+  (:number root-pc)
+  :returns
+  :object
+  :body
+  (if
+    (or (not (valid-byte? root-pc)) (> root-pc 11))
+    (throw (new TypeError "Expected a pitch class from 0 through 11")))
+  (bind result (from-stacked-fourths root-pc (array 5 5 5)))
+  result:value)
+
+(func
+  pc-to-note-name
+  :args
+  (:number pc)
+  :returns
+  :string
+  :body
+  (if
+    (not (valid-byte? pc))
+    (throw (new TypeError "Expected a byte pitch class")))
+  (get NOTE-NAMES (% pc 12)))
+
+(func
+  render-pcset-dashed
+  :args
+  (:object chord)
+  :returns
+  :string
+  :body
+  (assert-pc-chord chord)
+  (bind names (chord:pcs:map (fn (:number pc) (pc-to-note-name pc))))
+  (names:join "–"))
+
+(func
+  render-chord-dashed
+  :args
+  (:object chord)
+  :returns
+  :string
+  :body
+  (assert-pc-chord chord)
+  (bind stack (select-stack chord "Quintal"))
+  (if (= stack null) (return (render-pcset-dashed chord)))
+  (bind
+    names
+    (stack:pitch-classes-in-stack-order:map
+      (fn (:number pc) (pc-to-note-name pc))))
+  (names:join "–"))
+
+(func
+  render-quartal-chord-dashed
+  :args
+  (:object chord)
+  :returns
+  :string
+  :body
+  (assert-pc-chord chord)
+  (bind stack (select-stack chord "Quartal"))
+  (if (= stack null) (return (render-pcset-dashed chord)))
+  (bind
+    names
+    (stack:pitch-classes-in-stack-order:map
+      (fn (:number pc) (pc-to-note-name pc))))
+  (names:join "–"))
+
+(func
+  render-quartal-is
+  :args
+  (:object structure)
+  :returns
+  :string
+  :body
+  (if
+    (not (quartal-interval-structure-shape? structure))
+    (throw (new TypeError "Expected a valid QuartalIntervalStructure value")))
+  (bind names (structure:intervals:map (fn (:number step) (template step))))
+  (names:join "–"))

@@ -1,0 +1,387 @@
+(import-macros "testing" (test is-equal))
+
+(import
+  "music-theory"
+  (Ok
+    Err
+    STACK-KINDS
+    make-pc-chord
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    pc-chord-equal?
+    pc-chord-interval-structure
+    pc-chord-quartal-intervals
+    make-pc-stack
+    pc-stack-from-intervals
+    pc-stack-upward-intervals
+    pc-stack-to-pc-chord
+    pc-stack-equal?
+    dual-pc-stack
+    pc-chord-legal?
+    compare-pc-chords
+    compare-pc-stacks
+    pc-to-note-name
+    render-pcset-dashed
+    render-chord-dashed
+    render-quartal-chord-dashed
+    render-quartal-is
+    make-interval-structure
+    make-quartal-interval-structure
+    interval-structure-legal?
+    quartal-interval-structure-legal?
+    interval-structure-equal?
+    compare-interval-structures
+    quintal-to-quartal-interval
+    quartal-to-quintal-interval
+    quintal-to-quartal-structure
+    quartal-to-quintal-structure
+    from-stacked-fourths
+    pure-quartal-stack
+    format-oth-error
+    oth-error-equal?
+    oth-error-cause
+    quintal-error-to-quartal
+    stack-error-to-quartal))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "expected Ok with own value")))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err with own error")))
+  result:error)
+
+(func
+  mod-step
+  :args
+  (:number a :number b)
+  :returns
+  :number
+  :body
+  (% (+ (- b a) 12) 12))
+
+(func
+  legal-walk?
+  :args
+  (:array walk :string kind)
+  :returns
+  :boolean
+  :body
+  (bind valid? (cell true))
+  (for-of
+    index
+    (array 0 1 2)
+    (bind step (mod-step (get walk index) (get walk (+ index 1))))
+    (bind
+      illegal?
+      (if
+        (= kind "Quintal")
+        (or (< step 6) (> step 8))
+        (or (< step 4) (> step 6))))
+    (if illegal? (reset! valid? false) null))
+  (express valid?))
+
+(func
+  render-oracle-walk
+  :args
+  (:array walk)
+  :returns
+  :string
+  :body
+  (bind names (walk:map (fn (:number pc) (pc-to-note-name pc))))
+  (names:join "–"))
+
+(func
+  lex-less?
+  :args
+  (:array a :array b)
+  :returns
+  :boolean
+  :body
+  (for-of
+    index
+    (array 0 1 2 3)
+    (bind av (get a index))
+    (bind bv (get b index))
+    (if (< av bv) (return true))
+    (if (> av bv) (return false)))
+  false)
+
+(func
+  oracle-selection
+  :args
+  (:array sorted-pcs :string kind)
+  :returns
+  :any
+  :body
+  (bind best (cell null))
+  (for-of
+    i
+    (array 0 1 2 3)
+    (for-of
+      j
+      (array 0 1 2 3)
+      (for-of
+        k
+        (array 0 1 2 3)
+        (for-of
+          m
+          (array 0 1 2 3)
+          (if
+            (and (!= i j) (!= i k) (!= i m) (!= j k) (!= j m) (!= k m))
+            (do
+              (bind
+                walk
+                (array
+                  (get sorted-pcs i)
+                  (get sorted-pcs j)
+                  (get sorted-pcs k)
+                  (get sorted-pcs m)))
+              (if
+                (and
+                  (legal-walk? walk kind)
+                  (or (not (express best)) (lex-less? walk (express best))))
+                (reset! best walk))
+              null)
+            null)))))
+  (express best))
+
+(test
+  "all 495 unordered sets match independent quintal and quartal walk oracles"
+  (bind q5-count (cell 0))
+  (bind q4-count (cell 0))
+  (bind dual-difference-count (cell 0))
+  (for-of
+    a
+    (array 0 1 2 3 4 5 6 7 8)
+    (for-of
+      b
+      (array 1 2 3 4 5 6 7 8 9)
+      (if
+        (> b a)
+        (for-of
+          c
+          (array 2 3 4 5 6 7 8 9 10)
+          (if
+            (> c b)
+            (for-of
+              d
+              (array 3 4 5 6 7 8 9 10 11)
+              (if
+                (> d c)
+                (do
+                  (bind pcs (array a b c d))
+                  (bind chord (value-of (make-pc-chord pcs)))
+                  (bind expected5 (oracle-selection pcs "Quintal"))
+                  (bind expected4 (oracle-selection pcs "Quartal"))
+                  (bind actual5 (pc-chord-quintal-stack chord))
+                  (bind actual4 (pc-chord-quartal-stack chord))
+                  (bind
+                    expected-render5
+                    (if
+                      (= expected5 null)
+                      (render-pcset-dashed chord)
+                      (render-oracle-walk expected5)))
+                  (bind
+                    expected-render4
+                    (if
+                      (= expected4 null)
+                      (render-pcset-dashed chord)
+                      (render-oracle-walk expected4)))
+                  (is-equal (render-chord-dashed chord) expected-render5)
+                  (is-equal (render-quartal-chord-dashed chord) expected-render4)
+                  (if
+                    (= expected5 null)
+                    (is-equal actual5 null)
+                    (do
+                      (is-equal actual5:pitch-classes-in-stack-order expected5)
+                      (swap! q5-count (fn (:number count) (+ count 1)))))
+                  (if
+                    (= expected4 null)
+                    (is-equal actual4 null)
+                    (do
+                      (is-equal actual4:pitch-classes-in-stack-order expected4)
+                      (swap! q4-count (fn (:number count) (+ count 1)))))
+                  (bind paired (pc-chord-quartal-stack-from-quintal chord))
+                  (if
+                    (!= actual5 null)
+                    (do
+                      (bind dual (dual-pc-stack actual5))
+                      (bind projected (pc-stack-to-pc-chord dual))
+                      (bind restored (dual-pc-stack dual))
+                      (is-equal projected:pcs chord:pcs)
+                      (is-equal
+                        restored:pitch-classes-in-stack-order
+                        actual5:pitch-classes-in-stack-order)
+                      (if
+                        (or
+                          (= actual4 null)
+                          (not (pc-stack-equal? actual4 paired)))
+                        (swap!
+                          dual-difference-count
+                          (fn (:number count) (+ count 1)))
+                        null))
+                    null)
+                  null)
+                null))
+            null))
+        null)))
+  (is-equal (express q5-count) 228)
+  (is-equal (express q4-count) 228)
+  (is-equal (express dual-difference-count) 13))
+
+(test
+  "ordered witness distinguishes quintal, independent quartal, and paired dual"
+  (bind chord (value-of (make-pc-chord (array 7 1 6 0))))
+  (bind quintal (pc-chord-quintal-stack chord))
+  (bind independent (pc-chord-quartal-stack chord))
+  (bind paired (pc-chord-quartal-stack-from-quintal chord))
+  (is-equal quintal:pitch-classes-in-stack-order (array 0 6 1 7))
+  (is-equal (pc-stack-upward-intervals quintal) (array 6 7 6))
+  (is-equal independent:pitch-classes-in-stack-order (array 1 7 0 6))
+  (is-equal paired:pitch-classes-in-stack-order (array 7 1 6 0))
+  (is-equal (pc-stack-upward-intervals paired) (array 6 5 6))
+  (is-equal (render-chord-dashed chord) "C–F#–C#–G")
+  (is-equal (render-quartal-chord-dashed chord) "C#–G–C–F#")
+  (is-equal (render-pcset-dashed chord) "C–C#–F#–G")
+  (is-equal
+    (render-quartal-is (value-of (make-quartal-interval-structure (array 5 5 4))))
+    "5–5–4")
+  (is-equal (pc-chord-legal? chord) true))
+
+(test
+  "comparators use numeric model order and stacks retain their supplied traversal"
+  (bind numerically-later (value-of (make-pc-chord (array 0 2 10 11))))
+  (bind numerically-earlier (value-of (make-pc-chord (array 0 2 3 11))))
+  (is-equal (compare-pc-chords numerically-later numerically-earlier) 1)
+  (bind same-set (value-of (make-pc-chord (array 11 10 2 0))))
+  (is-equal (pc-chord-equal? numerically-later same-set) true)
+  (bind quintal (value-of (pc-stack-from-intervals "Quintal" 9 (array 7 7 7))))
+  (bind quartal (value-of (pc-stack-from-intervals "Quartal" 0 (array 5 5 5))))
+  (is-equal quintal:pitch-classes-in-stack-order (array 9 4 11 6))
+  (is-equal quartal:pitch-classes-in-stack-order (array 0 5 10 3))
+  (is-equal (compare-pc-stacks quintal quartal) -1)
+  (bind first-walk (value-of (make-pc-stack "Quintal" (array 0 6 2 8))))
+  (bind second-walk (value-of (make-pc-stack "Quintal" (array 6 0 8 2))))
+  (is-equal (pc-stack-equal? first-walk second-walk) false)
+  (is-equal (compare-pc-stacks first-walk second-walk) -1)
+  (bind first-set (pc-stack-to-pc-chord first-walk))
+  (bind second-set (pc-stack-to-pc-chord second-walk))
+  (is-equal first-set:pcs second-set:pcs))
+
+(test
+  "factories copy caller arrays and queries cannot mutate stored state"
+  (bind supplied-pcs (array 10 0 5 3))
+  (bind chord (value-of (make-pc-chord supplied-pcs)))
+  (Reflect:set supplied-pcs 0 11)
+  (is-equal chord:pcs (array 0 3 5 10))
+  (bind supplied-intervals (array 255 17 0))
+  (bind raw (value-of (make-interval-structure supplied-intervals)))
+  (Reflect:set supplied-intervals 0 1)
+  (is-equal raw:intervals (array 255 17 0))
+  (is-equal (Object:isFrozen raw:intervals) true)
+  (is-equal (Reflect:set raw:intervals 0 1) false)
+  (bind stack (value-of (pc-stack-from-intervals "Quintal" 0 (array 6 7 6))))
+  (bind queried (pc-stack-upward-intervals stack))
+  (is-equal (Object:isFrozen queried) true)
+  (is-equal (Reflect:set queried 0 7) false)
+  (is-equal (pc-stack-upward-intervals stack) (array 6 7 6)))
+
+(test
+  "raw tuples retain bytes independently of legality and convert in reverse order"
+  (bind raw (value-of (make-interval-structure (array 255 17 0))))
+  (is-equal raw:intervals (array 255 17 0))
+  (is-equal (interval-structure-legal? raw) false)
+  (bind quartal (quintal-to-quartal-structure raw))
+  (is-equal quartal:intervals (array 0 7 9))
+  (bind round (quartal-to-quintal-structure quartal))
+  (is-equal round:intervals (array 3 5 0))
+  (is-equal (interval-structure-equal? raw round) false)
+  (bind c (value-of (make-interval-structure (array 6 7 8))))
+  (is-equal (interval-structure-legal? c) true)
+  (is-equal (quintal-to-quartal-interval 13) 11)
+  (is-equal (quartal-to-quintal-interval 255) 9)
+  (for-of
+    value
+    (Array:from (obj :length 256) (fn (:any ignored :number index) index))
+    (is-equal (quintal-to-quartal-interval value) (% (- 12 (% value 12)) 12))))
+
+(test
+  "constructor precedence and passive source error fields stay exact"
+  (bind cardinality (error-of (make-pc-chord (array 999))))
+  (is-equal cardinality:tag "WrongCardinality")
+  (is-equal cardinality:family "Quintal")
+  (is-equal cardinality:cardinality 1)
+  (bind byte-ingress (error-of (make-pc-chord (array 0 256 1 2))))
+  (is-equal byte-ingress:tag "InvalidInput")
+  (is-equal byte-ingress:field "pcs[1]")
+  (is-equal byte-ingress:value 256)
+  (bind range (error-of (make-pc-chord (array 12 12 0 0))))
+  (is-equal range:tag "PitchClassOutOfRange")
+  (is-equal range:pitch-class 12)
+  (bind duplicate (error-of (make-pc-chord (array 0 0 7 9))))
+  (is-equal duplicate:tag "DuplicatePitchClasses")
+  (bind illegal (error-of (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))))
+  (is-equal illegal:tag "IllegalStep")
+  (is-equal illegal:family "Stack")
+  (is-equal illegal:kind "Quintal")
+  (is-equal illegal:index 0)
+  (is-equal illegal:semitones 19)
+  (bind
+    stack-byte-ingress
+    (error-of (pc-stack-from-intervals "Quintal" 0 (array 19 256 7))))
+  (is-equal stack-byte-ingress:tag "InvalidInput")
+  (is-equal stack-byte-ingress:field "intervals[1]")
+  (is-equal stack-byte-ingress:value 256)
+  (bind duplicate-stack (error-of (make-pc-stack "Quintal" (array 0 0 1 2))))
+  (is-equal duplicate-stack:tag "DuplicatePitchClasses")
+  (is-equal duplicate-stack:family "Stack")
+  (is-equal
+    (format-oth-error illegal)
+    "illegal Quintal step at index 0: 19 semitones")
+  (bind
+    mutable-stack-error
+    (obj
+      :tag
+      "IllegalStep"
+      :family
+      "Stack"
+      :kind
+      "Quintal"
+      :index
+      0
+      :semitones
+      19))
+  (bind wrapped (stack-error-to-quartal mutable-stack-error))
+  (is-equal (oth-error-cause wrapped) mutable-stack-error)
+  (is-equal (Object:isFrozen mutable-stack-error) false)
+  (is-equal
+    (format-oth-error wrapped)
+    "stack validation failed: illegal Quintal step at index 0: 19 semitones")
+  (bind fourths (value-of (from-stacked-fourths 9 (array 5 5 5))))
+  (is-equal (get fourths "pcs") (array 0 2 7 9))
+  (is-equal (get (pure-quartal-stack 0) "pcs") (array 0 3 5 10))
+  (is-equal STACK-KINDS (array "Quintal" "Quartal")))

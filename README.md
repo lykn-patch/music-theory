@@ -2152,3 +2152,84 @@ This complete example uses only the public music-theory import. It checks each R
 
 (console:log "parse-chord C major/E:" parsed-first-inversion-notes)
 ```
+
+## Other pitch-class representations
+
+The OTH API keeps an unordered pitch-class set, an ordered stack, and a raw
+interval tuple as separate values. Pitch classes are integers from 0 through
+11. These values carry no written spelling, octave, or signed sound.
+
+| Value | Public API | Meaning |
+| --- | --- | --- |
+| `PcChord` | `make-pc-chord`, `pc-chord-equal?`, `compare-pc-chords` | Four distinct pitch classes stored in ascending numeric order. |
+| `PcStack` | `make-pc-stack`, `pc-stack-from-intervals`, `compare-pc-stacks` | Four distinct pitch classes in a specific cyclic traversal, tagged `Quintal` or `Quartal`. |
+| `IntervalStructure` | `make-interval-structure`, `interval-structure-legal?` | A raw three-byte quintal interval tuple. |
+| `QuartalIntervalStructure` | `make-quartal-interval-structure`, `quartal-interval-structure-legal?` | A raw three-byte quartal interval tuple. |
+
+`pc-chord-quintal-stack` and `pc-chord-quartal-stack` search the same set
+independently. Quintal steps span 6–8 semitones and quartal steps span 4–6;
+each query chooses the lexicographically first legal traversal for its family.
+`pc-chord-quartal-stack-from-quintal` is a different operation: it reverses a
+selected quintal stack and changes its family. The result can differ from the
+independently selected quartal stack.
+
+These step families describe modular pitch-class movement only. They do not
+preserve written letter identities or interval qualities: a six-semitone step
+does not establish that the written interval is a diminished fifth, and a
+seven-semitone step does not establish a perfect fifth. Use the spelled
+`Pitch` and `Interval` APIs when letter quality matters.
+
+Raw tuple factories accept any three byte values and retain their exact order.
+They do not reject a tuple because its steps are not legal for that family.
+Tuple conversion reverses the three positions, then maps each byte modulo 12 to
+its inverse around the octave with `(12 - (step mod 12)) mod 12`; conversion
+back uses the same rule. Thus `[255, 17, 0]` converts to `[0, 7, 9]`, then to
+`[3, 5, 0]`. Recipe constructors such as
+`pc-stack-from-intervals(kind, root-pc, steps)` instead validate each raw step
+against its family before accumulating pitch classes modulo 12. A recipe step
+of 19 therefore reports `Stack.IllegalStep` at its original index rather than
+being reduced to 7 first.
+
+Constructors copy their arrays and freeze returned values. Stack equality and
+comparison include the family and supplied traversal order; set comparison
+uses numeric ascending pitch classes. `STACK-KINDS` lists the family order used
+by stack comparison. OTH errors are passive values with family-specific fields;
+error adapters preserve nested stack causes. The wire adapters use compact
+canonical JSON, for example:
+
+```json
+{"pcs":[0,1,6,7]}
+{"kind":"quintal","pitch_classes_in_stack_order":[0,6,1,7]}
+```
+
+```lykn,run
+(import "music-theory"
+  (make-pc-chord pc-chord-quintal-stack pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal render-chord-dashed
+    render-quartal-chord-dashed render-pcset-dashed
+    make-interval-structure interval-structure-legal?
+    quintal-to-quartal-structure quartal-to-quintal-structure))
+(bind chord (get (make-pc-chord (array 7 1 6 0)) "value"))
+(bind quintal (pc-chord-quintal-stack chord))
+(bind quartal (pc-chord-quartal-stack chord))
+(bind paired (pc-chord-quartal-stack-from-quintal chord))
+(is-equal chord:pcs (array 0 1 6 7))
+(is-equal quintal:pitch-classes-in-stack-order (array 0 6 1 7))
+(is-equal quartal:pitch-classes-in-stack-order (array 1 7 0 6))
+(is-equal paired:pitch-classes-in-stack-order (array 7 1 6 0))
+(is-equal (render-pcset-dashed chord) "C–C#–F#–G")
+(is-equal (render-chord-dashed chord) "C–F#–C#–G")
+(is-equal (render-quartal-chord-dashed chord) "C#–G–C–F#")
+(bind raw (get (make-interval-structure (array 255 17 0)) "value"))
+(is-equal (interval-structure-legal? raw) false)
+(bind quartal-raw (quintal-to-quartal-structure raw))
+(is-equal quartal-raw:intervals (array 0 7 9))
+(bind quintal-round (quartal-to-quintal-structure quartal-raw))
+(is-equal
+  quintal-round:intervals
+  (array 3 5 0))
+```
+
+See [`examples/oth-sets-and-stacks.lykn`](examples/oth-sets-and-stacks.lykn)
+for constructor, ordering, rendering, wire, and validation examples. Run it
+with `lykn run --no-prompt examples/oth-sets-and-stacks.lykn`.
