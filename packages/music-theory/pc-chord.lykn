@@ -208,7 +208,7 @@
   :returns
   :boolean
   :body
-  (if
+  (?
     (= kind "Quintal")
     (and (>= step 6) (<= step 8))
     (and (>= step 4) (<= step 6))))
@@ -622,7 +622,7 @@
   :body
   (assert-pc-stack stack)
   (bind intervals (pc-stack-upward-intervals stack))
-  (bind kind (if (= stack:kind "Quintal") "Quartal" "Quintal"))
+  (bind kind (? (= stack:kind "Quintal") "Quartal" "Quintal"))
   (make-stack-from-valid-walk
     kind
     (array

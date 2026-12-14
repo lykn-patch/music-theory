@@ -1,4 +1,4 @@
-(import-macros "testing" (test is-equal))
+(import-macros "testing" (test is-equal is-thrown))
 
 (import
   "music-theory"
@@ -21,7 +21,9 @@
     pc-chord-legal?
     compare-pc-chords
     compare-pc-stacks
-    pc-to-note-name
+    compare-interval-structures
+    compare-quartal-interval-structures
+    quartal-interval-structure-equal?
     render-pcset-dashed
     render-chord-dashed
     render-quartal-chord-dashed
@@ -31,7 +33,6 @@
     interval-structure-legal?
     quartal-interval-structure-legal?
     interval-structure-equal?
-    compare-interval-structures
     quintal-to-quartal-interval
     quartal-to-quintal-interval
     quintal-to-quartal-structure
@@ -97,10 +98,7 @@
     (bind step (mod-step (get walk index) (get walk (+ index 1))))
     (bind
       illegal?
-      (if
-        (= kind "Quintal")
-        (or (< step 6) (> step 8))
-        (or (< step 4) (> step 6))))
+      (? (= kind "Quintal") (or (< step 6) (> step 8)) (or (< step 4) (> step 6))))
     (if illegal? (reset! valid? false) null))
   (express valid?))
 
@@ -111,7 +109,8 @@
   :returns
   :string
   :body
-  (bind names (walk:map (fn (:number pc) (pc-to-note-name pc))))
+  (bind names-array (array "C" "C#" "D" "D#" "E" "F" "F#" "G" "G#" "A" "A#" "B"))
+  (bind names (walk:map (fn (:number pc) (get names-array pc))))
   (names:join "–"))
 
 (func
@@ -201,15 +200,15 @@
                   (bind actual4 (pc-chord-quartal-stack chord))
                   (bind
                     expected-render5
-                    (if
+                    (?
                       (= expected5 null)
-                      (render-pcset-dashed chord)
+                      (render-oracle-walk pcs)
                       (render-oracle-walk expected5)))
                   (bind
                     expected-render4
-                    (if
+                    (?
                       (= expected4 null)
-                      (render-pcset-dashed chord)
+                      (render-oracle-walk pcs)
                       (render-oracle-walk expected4)))
                   (is-equal (render-chord-dashed chord) expected-render5)
                   (is-equal (render-quartal-chord-dashed chord) expected-render4)
@@ -276,14 +275,19 @@
   "comparators use numeric model order and stacks retain their supplied traversal"
   (bind numerically-later (value-of (make-pc-chord (array 0 2 10 11))))
   (bind numerically-earlier (value-of (make-pc-chord (array 0 2 3 11))))
+  (bind same-numeric-set (value-of (make-pc-chord (array 11 10 2 0))))
   (is-equal (compare-pc-chords numerically-later numerically-earlier) 1)
-  (bind same-set (value-of (make-pc-chord (array 11 10 2 0))))
-  (is-equal (pc-chord-equal? numerically-later same-set) true)
+  (is-equal (compare-pc-chords numerically-earlier numerically-later) -1)
+  (is-equal (compare-pc-chords numerically-later same-numeric-set) 0)
+  (is-equal (pc-chord-equal? numerically-later same-numeric-set) true)
   (bind quintal (value-of (pc-stack-from-intervals "Quintal" 9 (array 7 7 7))))
   (bind quartal (value-of (pc-stack-from-intervals "Quartal" 0 (array 5 5 5))))
   (is-equal quintal:pitch-classes-in-stack-order (array 9 4 11 6))
   (is-equal quartal:pitch-classes-in-stack-order (array 0 5 10 3))
   (is-equal (compare-pc-stacks quintal quartal) -1)
+  (is-equal (compare-pc-stacks quartal quintal) 1)
+  (bind same-quintal (value-of (make-pc-stack "Quintal" (array 9 4 11 6))))
+  (is-equal (compare-pc-stacks quintal same-quintal) 0)
   (bind first-walk (value-of (make-pc-stack "Quintal" (array 0 6 2 8))))
   (bind second-walk (value-of (make-pc-stack "Quintal" (array 6 0 8 2))))
   (is-equal (pc-stack-equal? first-walk second-walk) false)
@@ -327,7 +331,89 @@
   (for-of
     value
     (Array:from (obj :length 256) (fn (:any ignored :number index) index))
-    (is-equal (quintal-to-quartal-interval value) (% (- 12 (% value 12)) 12))))
+    (is-equal (quintal-to-quartal-interval value) (% (- 12 (% value 12)) 12))
+    (is-equal (quartal-to-quintal-interval value) (% (- 12 (% value 12)) 12))))
+
+(test
+  "raw tuple comparators use numeric tuple order"
+  (bind later (value-of (make-interval-structure (array 2 10 0))))
+  (bind earlier (value-of (make-interval-structure (array 2 3 0))))
+  (bind equal-tuple (value-of (make-interval-structure (array 2 10 0))))
+  (is-equal (compare-interval-structures later earlier) 1)
+  (is-equal (compare-interval-structures earlier later) -1)
+  (is-equal (compare-interval-structures later equal-tuple) 0)
+  (bind later4 (value-of (make-quartal-interval-structure (array 2 10 0))))
+  (bind earlier4 (value-of (make-quartal-interval-structure (array 2 3 0))))
+  (bind equal4 (value-of (make-quartal-interval-structure (array 2 10 0))))
+  (is-equal (compare-quartal-interval-structures later4 earlier4) 1)
+  (is-equal (compare-quartal-interval-structures earlier4 later4) -1)
+  (is-equal (compare-quartal-interval-structures later4 equal4) 0))
+
+(test
+  "validated queries reject malformed shapes in either argument position"
+  (bind chord (value-of (make-pc-chord (array 0 2 7 9))))
+  (bind stack (value-of (pc-stack-from-intervals "Quintal" 0 (array 7 7 7))))
+  (bind tuple (value-of (make-interval-structure (array 6 7 8))))
+  (bind quartal (value-of (make-quartal-interval-structure (array 5 5 5))))
+  (bind error (obj :tag "NoLegalStacking" :family "Quintal"))
+  (bind bad-chord (obj :tag "PcChord" :pcs (array 0 1 1 3)))
+  (bind
+    bad-stack
+    (obj
+      :tag
+      "PcStack"
+      :kind
+      "Quintal"
+      :pitch-classes-in-stack-order
+      (array 0 6 6 0)))
+  (bind bad-tuple (obj :tag "IntervalStructure" :intervals (array 6 6)))
+  (bind bad-quartal (obj :tag "QuartalIntervalStructure" :intervals (array 7 7)))
+  (bind
+    bad-error
+    (obj
+      :tag
+      "IllegalStep"
+      :family
+      "Stack"
+      :kind
+      "Quintal"
+      :index
+      0
+      :semitones
+      256))
+  (is-thrown (pc-chord-equal? bad-chord chord) TypeError)
+  (is-thrown (pc-chord-equal? chord bad-chord) TypeError)
+  (is-thrown (compare-pc-chords bad-chord chord) TypeError)
+  (is-thrown (compare-pc-chords chord bad-chord) TypeError)
+  (is-thrown (pc-chord-legal? bad-chord) TypeError)
+  (is-thrown (pc-chord-interval-structure bad-chord) TypeError)
+  (is-thrown (pc-chord-quartal-intervals bad-chord) TypeError)
+  (is-thrown (pc-chord-quintal-stack bad-chord) TypeError)
+  (is-thrown (pc-chord-quartal-stack bad-chord) TypeError)
+  (is-thrown (pc-chord-quartal-stack-from-quintal bad-chord) TypeError)
+  (is-thrown (render-pcset-dashed bad-chord) TypeError)
+  (is-thrown (render-chord-dashed bad-chord) TypeError)
+  (is-thrown (render-quartal-chord-dashed bad-chord) TypeError)
+  (is-thrown (pc-stack-equal? bad-stack stack) TypeError)
+  (is-thrown (pc-stack-equal? stack bad-stack) TypeError)
+  (is-thrown (compare-pc-stacks bad-stack stack) TypeError)
+  (is-thrown (compare-pc-stacks stack bad-stack) TypeError)
+  (is-thrown (pc-stack-upward-intervals bad-stack) TypeError)
+  (is-thrown (pc-stack-to-pc-chord bad-stack) TypeError)
+  (is-thrown (dual-pc-stack bad-stack) TypeError)
+  (is-thrown (interval-structure-legal? bad-tuple) TypeError)
+  (is-thrown (interval-structure-equal? bad-tuple tuple) TypeError)
+  (is-thrown (interval-structure-equal? tuple bad-tuple) TypeError)
+  (is-thrown (compare-interval-structures bad-tuple tuple) TypeError)
+  (is-thrown (quartal-interval-structure-legal? bad-quartal) TypeError)
+  (is-thrown (quartal-interval-structure-equal? bad-quartal quartal) TypeError)
+  (is-thrown (compare-quartal-interval-structures bad-quartal quartal) TypeError)
+  (is-thrown (render-quartal-is bad-tuple) TypeError)
+  (is-thrown (format-oth-error bad-error) TypeError)
+  (is-thrown (oth-error-cause bad-error) TypeError)
+  (is-thrown (oth-error-equal? bad-error error) TypeError)
+  (is-thrown (oth-error-equal? error bad-error) TypeError)
+  (is-thrown (quintal-error-to-quartal bad-error) TypeError))
 
 (test
   "constructor precedence and passive source error fields stay exact"
@@ -342,6 +428,10 @@
   (bind range (error-of (make-pc-chord (array 12 12 0 0))))
   (is-equal range:tag "PitchClassOutOfRange")
   (is-equal range:pitch-class 12)
+  (bind byte-before-range (error-of (make-pc-chord (array 12 0 0 "x"))))
+  (is-equal byte-before-range:tag "InvalidInput")
+  (is-equal byte-before-range:field "pcs[3]")
+  (is-equal byte-before-range:expected "integer 0..255")
   (bind duplicate (error-of (make-pc-chord (array 0 0 7 9))))
   (is-equal duplicate:tag "DuplicatePitchClasses")
   (bind illegal (error-of (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))))
@@ -359,6 +449,21 @@
   (bind duplicate-stack (error-of (make-pc-stack "Quintal" (array 0 0 1 2))))
   (is-equal duplicate-stack:tag "DuplicatePitchClasses")
   (is-equal duplicate-stack:family "Stack")
+  (bind kind-first (error-of (pc-stack-from-intervals "other" 12 17)))
+  (is-equal kind-first:field "kind")
+  (is-equal kind-first:value "other")
+  (is-equal kind-first:expected "StackKind")
+  (bind root-byte-first (error-of (pc-stack-from-intervals "Quintal" 256 17)))
+  (is-equal root-byte-first:field "rootPc")
+  (is-equal root-byte-first:value 256)
+  (bind root-range-first (error-of (pc-stack-from-intervals "Quintal" 12 17)))
+  (is-equal root-range-first:tag "PitchClassOutOfRange")
+  (is-equal root-range-first:pitch-class 12)
+  (bind
+    constructor-type-first
+    (error-of (pc-stack-from-intervals "Quintal" 0 (array 19 256 7))))
+  (is-equal constructor-type-first:tag "InvalidInput")
+  (is-equal constructor-type-first:field "intervals[1]")
   (is-equal
     (format-oth-error illegal)
     "illegal Quintal step at index 0: 19 semitones")
@@ -376,12 +481,101 @@
       :semitones
       19))
   (bind wrapped (stack-error-to-quartal mutable-stack-error))
-  (is-equal (oth-error-cause wrapped) mutable-stack-error)
+  (is-equal (= (oth-error-cause wrapped) mutable-stack-error) true)
+  (is-equal (Object:isFrozen wrapped) true)
   (is-equal (Object:isFrozen mutable-stack-error) false)
+  (Reflect:set mutable-stack-error "semitones" 20)
+  (is-equal (= (oth-error-cause wrapped) mutable-stack-error) true)
+  (is-equal (get (oth-error-cause wrapped) "semitones") 20)
   (is-equal
     (format-oth-error wrapped)
-    "stack validation failed: illegal Quintal step at index 0: 19 semitones")
+    "stack validation failed: illegal Quintal step at index 0: 20 semitones")
   (bind fourths (value-of (from-stacked-fourths 9 (array 5 5 5))))
   (is-equal (get fourths "pcs") (array 0 2 7 9))
   (is-equal (get (pure-quartal-stack 0) "pcs") (array 0 3 5 10))
+  (is-thrown (pure-quartal-stack 12) TypeError)
   (is-equal STACK-KINDS (array "Quintal" "Quartal")))
+
+(test
+  "tuple and set factory ingress reports exact fields and checks dense byte domains"
+  (bind wrong (error-of (make-interval-structure 17)))
+  (is-equal wrong:tag "InvalidInput")
+  (is-equal wrong:field "intervals")
+  (is-equal wrong:expected "array of 3 bytes")
+  (bind wrong-width (error-of (make-quartal-interval-structure (array 1 2))))
+  (is-equal wrong-width:field "intervals")
+  (is-equal wrong-width:expected "array of 3 bytes")
+  (bind bad-byte (error-of (make-interval-structure (array 1 2 256))))
+  (is-equal bad-byte:field "intervals[2]")
+  (is-equal bad-byte:value 256)
+  (is-equal bad-byte:expected "integer 0..255")
+  (bind bad-fraction (error-of (make-quartal-interval-structure (array 1 2 1.5))))
+  (is-equal bad-fraction:field "intervals[2]")
+  (is-equal bad-fraction:value 1.5)
+  (for-of
+    invalid-byte
+    (array
+      -1
+      "1"
+      256
+      (Number:parseFloat "NaN")
+      (Number:parseFloat "Infinity")
+      (Number:parseFloat "-Infinity"))
+    (bind invalid (error-of (make-interval-structure (array 0 1 invalid-byte))))
+    (is-equal invalid:tag "InvalidInput")
+    (is-equal invalid:field "intervals[2]")
+    (is-equal invalid:expected "integer 0..255"))
+  (bind bad-pc-fraction (error-of (make-pc-chord (array 0 1.5 2 3))))
+  (is-equal bad-pc-fraction:field "pcs[1]")
+  (is-equal bad-pc-fraction:expected "integer 0..255")
+  (bind sparse (Array:from (obj :length 3) (fn () 1)))
+  (Reflect:deleteProperty sparse "1")
+  (bind hole (error-of (make-interval-structure sparse)))
+  (is-equal hole:tag "InvalidInput")
+  (is-equal hole:field "intervals[1]")
+  (is-equal (Object:isFrozen sparse) false))
+
+(test
+  "all six quintal errors convert to quartal with their full payloads"
+  (bind
+    cases
+    (array
+      (array
+        (obj :tag "PitchClassOutOfRange" :family "Quintal" :pitchClass 12)
+        "PitchClassOutOfRange"
+        12)
+      (array
+        (obj :tag "DuplicatePitchClasses" :family "Quintal")
+        "DuplicatePitchClasses"
+        null)
+      (array
+        (obj :tag "WrongCardinality" :family "Quintal" :cardinality 3)
+        "WrongCardinality"
+        3)
+      (array
+        (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 1 :pitch -1)
+        "MidiPitchOutOfRange"
+        1)
+      (array (obj :tag "NotAscending" :family "Quintal") "NotAscending" null)
+      (array
+        (obj :tag "NoLegalStacking" :family "Quintal")
+        "NoLegalStacking"
+        null)))
+  (for-of
+    item
+    cases
+    (bind converted (quintal-error-to-quartal (get item 0)))
+    (is-equal converted:family "Quartal")
+    (is-equal converted:tag (get item 1))
+    (if
+      (= converted:tag "PitchClassOutOfRange")
+      (is-equal converted:pitch-class (get item 2))
+      (if
+        (= converted:tag "WrongCardinality")
+        (is-equal converted:cardinality (get item 2))
+        (if
+          (= converted:tag "MidiPitchOutOfRange")
+          (do
+            (is-equal converted:voice (get item 2))
+            (is-equal converted:pitch -1))
+          null)))))

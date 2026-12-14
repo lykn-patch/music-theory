@@ -312,14 +312,7 @@
               (copy-stack-error error:cause))))
         (:else (Object:freeze (obj :tag error:tag :family error:family)))))))
 
-(func
-  usize-text
-  :args
-  (:any value)
-  :returns
-  :string
-  :body
-  (if (= (js:typeof value) "bigint") (String value) (String value)))
+(func usize-text :args (:any value) :returns :string :body (String value))
 
 (func
   usize-to-wire-text
@@ -348,7 +341,7 @@
         error:pitch-class
         " (must be 0..=11)"))
     ((= error:tag "DuplicatePitchClasses")
-      (if
+      (?
         (= error:family "Stack")
         "duplicate pitch classes in stack"
         "duplicate pitch classes"))
@@ -365,11 +358,14 @@
         " (must be 0..=127)"))
     ((= error:tag "NotAscending") "pitches must be in strictly ascending order")
     ((= error:tag "NoLegalStacking")
-      "pitch-class chord has no legal quintal stacking")
+      (cond
+        ((= error:family "Quintal")
+          "pitch-class chord has no legal quintal stacking")
+        (:else "pitch-class chord has no legal quartal stacking")))
     ((= error:tag "IllegalStep")
       (template
         "illegal "
-        (if (= error:kind "Quintal") "Quintal" "Quartal")
+        (? (= error:kind "Quintal") "Quintal" "Quartal")
         " step at index "
         (usize-text error:index)
         ": "
@@ -392,7 +388,7 @@
   :any
   :body
   (assert-oth-error error)
-  (if (= error:tag "StackValidation") error:cause null))
+  (? (= error:tag "StackValidation") error:cause null))
 
 (func
   usize-equal?
@@ -497,7 +493,7 @@
     (or (!= token:kind "number") (= token:raw "-0") (= token:raw:length 0))
     (return null))
   (bind raw token:raw)
-  (bind start (if (= (raw:charAt 0) "-") 1 0))
+  (bind start (? (= (raw:charAt 0) "-") 1 0))
   (if (>= start raw:length) (return null))
   (bind valid? (cell true))
   (for-of
@@ -507,7 +503,7 @@
   (if (not (express valid?)) (return null))
   (bind value (BigInt raw))
   (if (or (< value MIN-U64) (> value MAX-U64)) (return null))
-  (if (<= value MAX-SAFE) (Number raw) value))
+  (? (<= value MAX-SAFE) (Number raw) value))
 
 (func
   wire-i16
@@ -520,7 +516,7 @@
     (or (!= token:kind "number") (= token:raw "-0") (= token:raw:length 0))
     (return null))
   (bind raw token:raw)
-  (bind start (if (= (raw:charAt 0) "-") 1 0))
+  (bind start (? (= (raw:charAt 0) "-") 1 0))
   (if (>= start raw:length) (return null))
   (bind valid? (cell true))
   (for-of
@@ -529,7 +525,7 @@
     (if (not (valid-digit? character)) (reset! valid? false)))
   (if (not (express valid?)) (return null))
   (bind value (Number raw))
-  (if
+  (?
     (or
       (not (Number:isFinite value))
       (not (Number:isInteger value))

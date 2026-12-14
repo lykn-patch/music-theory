@@ -1,20 +1,46 @@
 (import
   "music-theory"
-  (make-pc-chord
+  (Ok
+    Err
+    STACK-KINDS
+    make-pc-chord
+    pc-chord-equal?
+    compare-pc-chords
     pc-chord-quintal-stack
     pc-chord-quartal-stack
     pc-chord-quartal-stack-from-quintal
+    pc-chord-interval-structure
+    pc-chord-quartal-intervals
+    make-pc-stack
+    pc-stack-from-intervals
+    pc-stack-equal?
+    compare-pc-stacks
+    pc-stack-upward-intervals
+    pc-stack-to-pc-chord
+    dual-pc-stack
     render-pcset-dashed
     render-chord-dashed
     render-quartal-chord-dashed
     make-interval-structure
+    make-quartal-interval-structure
     interval-structure-legal?
+    quartal-interval-structure-legal?
     quintal-to-quartal-structure
     quartal-to-quintal-structure
-    pc-stack-from-intervals
     format-oth-error
+    oth-error-equal?
     encode-pc-chord
-    encode-pc-stack))
+    decode-pc-chord
+    encode-pc-stack
+    decode-pc-stack
+    encode-interval-structure
+    decode-interval-structure
+    encode-quartal-interval-structure
+    decode-quartal-interval-structure
+    encode-oth-vocabulary
+    decode-oth-vocabulary
+    encode-oth-error
+    decode-oth-error))
 
 (func
   require
@@ -33,7 +59,10 @@
   :any
   :body
   (if
-    (or (!= result:tag "Ok") (not (Object:hasOwn result "value")))
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
     (throw (new Error (+ label " must be Ok with its own value"))))
   result:value)
 
@@ -45,7 +74,10 @@
   :object
   :body
   (if
-    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
     (throw (new Error (+ label " must be Err with its own error"))))
   result:error)
 
@@ -63,75 +95,489 @@
     (if (!= (get a index) (get b index)) (return false)))
   true)
 
-(bind chord (value-of (make-pc-chord (array 7 1 6 0)) "pitch-class set"))
+(bind supplied-pcs (array 9 0 7 2))
+
+(bind chord (value-of (make-pc-chord supplied-pcs) "unordered set"))
+
+(require
+  (same-array? chord:pcs (array 0 2 7 9))
+  "PcChord sorts its copied pitch classes")
+
+(require
+  (not (Object:isFrozen supplied-pcs))
+  "construction leaves the caller's array mutable")
+
+(Reflect:set supplied-pcs 0 11)
+
+(require
+  (same-array? chord:pcs (array 0 2 7 9))
+  "later caller mutation cannot change the stored set")
+
+(require (Object:isFrozen chord) "the returned known model is frozen")
+
+(require (Object:isFrozen chord:pcs) "the returned known child array is frozen")
 
 (bind quintal (pc-chord-quintal-stack chord))
 
 (bind _quartal (pc-chord-quartal-stack chord))
 
-(bind _paired (pc-chord-quartal-stack-from-quintal chord))
+(bind paired (pc-chord-quartal-stack-from-quintal chord))
 
 (require
-  (same-array? chord:pcs (array 0 1 6 7))
-  "the set stores sorted pitch classes")
+  (same-array? quintal:pitch-classes-in-stack-order (array 0 7 2 9))
+  "quintal walk")
 
 (require
-  (same-array? quintal:pitch-classes-in-stack-order (array 0 6 1 7))
-  "quintal selection retains its fifth-ordered walk")
+  (same-array? _quartal:pitch-classes-in-stack-order (array 9 2 7 0))
+  "independent quartal walk")
 
 (require
-  (same-array? _quartal:pitch-classes-in-stack-order (array 1 7 0 6))
-  "quartal selection is independent")
+  (same-array? paired:pitch-classes-in-stack-order (array 9 2 7 0))
+  "paired dual reverses the selected quintal walk")
 
 (require
-  (same-array? _paired:pitch-classes-in-stack-order (array 7 1 6 0))
-  "the paired dual follows the reversed quintal walk")
+  (not (pc-stack-equal? quintal paired))
+  "a kind change makes stacks unequal")
 
-(console:log "set:" (render-pcset-dashed chord))
+(require
+  (!= (encode-pc-stack quintal) (encode-pc-stack paired))
+  "canonical stack keys preserve kind even for the same traversal")
 
-(console:log "quintal:" (render-chord-dashed chord))
+(require
+  (pc-chord-equal? chord (pc-stack-to-pc-chord paired))
+  "the paired walk projects to the same unordered set")
 
-(console:log "independent quartal:" (render-quartal-chord-dashed chord))
+(bind
+  c-root-fourths
+  (value-of (pc-stack-from-intervals "Quartal" 0 (array 5 5 5)) "C-root fourths"))
 
-(console:log "canonical wire set:" (encode-pc-chord chord))
+(bind _fourth-set (pc-stack-to-pc-chord c-root-fourths))
 
-(console:log "canonical wire stack:" (encode-pc-stack quintal))
+(require
+  (same-array? _fourth-set:pcs (array 0 3 5 10))
+  "C-root [5,5,5] fourths project to their own set")
 
-(bind raw (value-of (make-interval-structure (array 255 17 0)) "raw byte tuple"))
+(require
+  (= (render-quartal-chord-dashed _fourth-set) "C–F–A#–D#")
+  "quartal rendering of the separate C-fourths set")
+
+(bind
+  numeric-late
+  (value-of (make-pc-chord (array 0 2 10 11)) "numeric comparator witness"))
+
+(bind
+  numeric-early
+  (value-of (make-pc-chord (array 0 2 3 11)) "numeric comparator witness"))
+
+(require
+  (= (compare-pc-chords numeric-late numeric-early) 1)
+  "PcChord comparison follows numeric ascending order")
+
+(require
+  (same-array? STACK-KINDS (array "Quintal" "Quartal"))
+  "StackKind comparison uses its declared family order")
+
+(bind
+  root-nine-quintal
+  (value-of
+    (pc-stack-from-intervals "Quintal" 9 (array 7 7 7))
+    "kind-order comparator witness"))
+
+(require
+  (= (get root-nine-quintal:pitch-classes-in-stack-order 0) 9)
+  "Quintal witness begins at pitch class 9")
+
+(require
+  (= (get c-root-fourths:pitch-classes-in-stack-order 0) 0)
+  "Quartal witness begins at pitch class 0")
+
+(require
+  (= (compare-pc-stacks root-nine-quintal c-root-fourths) -1)
+  "stack comparison follows StackKind order before opposing first pitch classes")
+
+(require
+  (same-array? (pc-stack-upward-intervals quintal) (array 7 7 7))
+  "three open modular stack steps are each seven semitones (sum 21)")
+
+(console:log "sorted set:" chord:pcs)
+
+(console:log "selected quintal:" quintal:pitch-classes-in-stack-order)
+
+(console:log "independent quartal:" _quartal:pitch-classes-in-stack-order)
+
+(console:log "paired quartal:" paired:pitch-classes-in-stack-order)
+
+(console:log "rendered set:" (render-pcset-dashed chord))
+
+(console:log "rendered quintal:" (render-chord-dashed chord))
+
+(console:log "rendered independent quartal:" (render-quartal-chord-dashed chord))
+
+(require (= (render-pcset-dashed chord) "C–D–G–A") "sorted-set renderer")
+
+(require (= (render-chord-dashed chord) "C–G–D–A") "quintal renderer")
+
+(require
+  (= (render-quartal-chord-dashed chord) "A–D–G–C")
+  "quartal renderer")
+
+(bind asymmetric (value-of (make-pc-chord (array 0 1 6 7)) "asymmetric set"))
+
+(require
+  (= (render-pcset-dashed asymmetric) "C–C#–F#–G")
+  "asymmetric sorted rendering")
+
+(require
+  (= (render-chord-dashed asymmetric) "C–F#–C#–G")
+  "asymmetric quintal rendering")
+
+(require
+  (= (render-quartal-chord-dashed asymmetric) "C#–G–C–F#")
+  "asymmetric quartal rendering")
+
+(bind _asymmetric-q5 (pc-chord-quintal-stack asymmetric))
+
+(bind _asymmetric-q4 (pc-chord-quartal-stack asymmetric))
+
+(bind _asymmetric-paired (pc-chord-quartal-stack-from-quintal asymmetric))
+
+(require
+  (same-array? _asymmetric-q5:pitch-classes-in-stack-order (array 0 6 1 7))
+  "asymmetric Q5 traversal")
+
+(require
+  (same-array? _asymmetric-q4:pitch-classes-in-stack-order (array 1 7 0 6))
+  "asymmetric independent Q4 traversal")
+
+(require
+  (same-array? _asymmetric-paired:pitch-classes-in-stack-order (array 7 1 6 0))
+  "asymmetric paired Q4 traversal")
+
+(console:log
+  "asymmetric renderers:"
+  (render-chord-dashed asymmetric)
+  (render-quartal-chord-dashed asymmetric))
+
+(bind
+  raw
+  (value-of (make-interval-structure (array 255 17 0)) "raw interval tuple"))
+
+(require
+  (same-array? raw:intervals (array 255 17 0))
+  "raw factory retains each byte and its order")
 
 (require
   (not (interval-structure-legal? raw))
-  "byte-only tuples need not be legal recipes")
+  "raw tuples need not be legal stack recipes")
 
 (bind as-quartal (quintal-to-quartal-structure raw))
 
-(bind _round-trip (quartal-to-quintal-structure as-quartal))
+(bind _back-to-quintal (quartal-to-quintal-structure as-quartal))
 
 (require
   (same-array? as-quartal:intervals (array 0 7 9))
-  "quintal to quartal conversion")
+  "reverse then complement each step")
 
 (require
-  (same-array? _round-trip:intervals (array 3 5 0))
-  "quartal to quintal conversion")
-
-(console:log "raw tuple:" raw:intervals)
-
-(console:log "converted tuples:" as-quartal:intervals _round-trip:intervals)
+  (same-array? _back-to-quintal:intervals (array 3 5 0))
+  "the opposite conversion is direct")
 
 (bind
-  illegal
-  (error-of
-    (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))
-    "quintal stack recipe"))
+  q-edges
+  (value-of (make-interval-structure (array 6 7 8)) "quintal edge tuple"))
+
+(bind _q-edges-dual (quintal-to-quartal-structure q-edges))
 
 (require
-  (and
-    (= illegal:tag "IllegalStep")
-    (= illegal:family "Stack")
-    (= illegal:kind "Quintal")
-    (= illegal:index 0)
-    (= illegal:semitones 19))
-  "stack recipe legality is checked before pitch-class accumulation")
+  (same-array? _q-edges-dual:intervals (array 4 5 6))
+  "[6,7,8] converts to [4,5,6]")
 
-(console:log "recipe error:" (format-oth-error illegal))
+(bind
+  q-repeat
+  (value-of (make-interval-structure (array 7 7 8)) "repeated quintal tuple"))
+
+(bind _q-repeat-dual (quintal-to-quartal-structure q-repeat))
+
+(require
+  (same-array? _q-repeat-dual:intervals (array 4 5 5))
+  "[7,7,8] converts to [4,5,5]")
+
+(for-of
+  n
+  (Array:from (obj :length 256) (fn (:any ignored :number index) index))
+  (bind
+    raw-walk
+    (value-of (make-interval-structure (array n 17 (- 255 n))) "byte tuple sweep"))
+  (bind converted (quintal-to-quartal-structure raw-walk))
+  (bind expected (array (% (- 12 (% (- 255 n) 12)) 12) 7 (% (- 12 (% n 12)) 12)))
+  (require
+    (same-array? converted:intervals expected)
+    "all 256 raw tuple conversions preserve reverse-complement order")
+  (bind doubled (quartal-to-quintal-structure converted))
+  (bind expected-double (array (% n 12) 5 (% (- 255 n) 12)))
+  (require
+    (same-array? doubled:intervals expected-double)
+    "all 256 reverse-complement round trips preserve the independent modulo oracle"))
+
+(bind
+  recipe-error
+  (error-of
+    (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))
+    "raw stack recipe"))
+
+(require (= recipe-error:tag "IllegalStep") "recipe rejects an illegal raw step")
+
+(require (= recipe-error:family "Stack") "step error family")
+
+(require (= recipe-error:kind "Quintal") "step error kind")
+
+(require (= recipe-error:index 0) "step error preserves the original index")
+
+(require
+  (= recipe-error:semitones 19)
+  "step error preserves the unmodded raw value")
+
+(require
+  (=
+    (format-oth-error recipe-error)
+    "illegal Quintal step at index 0: 19 semitones")
+  "exact recipe diagnostic")
+
+(bind quintal-no-stack (obj :tag "NoLegalStacking" :family "Quintal"))
+
+(bind quartal-no-stack (obj :tag "NoLegalStacking" :family "Quartal"))
+
+(console:log
+  "family display controls:"
+  (format-oth-error quintal-no-stack)
+  (format-oth-error quartal-no-stack))
+
+(require
+  (=
+    (format-oth-error quintal-no-stack)
+    "pitch-class chord has no legal quintal stacking")
+  "Quintal family Display")
+
+(require
+  (=
+    (format-oth-error quartal-no-stack)
+    "pitch-class chord has no legal quartal stacking")
+  "Quartal family Display")
+
+(bind set-wire (encode-pc-chord chord))
+
+(require (= set-wire "{\"pcs\":[0,2,7,9]}") "canonical PcChord wire")
+
+(bind set-from-map (value-of (decode-pc-chord set-wire) "PcChord map decoder"))
+
+(bind
+  _set-from-sequence
+  (value-of (decode-pc-chord "[[9,0,7,2]]") "PcChord sequence decoder"))
+
+(require
+  (same-array? set-from-map:pcs _set-from-sequence:pcs)
+  "map and exact sequence forms share the sorted model")
+
+(bind _set-key-map (new Map))
+
+(_set-key-map:set set-wire "unordered set")
+
+(require
+  (= (_set-key-map:get (encode-pc-chord set-from-map)) "unordered set")
+  "canonical PcChord wire keys retrieve an equal model")
+
+(bind stack-wire (encode-pc-stack quintal))
+
+(require
+  (=
+    stack-wire
+    "{\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[0,7,2,9]}")
+  "canonical PcStack wire retains supplied walk")
+
+(bind
+  stack-from-sequence
+  (value-of
+    (decode-pc-stack "[{\"quintal\":null},[0,7,2,9]]")
+    "PcStack enum-object sequence decoder"))
+
+(require
+  (pc-stack-equal? quintal stack-from-sequence)
+  "sequence wire preserves stack kind and order")
+
+(bind _stack-key-map (new Map))
+
+(_stack-key-map:set stack-wire "selected quintal")
+
+(bind
+  equal-stack-copy
+  (value-of (decode-pc-stack stack-wire) "equal PcStack copy"))
+
+(require
+  (= (_stack-key-map:get (encode-pc-stack equal-stack-copy)) "selected quintal")
+  "canonical stack wire keys retrieve an equal model")
+
+(bind
+  first-walk
+  (value-of
+    (make-pc-stack "Quintal" (array 0 6 2 8))
+    "first noncanonical legal walk"))
+
+(bind
+  second-walk
+  (value-of
+    (make-pc-stack "Quintal" (array 6 0 8 2))
+    "second noncanonical legal walk"))
+
+(bind _first-projection (pc-stack-to-pc-chord first-walk))
+
+(bind _second-projection (pc-stack-to-pc-chord second-walk))
+
+(require
+  (same-array? _first-projection:pcs (array 0 2 6 8))
+  "first walk projection")
+
+(require
+  (same-array? _second-projection:pcs _first-projection:pcs)
+  "different legal walks retain their common projected set")
+
+(require
+  (not (pc-stack-equal? first-walk second-walk))
+  "stack equality preserves distinct traversal")
+
+(require
+  (!= (encode-pc-stack first-walk) (encode-pc-stack second-walk))
+  "stack wire keys preserve traversal order")
+
+(bind tuple-wire (encode-interval-structure raw))
+
+(require (= tuple-wire "[255,17,0]") "raw tuple canonical wire is an array")
+
+(bind
+  raw-copy
+  (value-of (decode-interval-structure tuple-wire) "raw tuple decoder"))
+
+(bind _tuple-key-map (new Map))
+
+(_tuple-key-map:set tuple-wire "raw tuple")
+
+(require
+  (= (_tuple-key-map:get (encode-interval-structure raw-copy)) "raw tuple")
+  "tuple canonical wire retrieves an equal tuple")
+
+(bind quartal-wire (encode-quartal-interval-structure as-quartal))
+
+(require (= quartal-wire "[0,7,9]") "quartal raw tuple canonical wire")
+
+(bind
+  quartal-copy
+  (value-of
+    (decode-quartal-interval-structure quartal-wire)
+    "quartal tuple decoder"))
+
+(bind _quartal-key-map (new Map))
+
+(_quartal-key-map:set quartal-wire "quartal tuple")
+
+(require
+  (=
+    (_quartal-key-map:get (encode-quartal-interval-structure quartal-copy))
+    "quartal tuple")
+  "quartal tuple wire retrieves an equal model")
+
+(require
+  (= (quartal-interval-structure-legal? quartal-copy) false)
+  "conversion tuple remains raw even when its steps are not a quartal recipe")
+
+(bind kind-wire (encode-oth-vocabulary "StackKind" "Quintal"))
+
+(require (= kind-wire "\"quintal\"") "canonical enum wire is quoted lowercase")
+
+(bind
+  kind-map
+  (value-of
+    (decode-oth-vocabulary "StackKind" "{\"quartal\":null}")
+    "singleton enum-object decoder"))
+
+(require (= kind-map "Quartal") "enum object maps to its runtime kind")
+
+(bind _native-kind-keys (new Map))
+
+(_native-kind-keys:set "Quintal" "runtime kind")
+
+(_native-kind-keys:set kind-wire "quoted wire text")
+
+(require
+  (= (_native-kind-keys:get "Quintal") "runtime kind")
+  "runtime StackKind is a primitive Map key")
+
+(require
+  (= (_native-kind-keys:get kind-wire) "quoted wire text")
+  "quoted enum JSON is a distinct primitive Map key")
+
+(bind _key-order (new Map))
+
+(_key-order:set "10" "ten")
+
+(_key-order:set "2" "two")
+
+(require
+  (= (_key-order:get "2") "two")
+  "native key lookup does not sort numeric-looking keys as canonical JSON")
+
+(bind
+  maximum-size
+  (obj
+    :tag
+    "WrongCardinality"
+    :family
+    "Quintal"
+    :cardinality
+    18446744073709551615n))
+
+(bind maximum-wire (encode-oth-error maximum-size))
+
+(require
+  (= maximum-wire "{\"WrongCardinality\":18446744073709551615}")
+  "usize maximum is unquoted and exact")
+
+(require
+  (=
+    (format-oth-error maximum-size)
+    "wrong cardinality: expected 4, got 18446744073709551615")
+  "large usize diagnostic formats every exact digit")
+
+(bind
+  maximum-copy
+  (value-of
+    (decode-oth-error "Quintal" maximum-wire)
+    "maximum usize passive error"))
+
+(require
+  (= maximum-copy:cardinality 18446744073709551615n)
+  "large usize decodes as its exact BigInt")
+
+(require
+  (oth-error-equal? maximum-size maximum-copy)
+  "large passive error compares exactly")
+
+(bind
+  adjacent-size
+  (value-of
+    (decode-oth-error "Quintal" "{\"WrongCardinality\":18446744073709551614}")
+    "adjacent large usize"))
+
+(require
+  (= adjacent-size:cardinality 18446744073709551614n)
+  "adjacent large usize remains exact")
+
+(require
+  (not (oth-error-equal? maximum-copy adjacent-size))
+  "adjacent large usize values remain distinct")
+
+(console:log
+  "canonical wire:"
+  set-wire
+  stack-wire
+  tuple-wire
+  quartal-wire
+  maximum-wire)

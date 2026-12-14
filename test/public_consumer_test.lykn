@@ -81,6 +81,7 @@
     pc-chord-quartal-stack-from-quintal
     pc-chord-interval-structure
     make-interval-structure
+    make-quartal-interval-structure
     interval-structure-legal?
     quintal-to-quartal-structure
     quartal-to-quintal-structure
@@ -92,6 +93,10 @@
     decode-pc-stack
     encode-interval-structure
     decode-interval-structure
+    encode-quartal-interval-structure
+    decode-quartal-interval-structure
+    encode-oth-vocabulary
+    decode-oth-vocabulary
     encode-oth-error
     decode-oth-error))
 
@@ -445,3 +450,52 @@
   (is-equal
     (format-oth-error (public-value (decode-oth-error "Quartal" error-wire)))
     (format-oth-error invalid)))
+
+(test
+  "public OTH canonical strings key all four models and preserve exact diagnostics"
+  (bind chord (public-value (make-pc-chord (array 9 0 7 2))))
+  (bind set-wire (encode-pc-chord chord))
+  (bind set-copy (public-value (decode-pc-chord set-wire)))
+  (bind set-map (new Map))
+  (set-map:set set-wire "set")
+  (is-equal (set-map:get (encode-pc-chord set-copy)) "set")
+  (bind stack (pc-chord-quintal-stack chord))
+  (bind stack-wire (encode-pc-stack stack))
+  (bind stack-copy (public-value (decode-pc-stack stack-wire)))
+  (bind stack-map (new Map))
+  (stack-map:set stack-wire "stack")
+  (is-equal (stack-map:get (encode-pc-stack stack-copy)) "stack")
+  (bind raw (public-value (make-interval-structure (array 255 17 0))))
+  (bind raw-wire (encode-interval-structure raw))
+  (bind raw-copy (public-value (decode-interval-structure raw-wire)))
+  (bind raw-map (new Map))
+  (raw-map:set raw-wire "raw")
+  (is-equal (raw-map:get (encode-interval-structure raw-copy)) "raw")
+  (bind q4 (public-value (make-quartal-interval-structure (array 0 7 9))))
+  (bind q4-wire (encode-quartal-interval-structure q4))
+  (bind q4-copy (public-value (decode-quartal-interval-structure q4-wire)))
+  (bind q4-map (new Map))
+  (q4-map:set q4-wire "quartal raw")
+  (is-equal
+    (q4-map:get (encode-quartal-interval-structure q4-copy))
+    "quartal raw")
+  (is-equal (encode-oth-vocabulary "StackKind" "Quintal") "\"quintal\"")
+  (is-equal
+    (public-value (decode-oth-vocabulary "StackKind" "{\"quartal\":null}"))
+    "Quartal")
+  (bind
+    maximum
+    (obj
+      :tag
+      "WrongCardinality"
+      :family
+      "Quintal"
+      :cardinality
+      18446744073709551615n))
+  (is-equal
+    (encode-oth-error maximum)
+    "{\"WrongCardinality\":18446744073709551615}")
+  (bind
+    maximum-copy
+    (public-value (decode-oth-error "Quintal" (encode-oth-error maximum))))
+  (is-equal maximum-copy:cardinality 18446744073709551615n))

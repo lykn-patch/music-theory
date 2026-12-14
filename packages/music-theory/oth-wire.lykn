@@ -106,7 +106,7 @@
   :returns
   :string
   :body
-  (if (= kind "Quintal") "quintal" "quartal"))
+  (? (= kind "Quintal") "quintal" "quartal"))
 
 (func
   stack-kind-node
@@ -163,7 +163,7 @@
   (if (= values null) (return null))
   (bind
     result
-    (if
+    (?
       quartal?
       (make-quartal-interval-structure values)
       (make-interval-structure values)))
@@ -495,7 +495,7 @@
   :returns
   :any
   :body
-  (if
+  (?
     (= token:kind "array")
     (wire-fields token names true (Array:from (Array names:length) (fn () false)))
     (wire-fields
@@ -669,7 +669,7 @@
   (if (= prepared:tag "Err") (return prepared))
   (bind
     value
-    (if
+    (?
       (= family "Stack")
       (decode-stack-error-node prepared:value)
       (decode-family-error-node family prepared:value)))

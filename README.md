@@ -2155,81 +2155,651 @@ This complete example uses only the public music-theory import. It checks each R
 
 ## Other pitch-class representations
 
-The OTH API keeps an unordered pitch-class set, an ordered stack, and a raw
-interval tuple as separate values. Pitch classes are integers from 0 through
-11. These values carry no written spelling, octave, or signed sound.
+The OTH APIs model four different things: a canonical unordered pitch-class set, an ordered modular stack, a raw quintal interval tuple, and a raw quartal interval tuple. Pitch classes are integer values from 0 through 11. These models carry no written note spelling, octave, or signed sound. Use the Pitch and Interval APIs when spelling and interval quality matter; a stack step of six semitones does not establish a written diminished fifth, and a seven-semitone step does not establish a written perfect fifth.
 
-| Value | Public API | Meaning |
-| --- | --- | --- |
-| `PcChord` | `make-pc-chord`, `pc-chord-equal?`, `compare-pc-chords` | Four distinct pitch classes stored in ascending numeric order. |
-| `PcStack` | `make-pc-stack`, `pc-stack-from-intervals`, `compare-pc-stacks` | Four distinct pitch classes in a specific cyclic traversal, tagged `Quintal` or `Quartal`. |
-| `IntervalStructure` | `make-interval-structure`, `interval-structure-legal?` | A raw three-byte quintal interval tuple. |
-| `QuartalIntervalStructure` | `make-quartal-interval-structure`, `quartal-interval-structure-legal?` | A raw three-byte quartal interval tuple. |
+| Model | Public value | Stored order | Factory |
+| --- | --- | --- | --- |
+| PcChord | Four distinct pitch classes | Sorted numeric order | make-pc-chord(pcs) -> Result<PcChord> |
+| PcStack | Four distinct pitch classes plus Quintal or Quartal | Supplied traversal order | make-pc-stack(kind, pcs) -> Result<PcStack>; pc-stack-from-intervals(kind, root-pc, steps) -> Result<PcStack> |
+| IntervalStructure | Three raw byte values | Supplied tuple order | make-interval-structure(intervals) -> Result<IntervalStructure> |
+| QuartalIntervalStructure | Three raw byte values | Supplied tuple order | make-quartal-interval-structure(intervals) -> Result<QuartalIntervalStructure> |
 
-`pc-chord-quintal-stack` and `pc-chord-quartal-stack` search the same set
-independently. Quintal steps span 6–8 semitones and quartal steps span 4–6;
-each query chooses the lexicographically first legal traversal for its family.
-`pc-chord-quartal-stack-from-quintal` is a different operation: it reverses a
-selected quintal stack and changes its family. The result can differ from the
-independently selected quartal stack.
+Constructors copy caller arrays, freeze returned records and known child arrays, and leave caller-owned objects mutable. PcChord equality compares the sorted four values. PcStack equality includes kind and all four traversal positions. The two tuple equalities compare all three raw bytes; tuple legality is a separate query. Comparators return exactly -1, 0, or 1: sets use numeric lexicographic order, stacks use STACK-KINDS order (Quintal before Quartal) then numeric traversal order, and each tuple comparator uses numeric tuple order.
 
-These step families describe modular pitch-class movement only. They do not
-preserve written letter identities or interval qualities: a six-semitone step
-does not establish that the written interval is a diminished fifth, and a
-seven-semitone step does not establish a perfect fifth. Use the spelled
-`Pitch` and `Interval` APIs when letter quality matters.
+### Sets, selection, and rendering
 
-Raw tuple factories accept any three byte values and retain their exact order.
-They do not reject a tuple because its steps are not legal for that family.
-Tuple conversion reverses the three positions, then maps each byte modulo 12 to
-its inverse around the octave with `(12 - (step mod 12)) mod 12`; conversion
-back uses the same rule. Thus `[255, 17, 0]` converts to `[0, 7, 9]`, then to
-`[3, 5, 0]`. Recipe constructors such as
-`pc-stack-from-intervals(kind, root-pc, steps)` instead validate each raw step
-against its family before accumulating pitch classes modulo 12. A recipe step
-of 19 therefore reports `Stack.IllegalStep` at its original index rather than
-being reduced to 7 first.
+make-pc-chord, pc-chord-equal?, compare-pc-chords, and pc-chord-legal? take respectively (pcs), (a,b), (a,b), and (chord); they return a Result<PcChord>, boolean, comparator number, and boolean. The selector queries pc-chord-quintal-stack(chord), pc-chord-quartal-stack(chord), and pc-chord-quartal-stack-from-quintal(chord) each return PcStack|null. The first two select independently; the third reverses the selected quintal traversal and changes its kind. Reversal makes a legal quintal walk a legal quartal walk, so both selectors agree on whether a set is stackable; they can choose different traversals and roots.
 
-Constructors copy their arrays and freeze returned values. Stack equality and
-comparison include the family and supplied traversal order; set comparison
-uses numeric ascending pitch classes. `STACK-KINDS` lists the family order used
-by stack comparison. OTH errors are passive values with family-specific fields;
-error adapters preserve nested stack causes. The wire adapters use compact
-canonical JSON, for example:
+pc-chord-interval-structure(chord) -> IntervalStructure|null reports the selected quintal walk's three upward modular steps. pc-chord-quartal-intervals(chord) -> QuartalIntervalStructure|null reports the selected quintal dual's steps. The quartal renderer instead follows the independently selected quartal walk. render-pcset-dashed(chord), render-chord-dashed(chord), and render-quartal-chord-dashed(chord) return a string; when a stack cannot be selected, each stack renderer falls back to the sorted set rendering. pc-to-note-name(pc) -> string uses sharps and reduces byte values modulo 12.
 
-```json
-{"pcs":[0,1,6,7]}
-{"kind":"quintal","pitch_classes_in_stack_order":[0,6,1,7]}
-```
+For sorted set [0,2,7,9], the quintal walk is [0,7,2,9] with steps [7,7,7], and both the independent quartal selection and paired dual are [9,2,7,0]. The three open stack steps sum to 21 semitones; a PcStack has no registered span and no fourth closing step. These are distinct from the four cyclic set gaps [2,5,2,3] used by the later Arc02 Slice03 ChordScale work. A C-root fourth recipe [5,5,5] projects to the different sorted set [0,3,5,10], whose independent quartal walk is [0,5,10,3].
+
+The asymmetric set [0,1,6,7] makes the independent policies visible: quintal [0,6,1,7], independent quartal [1,7,0,6], and paired quartal [7,1,6,0]. Their renderings are C–F#–C#–G, C#–G–C–F#, and the sorted set C–C#–F#–G. The two quartal operations are not interchangeable.
+
+### Stacks and raw tuples
+
+pc-stack-from-intervals(kind, root-pc, intervals) checks the kind first, then the root byte and root pitch-class range, then exactly three byte steps, then each raw step's family range in supplied index order, and only then accumulates pitch classes modulo 12 and checks duplicates. Quintal steps are 6–8; quartal steps are 4–6. For example, raw recipe [19,7,7] fails at index 0 with Stack.IllegalStep(kind: Quintal, semitones: 19); it is not reduced modulo 12 first. make-pc-stack(kind, pcs) checks byte ingress, all PC ranges, duplicates, then the first illegal upward modular step.
+
+Raw tuple factories validate only a dense three-element array of byte values. They accept [255,17,0] even though interval-structure-legal? returns false. Direct conversion signatures are quintal-to-quartal-interval(semitones) -> byte, quartal-to-quintal-interval(semitones) -> byte, quintal-to-quartal-structure(tuple) -> QuartalIntervalStructure, and quartal-to-quintal-structure(tuple) -> IntervalStructure. Structure conversions reverse the tuple and complement each byte modulo 12: [255,17,0] converts to [0,7,9], then back to [3,5,0]. render-quartal-is(structure) formats a validated quartal tuple as dashed numbers. compare-quartal-interval-structures(a,b) -> -1|0|1 is the numeric quartal tuple comparator.
+
+The remaining stack signatures are pc-stack-equal?(a,b) -> boolean, compare-pc-stacks(a,b) -> -1|0|1, pc-stack-upward-intervals(stack) -> byte[3], pc-stack-to-pc-chord(stack) -> PcChord, and dual-pc-stack(stack) -> PcStack. The stack-to-set function is a direct projection, not a Result. from-stacked-fourths(root-pc, intervals) -> Result<PcChord> preserves the legacy quartal pitch-class constructor. pure-quartal-stack(root-pc) -> PcChord is its typed convenience form and throws TypeError for invalid root use.
+
+### Errors and diagnostics
+
+Factories and decoders use the shared Ok/Err Result constructors. A source-validation Err.error is a frozen passive error with own tag, family, and variant payload fields. Primitive or shape ingress failures instead return InvalidInput. A decoder returns InvalidInput for the wrong input primitive or raw invalid Unicode; scalar-valid malformed JSON or a value rejected by the target schema returns InvalidWire with that exact target name. Passive source errors record diagnostics; they do not certify that the payload would trigger the named failure. Payloads must still fit their source field domains: bytes are 0..=255, signed pitches are -32768..=32767, usize values are a safe nonnegative Number or a BigInt through 18446744073709551615, and stack kinds are known values. Thus PitchClassOutOfRange(0), MidiPitchOutOfRange(pitch:60), and IllegalStep(kind:Quintal,semitones:7) are valid passive records; byte 256, an i16 overflow, an unsafe Number, or an unknown kind is rejected.
+
+| Family | Variants and own payloads |
+| --- | --- |
+| Quintal | PitchClassOutOfRange(pitchClass: byte), DuplicatePitchClasses, WrongCardinality(cardinality: usize), MidiPitchOutOfRange(voice: usize, pitch: i16), NotAscending, NoLegalStacking |
+| Quartal | IllegalInterval(interval: byte), WrongIntervalCount(count: usize), NotAscending, DuplicatePitchClasses, PitchClassOutOfRange(pitchClass: byte), NoLegalStacking, MidiPitchOutOfRange(voice: usize, pitch: i16), WrongCardinality(cardinality: usize), StackValidation(cause: StackError) |
+| Stack | PitchClassOutOfRange(pitchClass: byte), DuplicatePitchClasses, IllegalStep(kind: StackKind, index: usize, semitones: byte) |
+
+format-oth-error(error) -> string follows the pinned Rust Display text, including distinct NoLegalStacking messages: “pitch-class chord has no legal quintal stacking” for Quintal and “pitch-class chord has no legal quartal stacking” for Quartal. oth-error-cause(error) -> StackError|null returns the exact nested cause only for Quartal.StackValidation. oth-error-equal?(a,b) -> boolean compares family, variant, every numeric payload, and nested StackError values. It does not invent equality for arbitrary causes. quintal-error-to-quartal(error) -> QuartalError preserves the variant and known payloads; stack-error-to-quartal(error) -> QuartalError wraps the exact supplied cause. Neither converter freezes caller-owned input.
+
+Quintal and Quartal source errors have distinct variant sets even when names overlap. Only Quartal has IllegalInterval, WrongIntervalCount, and StackValidation; IllegalStep belongs to Stack. Formatting, equality, conversions, and wire encoding preserve those families and full fields.
+
+### Wire forms and migration
+
+| Decoder | Accepted map/object form | Accepted sequence form | Canonical encoder |
+| --- | --- | --- | --- |
+| decode-pc-chord(text) -> Result<PcChord> | {"pcs":[0,1,6,7]} | [[0,1,6,7]] | Sorted {"pcs":[...]} |
+| decode-pc-stack(text) -> Result<PcStack> | {"kind":"quintal","pitch_classes_in_stack_order":[0,6,1,7]} | ["quintal",[0,6,1,7]] | Supplied kind and traversal |
+| decode-interval-structure(text) -> Result<IntervalStructure> | Array only | [a,b,c] | [a,b,c] |
+| decode-quartal-interval-structure(text) -> Result<QuartalIntervalStructure> | Array only | [a,b,c] | [a,b,c] |
+| decode-oth-vocabulary(kind,text) -> Result<string> | StackKind singleton {"quintal":null} | Enum strings are scalar values | Lowercase JSON string such as "quintal" |
+
+encode-pc-chord, encode-pc-stack, encode-interval-structure, and encode-quartal-interval-structure take their matching model and return canonical JSON strings. encode-oth-vocabulary(kind,value) encodes StackKind; both standalone enum forms decode to runtime "Quintal" or "Quartal". Runtime kind strings are native primitive keys; quoted lowercase JSON strings are wire text. Model encoder strings make structural Map keys within their own model type: an equal reconstructed model retrieves the same key, while stack kind or traversal changes the key even if its projected set is unchanged. Canonical strings define key equality, not string sort order.
+
+encode-oth-error(error) -> string emits the Rust externally tagged enum form. decode-oth-error(family,text) -> Result<OTHError> accepts unit variants as strings or singleton {variant:null} objects, and struct variants as maps or exact field sequences. Nested StackValidation retains the full Stack variant. PcChord and PcStack are strict about unknown or duplicate fields; passive struct-error inner maps ignore unknown fields and duplicate unknown keys, but reject duplicated known fields. Known integer fields reject decimal/exponent spellings and -0; passive unknown values are skipped opaquely. usize integers decode exactly: values through 9007199254740991 are Numbers, larger values through 18446744073709551615 are BigInts. Encoders emit exact unquoted decimal digits, never a rounded Number or quoted integer. i16 accepts the full signed endpoints. Type-invalid byte/i16/usize/kind payloads are rejected even when the error record is passive.
+
+The Rust model types derive Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, and Ord; Serde derives/implementations vary by type and include validated custom PcStack deserialization. In Lykn, call the explicit equality and comparator functions instead of relying on object identity or a JavaScript object-key hash. Use each model's canonical encoder as its structural Map-key adapter. Error values use explicit oth-error-equal?; the nested Stack cause remains the same object reference through oth-error-cause and conversion.
+
+The tuple query signatures are interval-structure-legal?(tuple) -> boolean, interval-structure-equal?(a,b) -> boolean, compare-interval-structures(a,b) -> -1|0|1, quartal-interval-structure-legal?(tuple) -> boolean, quartal-interval-structure-equal?(a,b) -> boolean, and compare-quartal-interval-structures(a,b) -> -1|0|1. Both structure conversions take one tuple and directly return its opposite tuple. format-oth-error(error) -> string and oth-error-cause(error) -> StackError|null each take one argument; oth-error-equal?(a,b) -> boolean takes two; quintal-error-to-quartal(error) and stack-error-to-quartal(error) each take one and directly return QuartalError. The wire surface has paired one-argument encode/decode functions for PcChord, PcStack, IntervalStructure, and QuartalIntervalStructure; encoders return strings and decoders return Results. encode-oth-vocabulary(kind,value) returns a string, decode-oth-vocabulary(kind,text) returns Result<string>, encode-oth-error(error) returns a string, and decode-oth-error(family,text) returns a Result. Malformed model shapes passed to validated queries or encoders produce TypeError. Factory Err may hold InvalidInput or a family source error; decoder Err may hold InvalidInput or exact-target InvalidWire.
 
 ```lykn,run
-(import "music-theory"
-  (make-pc-chord pc-chord-quintal-stack pc-chord-quartal-stack
-    pc-chord-quartal-stack-from-quintal render-chord-dashed
-    render-quartal-chord-dashed render-pcset-dashed
-    make-interval-structure interval-structure-legal?
-    quintal-to-quartal-structure quartal-to-quintal-structure))
-(bind chord (get (make-pc-chord (array 7 1 6 0)) "value"))
+(import
+  "music-theory"
+  (Ok
+    Err
+    STACK-KINDS
+    make-pc-chord
+    pc-chord-equal?
+    compare-pc-chords
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    pc-chord-interval-structure
+    pc-chord-quartal-intervals
+    make-pc-stack
+    pc-stack-from-intervals
+    pc-stack-equal?
+    compare-pc-stacks
+    pc-stack-upward-intervals
+    pc-stack-to-pc-chord
+    dual-pc-stack
+    render-pcset-dashed
+    render-chord-dashed
+    render-quartal-chord-dashed
+    make-interval-structure
+    make-quartal-interval-structure
+    interval-structure-legal?
+    quartal-interval-structure-legal?
+    quintal-to-quartal-structure
+    quartal-to-quintal-structure
+    format-oth-error
+    oth-error-equal?
+    encode-pc-chord
+    decode-pc-chord
+    encode-pc-stack
+    decode-pc-stack
+    encode-interval-structure
+    decode-interval-structure
+    encode-quartal-interval-structure
+    decode-quartal-interval-structure
+    encode-oth-vocabulary
+    decode-oth-vocabulary
+    encode-oth-error
+    decode-oth-error))
+
+(func
+  require
+  :args
+  (:boolean condition :string message)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error message))))
+
+(func
+  value-of
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (+ label " must be Ok with its own value"))))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error (+ label " must be Err with its own error"))))
+  result:error)
+
+(func
+  same-array?
+  :args
+  (:array a :array b)
+  :returns
+  :boolean
+  :body
+  (if (!= a:length b:length) (return false))
+  (for-of
+    index
+    (Array:from (obj :length a:length) (fn (:any ignored :number index) index))
+    (if (!= (get a index) (get b index)) (return false)))
+  true)
+
+(bind supplied-pcs (array 9 0 7 2))
+
+(bind chord (value-of (make-pc-chord supplied-pcs) "unordered set"))
+
+(require
+  (same-array? chord:pcs (array 0 2 7 9))
+  "PcChord sorts its copied pitch classes")
+
+(require
+  (not (Object:isFrozen supplied-pcs))
+  "construction leaves the caller's array mutable")
+
+(Reflect:set supplied-pcs 0 11)
+
+(require
+  (same-array? chord:pcs (array 0 2 7 9))
+  "later caller mutation cannot change the stored set")
+
+(require (Object:isFrozen chord) "the returned known model is frozen")
+
+(require (Object:isFrozen chord:pcs) "the returned known child array is frozen")
+
 (bind quintal (pc-chord-quintal-stack chord))
-(bind quartal (pc-chord-quartal-stack chord))
+
+(bind _quartal (pc-chord-quartal-stack chord))
+
 (bind paired (pc-chord-quartal-stack-from-quintal chord))
-(is-equal chord:pcs (array 0 1 6 7))
-(is-equal quintal:pitch-classes-in-stack-order (array 0 6 1 7))
-(is-equal quartal:pitch-classes-in-stack-order (array 1 7 0 6))
-(is-equal paired:pitch-classes-in-stack-order (array 7 1 6 0))
-(is-equal (render-pcset-dashed chord) "C–C#–F#–G")
-(is-equal (render-chord-dashed chord) "C–F#–C#–G")
-(is-equal (render-quartal-chord-dashed chord) "C#–G–C–F#")
-(bind raw (get (make-interval-structure (array 255 17 0)) "value"))
-(is-equal (interval-structure-legal? raw) false)
-(bind quartal-raw (quintal-to-quartal-structure raw))
-(is-equal quartal-raw:intervals (array 0 7 9))
-(bind quintal-round (quartal-to-quintal-structure quartal-raw))
-(is-equal
-  quintal-round:intervals
-  (array 3 5 0))
+
+(require
+  (same-array? quintal:pitch-classes-in-stack-order (array 0 7 2 9))
+  "quintal walk")
+
+(require
+  (same-array? _quartal:pitch-classes-in-stack-order (array 9 2 7 0))
+  "independent quartal walk")
+
+(require
+  (same-array? paired:pitch-classes-in-stack-order (array 9 2 7 0))
+  "paired dual reverses the selected quintal walk")
+
+(require
+  (not (pc-stack-equal? quintal paired))
+  "a kind change makes stacks unequal")
+
+(require
+  (!= (encode-pc-stack quintal) (encode-pc-stack paired))
+  "canonical stack keys preserve kind even for the same traversal")
+
+(require
+  (pc-chord-equal? chord (pc-stack-to-pc-chord paired))
+  "the paired walk projects to the same unordered set")
+
+(bind
+  c-root-fourths
+  (value-of (pc-stack-from-intervals "Quartal" 0 (array 5 5 5)) "C-root fourths"))
+
+(bind _fourth-set (pc-stack-to-pc-chord c-root-fourths))
+
+(require
+  (same-array? _fourth-set:pcs (array 0 3 5 10))
+  "C-root [5,5,5] fourths project to their own set")
+
+(require
+  (= (render-quartal-chord-dashed _fourth-set) "C–F–A#–D#")
+  "quartal rendering of the separate C-fourths set")
+
+(bind
+  numeric-late
+  (value-of (make-pc-chord (array 0 2 10 11)) "numeric comparator witness"))
+
+(bind
+  numeric-early
+  (value-of (make-pc-chord (array 0 2 3 11)) "numeric comparator witness"))
+
+(require
+  (= (compare-pc-chords numeric-late numeric-early) 1)
+  "PcChord comparison follows numeric ascending order")
+
+(require
+  (same-array? STACK-KINDS (array "Quintal" "Quartal"))
+  "StackKind comparison uses its declared family order")
+
+(bind
+  root-nine-quintal
+  (value-of
+    (pc-stack-from-intervals "Quintal" 9 (array 7 7 7))
+    "kind-order comparator witness"))
+
+(require
+  (= (get root-nine-quintal:pitch-classes-in-stack-order 0) 9)
+  "Quintal witness begins at pitch class 9")
+
+(require
+  (= (get c-root-fourths:pitch-classes-in-stack-order 0) 0)
+  "Quartal witness begins at pitch class 0")
+
+(require
+  (= (compare-pc-stacks root-nine-quintal c-root-fourths) -1)
+  "stack comparison follows StackKind order before opposing first pitch classes")
+
+(require
+  (same-array? (pc-stack-upward-intervals quintal) (array 7 7 7))
+  "three open modular stack steps are each seven semitones (sum 21)")
+
+(console:log "sorted set:" chord:pcs)
+
+(console:log "selected quintal:" quintal:pitch-classes-in-stack-order)
+
+(console:log "independent quartal:" _quartal:pitch-classes-in-stack-order)
+
+(console:log "paired quartal:" paired:pitch-classes-in-stack-order)
+
+(console:log "rendered set:" (render-pcset-dashed chord))
+
+(console:log "rendered quintal:" (render-chord-dashed chord))
+
+(console:log "rendered independent quartal:" (render-quartal-chord-dashed chord))
+
+(require (= (render-pcset-dashed chord) "C–D–G–A") "sorted-set renderer")
+
+(require (= (render-chord-dashed chord) "C–G–D–A") "quintal renderer")
+
+(require
+  (= (render-quartal-chord-dashed chord) "A–D–G–C")
+  "quartal renderer")
+
+(bind asymmetric (value-of (make-pc-chord (array 0 1 6 7)) "asymmetric set"))
+
+(require
+  (= (render-pcset-dashed asymmetric) "C–C#–F#–G")
+  "asymmetric sorted rendering")
+
+(require
+  (= (render-chord-dashed asymmetric) "C–F#–C#–G")
+  "asymmetric quintal rendering")
+
+(require
+  (= (render-quartal-chord-dashed asymmetric) "C#–G–C–F#")
+  "asymmetric quartal rendering")
+
+(bind _asymmetric-q5 (pc-chord-quintal-stack asymmetric))
+
+(bind _asymmetric-q4 (pc-chord-quartal-stack asymmetric))
+
+(bind _asymmetric-paired (pc-chord-quartal-stack-from-quintal asymmetric))
+
+(require
+  (same-array? _asymmetric-q5:pitch-classes-in-stack-order (array 0 6 1 7))
+  "asymmetric Q5 traversal")
+
+(require
+  (same-array? _asymmetric-q4:pitch-classes-in-stack-order (array 1 7 0 6))
+  "asymmetric independent Q4 traversal")
+
+(require
+  (same-array? _asymmetric-paired:pitch-classes-in-stack-order (array 7 1 6 0))
+  "asymmetric paired Q4 traversal")
+
+(console:log
+  "asymmetric renderers:"
+  (render-chord-dashed asymmetric)
+  (render-quartal-chord-dashed asymmetric))
+
+(bind
+  raw
+  (value-of (make-interval-structure (array 255 17 0)) "raw interval tuple"))
+
+(require
+  (same-array? raw:intervals (array 255 17 0))
+  "raw factory retains each byte and its order")
+
+(require
+  (not (interval-structure-legal? raw))
+  "raw tuples need not be legal stack recipes")
+
+(bind as-quartal (quintal-to-quartal-structure raw))
+
+(bind _back-to-quintal (quartal-to-quintal-structure as-quartal))
+
+(require
+  (same-array? as-quartal:intervals (array 0 7 9))
+  "reverse then complement each step")
+
+(require
+  (same-array? _back-to-quintal:intervals (array 3 5 0))
+  "the opposite conversion is direct")
+
+(bind
+  q-edges
+  (value-of (make-interval-structure (array 6 7 8)) "quintal edge tuple"))
+
+(bind _q-edges-dual (quintal-to-quartal-structure q-edges))
+
+(require
+  (same-array? _q-edges-dual:intervals (array 4 5 6))
+  "[6,7,8] converts to [4,5,6]")
+
+(bind
+  q-repeat
+  (value-of (make-interval-structure (array 7 7 8)) "repeated quintal tuple"))
+
+(bind _q-repeat-dual (quintal-to-quartal-structure q-repeat))
+
+(require
+  (same-array? _q-repeat-dual:intervals (array 4 5 5))
+  "[7,7,8] converts to [4,5,5]")
+
+(for-of
+  n
+  (Array:from (obj :length 256) (fn (:any ignored :number index) index))
+  (bind
+    raw-walk
+    (value-of (make-interval-structure (array n 17 (- 255 n))) "byte tuple sweep"))
+  (bind converted (quintal-to-quartal-structure raw-walk))
+  (bind expected (array (% (- 12 (% (- 255 n) 12)) 12) 7 (% (- 12 (% n 12)) 12)))
+  (require
+    (same-array? converted:intervals expected)
+    "all 256 raw tuple conversions preserve reverse-complement order")
+  (bind doubled (quartal-to-quintal-structure converted))
+  (bind expected-double (array (% n 12) 5 (% (- 255 n) 12)))
+  (require
+    (same-array? doubled:intervals expected-double)
+    "all 256 reverse-complement round trips preserve the independent modulo oracle"))
+
+(bind
+  recipe-error
+  (error-of
+    (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))
+    "raw stack recipe"))
+
+(require (= recipe-error:tag "IllegalStep") "recipe rejects an illegal raw step")
+
+(require (= recipe-error:family "Stack") "step error family")
+
+(require (= recipe-error:kind "Quintal") "step error kind")
+
+(require (= recipe-error:index 0) "step error preserves the original index")
+
+(require
+  (= recipe-error:semitones 19)
+  "step error preserves the unmodded raw value")
+
+(require
+  (=
+    (format-oth-error recipe-error)
+    "illegal Quintal step at index 0: 19 semitones")
+  "exact recipe diagnostic")
+
+(bind quintal-no-stack (obj :tag "NoLegalStacking" :family "Quintal"))
+
+(bind quartal-no-stack (obj :tag "NoLegalStacking" :family "Quartal"))
+
+(console:log
+  "family display controls:"
+  (format-oth-error quintal-no-stack)
+  (format-oth-error quartal-no-stack))
+
+(require
+  (=
+    (format-oth-error quintal-no-stack)
+    "pitch-class chord has no legal quintal stacking")
+  "Quintal family Display")
+
+(require
+  (=
+    (format-oth-error quartal-no-stack)
+    "pitch-class chord has no legal quartal stacking")
+  "Quartal family Display")
+
+(bind set-wire (encode-pc-chord chord))
+
+(require (= set-wire "{\"pcs\":[0,2,7,9]}") "canonical PcChord wire")
+
+(bind set-from-map (value-of (decode-pc-chord set-wire) "PcChord map decoder"))
+
+(bind
+  _set-from-sequence
+  (value-of (decode-pc-chord "[[9,0,7,2]]") "PcChord sequence decoder"))
+
+(require
+  (same-array? set-from-map:pcs _set-from-sequence:pcs)
+  "map and exact sequence forms share the sorted model")
+
+(bind _set-key-map (new Map))
+
+(_set-key-map:set set-wire "unordered set")
+
+(require
+  (= (_set-key-map:get (encode-pc-chord set-from-map)) "unordered set")
+  "canonical PcChord wire keys retrieve an equal model")
+
+(bind stack-wire (encode-pc-stack quintal))
+
+(require
+  (=
+    stack-wire
+    "{\"kind\":\"quintal\",\"pitch_classes_in_stack_order\":[0,7,2,9]}")
+  "canonical PcStack wire retains supplied walk")
+
+(bind
+  stack-from-sequence
+  (value-of
+    (decode-pc-stack "[{\"quintal\":null},[0,7,2,9]]")
+    "PcStack enum-object sequence decoder"))
+
+(require
+  (pc-stack-equal? quintal stack-from-sequence)
+  "sequence wire preserves stack kind and order")
+
+(bind _stack-key-map (new Map))
+
+(_stack-key-map:set stack-wire "selected quintal")
+
+(bind
+  equal-stack-copy
+  (value-of (decode-pc-stack stack-wire) "equal PcStack copy"))
+
+(require
+  (= (_stack-key-map:get (encode-pc-stack equal-stack-copy)) "selected quintal")
+  "canonical stack wire keys retrieve an equal model")
+
+(bind
+  first-walk
+  (value-of
+    (make-pc-stack "Quintal" (array 0 6 2 8))
+    "first noncanonical legal walk"))
+
+(bind
+  second-walk
+  (value-of
+    (make-pc-stack "Quintal" (array 6 0 8 2))
+    "second noncanonical legal walk"))
+
+(bind _first-projection (pc-stack-to-pc-chord first-walk))
+
+(bind _second-projection (pc-stack-to-pc-chord second-walk))
+
+(require
+  (same-array? _first-projection:pcs (array 0 2 6 8))
+  "first walk projection")
+
+(require
+  (same-array? _second-projection:pcs _first-projection:pcs)
+  "different legal walks retain their common projected set")
+
+(require
+  (not (pc-stack-equal? first-walk second-walk))
+  "stack equality preserves distinct traversal")
+
+(require
+  (!= (encode-pc-stack first-walk) (encode-pc-stack second-walk))
+  "stack wire keys preserve traversal order")
+
+(bind tuple-wire (encode-interval-structure raw))
+
+(require (= tuple-wire "[255,17,0]") "raw tuple canonical wire is an array")
+
+(bind
+  raw-copy
+  (value-of (decode-interval-structure tuple-wire) "raw tuple decoder"))
+
+(bind _tuple-key-map (new Map))
+
+(_tuple-key-map:set tuple-wire "raw tuple")
+
+(require
+  (= (_tuple-key-map:get (encode-interval-structure raw-copy)) "raw tuple")
+  "tuple canonical wire retrieves an equal tuple")
+
+(bind quartal-wire (encode-quartal-interval-structure as-quartal))
+
+(require (= quartal-wire "[0,7,9]") "quartal raw tuple canonical wire")
+
+(bind
+  quartal-copy
+  (value-of
+    (decode-quartal-interval-structure quartal-wire)
+    "quartal tuple decoder"))
+
+(bind _quartal-key-map (new Map))
+
+(_quartal-key-map:set quartal-wire "quartal tuple")
+
+(require
+  (=
+    (_quartal-key-map:get (encode-quartal-interval-structure quartal-copy))
+    "quartal tuple")
+  "quartal tuple wire retrieves an equal model")
+
+(require
+  (= (quartal-interval-structure-legal? quartal-copy) false)
+  "conversion tuple remains raw even when its steps are not a quartal recipe")
+
+(bind kind-wire (encode-oth-vocabulary "StackKind" "Quintal"))
+
+(require (= kind-wire "\"quintal\"") "canonical enum wire is quoted lowercase")
+
+(bind
+  kind-map
+  (value-of
+    (decode-oth-vocabulary "StackKind" "{\"quartal\":null}")
+    "singleton enum-object decoder"))
+
+(require (= kind-map "Quartal") "enum object maps to its runtime kind")
+
+(bind _native-kind-keys (new Map))
+
+(_native-kind-keys:set "Quintal" "runtime kind")
+
+(_native-kind-keys:set kind-wire "quoted wire text")
+
+(require
+  (= (_native-kind-keys:get "Quintal") "runtime kind")
+  "runtime StackKind is a primitive Map key")
+
+(require
+  (= (_native-kind-keys:get kind-wire) "quoted wire text")
+  "quoted enum JSON is a distinct primitive Map key")
+
+(bind _key-order (new Map))
+
+(_key-order:set "10" "ten")
+
+(_key-order:set "2" "two")
+
+(require
+  (= (_key-order:get "2") "two")
+  "native key lookup does not sort numeric-looking keys as canonical JSON")
+
+(bind
+  maximum-size
+  (obj
+    :tag
+    "WrongCardinality"
+    :family
+    "Quintal"
+    :cardinality
+    18446744073709551615n))
+
+(bind maximum-wire (encode-oth-error maximum-size))
+
+(require
+  (= maximum-wire "{\"WrongCardinality\":18446744073709551615}")
+  "usize maximum is unquoted and exact")
+
+(require
+  (=
+    (format-oth-error maximum-size)
+    "wrong cardinality: expected 4, got 18446744073709551615")
+  "large usize diagnostic formats every exact digit")
+
+(bind
+  maximum-copy
+  (value-of
+    (decode-oth-error "Quintal" maximum-wire)
+    "maximum usize passive error"))
+
+(require
+  (= maximum-copy:cardinality 18446744073709551615n)
+  "large usize decodes as its exact BigInt")
+
+(require
+  (oth-error-equal? maximum-size maximum-copy)
+  "large passive error compares exactly")
+
+(bind
+  adjacent-size
+  (value-of
+    (decode-oth-error "Quintal" "{\"WrongCardinality\":18446744073709551614}")
+    "adjacent large usize"))
+
+(require
+  (= adjacent-size:cardinality 18446744073709551614n)
+  "adjacent large usize remains exact")
+
+(require
+  (not (oth-error-equal? maximum-copy adjacent-size))
+  "adjacent large usize values remain distinct")
+
+(console:log
+  "canonical wire:"
+  set-wire
+  stack-wire
+  tuple-wire
+  quartal-wire
+  maximum-wire)
 ```
 
-See [`examples/oth-sets-and-stacks.lykn`](examples/oth-sets-and-stacks.lykn)
-for constructor, ordering, rendering, wire, and validation examples. Run it
-with `lykn run --no-prompt examples/oth-sets-and-stacks.lykn`.
+See [examples/oth-sets-and-stacks.lykn](examples/oth-sets-and-stacks.lykn) for the complete task with guarded Results, ownership checks, selection and conversion witnesses, canonical Map keys, enum forms, diagnostics, and exact wide usize handling. Run it with `lykn run --no-prompt examples/oth-sets-and-stacks.lykn`.
