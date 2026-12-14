@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.3
+version: 1.5
 depends-on: [arc01-core-theory]
 ---
 
@@ -19,13 +19,13 @@ Duncan explicitly authorized planning and implementing the WHOLE Arc02 in Autono
 
 The endpoint includes all slices, refinements, local candidate commits, independent review, actual arc composition, a NEW separate fresh final selected Sol6.1/high context after composition, formal close and required CDC retrospectives. Stop at Arc02 close. Arc03, Main product integration, remote push/tag/publication/release, SDK/compiler and sibling-guide mutation are unauthorized. Material scope/architecture choices return to Duncan; routine source-backed interface resolutions belong to selected CDC and are recorded before dependent work.
 
-Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifacts/execution.md` is writable. CC loads every required manifest item coherently and records actual loaded/retained/pending extents, data coverage separately, plus cited contract readback. CDC reconciles that with the issued manifest/current identities and clean source BEFORE the separate explicit exclusive source/native grant. Reading receipts attest loading, never cognition or behavior. No loader runs against another role's mutable input. Source candidate is committed by Root before CC fully releases to independent review. Historical Arc01 false intake/timing claims remain historical; no later read cures them. Preserve significant failures and actual attribution.
+Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifacts/execution.md` is writable. CC loads every required manifest item coherently and records actual loaded/retained/pending extents, data coverage separately, plus cited contract readback. CDC reconciles that with the issued manifest/current identities and clean source BEFORE the separate explicit exclusive source/native grant. Reading receipts attest loading, never cognition or behavior. No loader runs against another role's mutable input. CC finishes and restores normal outputs, then explicitly FULLY RELEASES source/native/build/test/loader custody with no running process and requests the exact scoped candidate commit in that same handoff. Root commits only after that release and supplies the source pin; a separately granted P-only doer closeout precedes independent committed-candidate review. Historical Arc01 false intake/timing claims remain historical; no later read cures them. Preserve significant failures and actual attribution.
 
 ## Slice breakdown
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Was initial61962c7 PhaseI held; current candidate3ec20b9 independently RETURN; correction01 issuedd9209bba PhaseI read-only, source/native HELD |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Was initial61962c7 PhaseI held; current candidate3ec20b9 independently RETURN; correction01/refinement1of5 ACTIVE after explicit3c1fc5df grant to sole selected CC; no acceptance |
 | 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks | Planned; detail after01 |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
@@ -68,3 +68,7 @@ N01 wrong generated npm Apache/upstream metadata despite exact original MIT and 
 - 2026-12-14 v1.2 — Slice01 actual held-intake concordance/grant and exact11-path candidate3ec20b9/Pproposalf427399 followed by independent initial RETURN. Full changed-body/source review and fresh normal122 plus current20NORMAL hashes do not discharge missing teaching/test/source-form obligations. CDC wrong Quartal.NoLegalStacking oracle is explicitly corrected in design/notes; preserved initial prompt/history and first5criteria unchanged. Correction01 stays within01 scope; no structural/scope change or new slice. All6arc/9project rows OPEN;02/03/actual composition/NEW separate fresh final gate remain required. Root Git/setup; CC and CDC release source/native custody with no process before next read-only intake/grant.
 
 - 2026-12-14 v1.3 — Root exact correction packetd9209bba committed/clean; same selected LunaCC actual correction01/refinement1of5 dispatch for PhaseI intake ONLY. Source remains clean3ec20b9; allsource/native/loaders HELD pending actual concordance and explicit Root grant. No correction completion/independent acceptance or scope change.
+
+- 2026-12-14 v1.4 — Actual complete correction01 concordance/finalpregrantclarifications committed3c1fc5df; RootexplicitsoleS/native/build/test/loadergrant to SAME LunaCC at clean3ec20b9, delivered byCDC with receipt-beforework. Correction1/5 nowACTIVE, no source acceptance; RootallGit/setup, CDCno product repair/concurrentloader. Alloriginalscope/gates/finalwholeArc02endpoint unchanged.
+
+- 2026-12-14 v1.5 — Corrected the standing authority paragraph's stale commit-before-release wording to match the already-preserved correction01 contract: finish/restore, full custody release with no process and exact scoped commit request, Root commit, then separately granted P-only closeout and independent review. This corrects the current plan's handoff wording; it adds no grant, product scope or acceptance.
