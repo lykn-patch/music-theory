@@ -116,3 +116,28 @@ Against Arc02's Slice01 breakdown, the candidate now supplies the one remaining 
 ### Supporting-artifact inventory and handoff
 
 The one durable supporting artifact produced or updated by this assignment is the existing `artifacts/execution.md`. No new support artifact was created. The existing temporary proof driver/log and outside consumer are under `/private/tmp` and are verification fixtures, not delivered slice artifacts. The issued prompt, slice plan, ledger and closing report are first-class records, not supporting artifacts. This is CC's proposed-done handoff to CDC; all rows remain open until independent review and required higher-scale work.
+
+## Correction03 / refinement3-of-5 proposed-done handoff — 2026-12-14
+
+Root committed the exact two authorized correction03 test paths at S `release/0.1.x` candidate `303abe3d966a34cba159dd6113d36df71c8a7c2e`, reports S clean/index-empty, and verified all other product/task/example bytes unchanged from `c43325a0989e562b35b5705f34b922b5deb7abdf`. This is a doer-proposed candidate and remains unaccepted. The exact assignment changed only `test/oth_sets_test.lykn` and `test/oth_wire_test.lykn`; the committed candidate contains those two paths only.
+
+### Correction03 row walk
+
+All six opening criteria are accounted for below. Every ledger Status remains `open`; CC's statements are doer attestation, with CDC's independent committed-candidate review still pending.
+
+| ID | Status / proposal | Correction03 evidence and remaining disposition |
+|---|---|---|
+| S01 | open; CC proposes done | `oth_sets_test.lykn` now carries the requested complete factory baselines and exact error records/precedence controls. Focused OTH passed 35/35 and the full suite passed 148/148. Earlier RETURN history remains in `cdc-verification.md`; CDC reproduction and original-row disposition remain pending. |
+| S02 | open; CC proposes done | The correction03 candidate makes no production edit. `oth_wire_test.lykn` adds literal accepted/rejected wire rows and exact family/field/variant assertions for typed structure forms, strict outer extras, numeric frontiers, and passive diagnostics. No valid public behavior mismatch was found. CDC must reproduce and assess the complete original ingress/ownership/error criterion. |
+| S03 | open; CC proposes done | The focused wire test covers the requested map/sequence forms, known-field presence, duplicate and extra handling, opaque ignored-value controls, unit/newtype distinctions, raw tuple boundary controls, exact usize Number/BigInt values and encodings, and raw-versus-escaped control characters inside strings. Focused 35/35 and full 148/148 are CC-attested; independent review remains pending. |
+| S04 | open; CC proposes done | Correction03 did not change teaching surfaces. The current example and README task remain byte-identical at 15,337 bytes, SHA-256 `4795d4408ca49bb17de5087b93a36ad91866346e97ccf3f8e0acc445ae512244`. Docs compile 10/10 (compile-only), nine README run fences and all eight examples passed, and exact task/example normal and stripped runs passed. Prior RETURN history and independent teaching review remain pending. |
+| S05 | open; CC proposes done with inherited limits disclosed | Final normal static/build/lint/full-test and task/example results, same-path stripped/restored 20-module hashes, staged distribution graph, and new external only-public-map consumer are recorded in `artifacts/execution.md`. The SDK Apache-2.0 package metadata versus MIT LICENSE mismatch and declaration-forwarder limitation remain inherited N01/P06/Arc06 issues. No release-ready, typed-facade or host claim is made. CDC reproduction and limitation disposition remain pending. |
+| S06 | open; CC proposes done | The append-only execution record preserves correction03 prompt/grant, exact two-path source pin, literal test coverage, final gates, restoration, staged/external evidence, prior correction/RETURN history and custody release. CDC must independently review the committed candidate and later complete the required retrospective; no acceptance is claimed. |
+
+### Scope and silent-drop check
+
+The change is limited to the two focused tests named in the issued correction03 assignment. No production, API, README/example, generated, SDK, sibling or host path changed. No semantic widening was required. The earlier source, task-oracle, correction01/02, and intake-history findings remain in their original records; this report does not recast them as accepted. Against Slice01's initial criteria, this correction adds the specific remaining literal test proof requested after the correction02 RETURN. It does not independently satisfy or close the six original criteria. CC identifies no new architectural decision, dependency, Arc02 decomposition change or additional owner requirement. CDC retains the arc-plan close-time decision. Slice02, Slice03, Arc02 composition and its fresh final verification gate remain outstanding.
+
+### Supporting-artifact inventory and handoff
+
+The only durable supporting artifact updated for this assignment is the existing `artifacts/execution.md`. No new supporting artifact was created. Temporary mode-proof files and the external consumer are under `/private/tmp` and are verification fixtures, not delivered artifacts. The issued prompt, slice plan, ledger and this slice-root report are first-class records. CC proposes this candidate for independent CDC review. All six ledger rows remain open; independent reproduction, acceptance and the required retrospective are pending.

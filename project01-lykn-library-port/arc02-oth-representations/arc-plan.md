@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.10
+version: 1.12
 depends-on: [arc01-core-theory]
 ---
 
@@ -25,7 +25,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Initial3ec20b9/correction01 b1cbd9d/correction02 c43325a0 independently RETURN; correction03/refinement3of5 ISSUED atf4797c4f, SAME LunaCC PhaseI READ-ONLY intake ACTIVE; exact2-test eventual scope, allsource/native HELD, no acceptance |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Initial3ec20b9/correction01 b1cbd9d/correction02 c43325a0 independently RETURN; correction03/refinement3of5 exact2-test candidate303abe3d proposed complete; CC fully released S/native and P-only records; CDC committed-candidate independent review next; no acceptance |
 | 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks | Planned; detail after01 |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
@@ -82,3 +82,7 @@ N01 wrong generated npm Apache/upstream metadata despite exact original MIT and 
 - 2026-12-14 v1.9 — Correction02 exact5 c43325a0/doer close2ebf8593 receives proof-only RETURN for remaining explicit B/D/E cells after complete2594-LF focused-test/current677-LF wire inspection; source selector/label fixed, no new runtime defect. Prepare exact2-test correction03 with literal per-family/per-field rows and inside-string rawcontrol positive/negative; preserve native interruption/stale-task recovery, intake qualifications and alloriginalscope/gates. Both roles released source/native/CC P records, no process; no grant follows preparation. No architecture/decomposition change; allthree slices/actual composition/NEW fresh gate remain.
 
 - 2026-12-14 v1.10 — Root committed exact5 proof-only RETURN/correction03 packetf4797c4f, verified clean c433 source/originalcriteria/preservedpredecessors. CDC actually dispatched preserved iteration03 to SAME selected LunaCC, refinement3/5, PhaseI READ-ONLY only with existing execution append. No source/native transfer or acceptance; exact2-test eventual scope/current bounded concordance and separate Root grant required, no second intake after grant. Whole authorized Arc02 remains endpoint.
+
+- 2026-12-14 v1.11 — Actual correction03 qualified intake/current-data concordance committed1f41ace7; Root explicitly granted SAME LunaCC sole source/native/build/test/loader custody for preserved f479 exact2-test correction3/5, delivered by actual followup_task with receipt-before-work. No second intake after grant, no production repair/acceptance. Root allGit/setup; CDC no concurrent loader. All original whole-Arc02/final-fresh-gate obligations remain.
+
+- 2026-12-14 v1.12 — Correction03 exact2-test candidate303abe3d committed after actual full source/native release; same CC separately completed and released P-only four-record closeout. All148/modes/task/stage gates remain doer-attested pending CDC independent reproduction. No new source-form or missing B/D/E cell found in complete committed delta; no acceptance or architecture/scope/decomposition change. Original RETURNs, actual custody/locator/process observations and whole-Arc02 obligations preserved.
