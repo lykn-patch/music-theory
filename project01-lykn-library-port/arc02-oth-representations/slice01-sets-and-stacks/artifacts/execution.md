@@ -488,3 +488,109 @@ The shorthand `P 8195...` in the preceding audit means the full actual cutoff `P
 - **Item3, retained-identical at P `8195eb917d9143ca5e63713c2ed85804630a6ae5`, S `b1cbd9d67dce68d7fe366788d46de21759fa72c7`:** complete current bodies of `oth-intervals.lykn`, `oth-errors.lykn`, `pc-chord.lykn`, `oth-wire.lykn`; complete `oth_sets_test.lykn`, `oth_wire_test.lykn`, `mod.lykn`, and `examples/oth-sets-and-stacks.lykn`; README OTH prose 2156–2235 and complete task fence 2219–2805; `public_consumer_test.lykn` OTH imports/tests and `public-value`/`public-error` definitions, with test ranges 1–140 and 410–501; `json-reader.lykn` 1–440; protected `core-wire.lykn` 1–245 plus `wire-string-value` through its end at line246. This recovery actually loaded the affected wire function 155–171 and the required core-wire helper span1–246. The correction relies on the existing public facade/task contracts and the one source-tail selector, not on any reclassified full-body reload.
 - **Item4, retained-identical at correction02 PhaseI cutoff P `8195eb917d9143ca5e63713c2ed85804630a6ae5`, immutable R `b5fc62a80ecf242abe8596e52b31655f44e3589a`:** `docs/skills/library/SKILL.md` and guide `05-oth-sets-and-stacks.md` complete; `quintal/stack.rs` 1–277, `quintal/error.rs` 1–49, `quartal/error.rs` 1–92, `quartal/interval.rs` 1–49, `quartal/conversion.rs` 1–14; `quintal/types.rs` required raw tuple/PcChord plus validated Serde body 1–168 and `quartal/types.rs` raw tuple 1–29; the complete `from_stacked_fourths`/`pure_quartal_stack` definitions with their imports/error types; `quintal/test_stack_contract.rs` 1–607, `quintal/test_types.rs` 1–250, and `quartal/test_types.rs` 1–196. Exact locked Serde spans actually read at that cutoff: `serde_core-1.0.230/src/de/impls.rs` 129–165 and 285–450; `serde_derive-1.0.230/src/de/enum_externally.rs` 1–213; `de/struct_.rs` 50–155 and 230–365; and the `de.rs` `deserialize_seq` definition 450–553. These are actual earlier reads at the named pins, not new reads or claims about broader later-owner behavior.
 - **Item5 scope split:** loaded in this recovery are framework `SKILL.md` 1–587, posture 1–253, structural-pulls 1–64, collaborative-rights 1–42, methodology Notes/Roles 26–157 and Autonomous Mode 330–554, T `SKILL.md` 567–602, and guide09 Anti-Patterns IDs14–17 at 247–344. Retained-identical at correction02 PhaseI cutoff P `8195eb917d9143ca5e63713c2ed85804630a6ae5` are prompt-authoring 1–532; work-verification guides01,02,05 complete; testing guides01,03 complete; PM README1–232, PM02 302–end and PM03 202–256. Retained-identical at correction01 PhaseI cutoff P `3c1fc5dff1a5ef5d2eb4e4dc47834b24d1cddc2f` are full T Lykn `SKILL.md` 1–808 and host-contract v2 1–79; philosophy.md 1–97; guide09 preamble/IDs01–17; guide01 core-idioms IDs14–19,22,26,31,32; guide02 API-design IDs01–04,06–11; guide05 type-discipline IDs05–08,12–15; guide10 project-structure IDs08–14; guide15 Lykn CLI IDs02–04d,05–06; and guide16 testing IDs01,02,05,06,11,15. Their actual earlier cutoffs remain evidence; only the operative contracts stated in the preceding audit are carried forward here. PM04 and work-verification03 are conditional and remain untriggered.
+
+## Correction02 PhaseII grant receipt — 2026-12-14
+
+Root transferred the exact three-path P intake/concordance packet by commit `8b6ae7e7d06803fc132e39187b632d59741c3581` (P clean). Root independently confirmed S `release/0.1.x` at clean commit `b1cbd9d67dce68d7fe366788d46de21759fa72c7` with empty index, then explicitly granted `/root/lykn_arc02_cdc/oth_cc` sole S/source/native/build/test/loader custody for the preserved committed `cc-prompt-iteration02.md` correction02/refinement2-of-5, limited to exactly these five existing product paths: `packages/music-theory/oth-wire.lykn`, `test/oth_sets_test.lykn`, `test/oth_wire_test.lykn`, `examples/oth-sets-and-stacks.lykn`, and `README.md`. Root retains all Git/index/ref/worktree/toolchain setup. Native commands, when run, require the pinned S or actual external-consumer cwd, `PATH=/tmp/lykn-music-theory-toolchain-99a09c7f/build/debug:/tmp/lykn-music-theory-toolchain-99a09c7f/runtime:$PATH`, and `DENO_DIR=/tmp/lykn-music-theory-toolchain-99a09c7f/deno-cache`; no raw Deno/Node or source/native bypass. Arc02 and all six slice rows remain open; no acceptance or closeout follows from this grant. This receipt precedes all source/native/build/test/loader work.
+
+
+## Correction02 implementation and final source/native evidence — 2026-12-14 America/Chicago
+
+### Current source pin, scope, and release
+
+Root committed the exact five-path correction02 candidate as S `release/0.1.x` commit `c43325a0989e562b35b5705f34b922b5deb7abdf`; Root reports the source worktree clean and index empty. This candidate is unaccepted and remains for CDC's independent review. Its five product paths are exactly `README.md`, `examples/oth-sets-and-stacks.lykn`, `packages/music-theory/oth-wire.lykn`, `test/oth_sets_test.lykn`, and `test/oth_wire_test.lykn`. `git diff --check` passed before Root committed; the observed status contained exactly those five modified paths. No source path outside the allowlist was edited. All Lykn processes had ended before full source/native custody was released.
+
+The production edit is limited to the existing `wire-raw-model-node` final value-position `if` becoming `?` in `oth-wire.lykn`; no public API, parser/helper, or musical semantics changed. The example and README each replace only the inaccurate label “same traversal” with “same projected set”. Root independently checked that the other twelve README fences remain byte-identical and the final complete example equals the new complete README task fence: 15,337 bytes, SHA-256 `4795d4408ca49bb17de5087b93a36ad91866346e97ccf3f8e0acc445ae512244`.
+
+### Test changes and actual focused cases
+
+`test/oth_sets_test.lykn` adds exact independent contracts for all 495 unordered sets and reverse-of-expected-quintal paired Quartal walks; the asymmetric Q5/Q4/paired selector witness; numeric chord/tuple comparison versus lexical order; traversal and kind key identity; copied ownership and persistent guards; raw byte tuple legality separate from factories; all six factory valid baselines and primitive, arity, dense-byte, numeric, root/kind, duplicate, PC-range, cardinality and step-precedence controls; full source error family/payload checks; all six error conversions; every passive error equality payload/family; and identity-preserving nested Stack causes through Quartal wrappers.
+
+`test/oth_wire_test.lykn` adds mutable own-field baselines and encoders for all four model types, all supported map/sequence/enum/error shapes and exact target failures, strict model versus passive inner-map policy, valid-domain passive diagnostics that need not trigger their named failure, byte/i16/safe-Number/u64 frontiers including adjacent BigInt values, nested-cause identity, ignored depth-513 alternating JSON, opaque unknown values, typed escaped-key rejection, known duplicates, Unicode/lexical/invalid JSON controls, and encoder copy/forgery behavior. The actual focused test names and case-level suite output are retained in this record's command transcript summary: sets 13/13 and wire 15/15, total 28/28.
+
+One test-oracle attempt expected an exact three-field `IllegalStep` sequence to fail. The source accepts that exact struct sequence, so the invalid expectation was removed; the exact short and extra-width cases remain negatives. This was a fixture/oracle correction within the issued assignment, not a product behavior change. Earlier positive ignored-passive fixture placement was also corrected: the escaped lone-surrogate key/value belongs inside an ordinary ignored `extra` value, while the same direct typed unknown-key form is retained as an exact `StackError` rejection. No parser/core-wire semantic repair was made.
+
+### Focused OTH test names on final formatted test bytes
+
+The focused 28/28 output contains these exact test names:
+
+**Sets (13):**
+
+1. `all 495 unordered sets match independent quintal and quartal walk oracles`
+2. `ordered witness distinguishes quintal, independent quartal, and paired dual`
+3. `comparators use numeric model order and stacks retain their supplied traversal`
+4. `factories copy caller arrays and queries cannot mutate stored state`
+5. `raw tuples retain bytes independently of legality and convert in reverse order`
+6. `raw tuple comparators use numeric tuple order`
+7. `validated queries reject malformed shapes in either argument position`
+8. `constructor precedence and passive source error fields stay exact`
+9. `tuple and set factory ingress reports exact fields and checks dense byte domains`
+10. `all six factories preserve valid baselines and full byte-ingress precedence`
+11. `all six quintal errors convert to quartal with their full payloads`
+12. `passive error equality distinguishes every source payload and family`
+13. `all Stack causes preserve identity through Quartal wrappers`
+
+**Wire (15):**
+
+1. `OTH values encode in canonical Rust wire shapes and round trip`
+2. `raw interval structures preserve any byte tuple on the wire`
+3. `all four own-field models accept mutable query values without mutating callers`
+4. `wire decoders reject malformed shapes, unknown fields, and invalid numbers`
+5. `OTH error wire adapters preserve nested identity and numeric boundaries`
+6. `all passive OTH error variants retain family, fields, display, and wire shape`
+7. `error decoders distinguish target mismatch, invalid domain input, and wire shape`
+8. `passive error payloads need valid domains but need not trigger their named failure`
+9. `unit errors accept singleton null and struct errors accept exact field sequences`
+10. `passive error inner maps ignore unknowns but enforce known fields and sequence width`
+11. `all OTH decoder primitive and raw Unicode errors preserve the input channel`
+12. `model and vocabulary decoders accept both documented shapes and reject strict extras`
+13. `every owned OTH wire shape rejects malformed structure at its exact target`
+14. `wire integer frontiers preserve exact byte, i16, safe Number, and u64 values`
+15. `escaped known duplicates fail while passive unknown values remain opaque`
+
+### Final normal gates
+
+All commands used the pinned Lykn binary and `DENO_DIR=/tmp/lykn-music-theory-toolchain-99a09c7f/deno-cache`, with `PATH=/tmp/lykn-music-theory-toolchain-99a09c7f/build/debug:/tmp/lykn-music-theory-toolchain-99a09c7f/runtime:$PATH`, from S except the actual external-consumer commands. On final source/test/docs bytes: `lykn fmt --check` and `lykn check` covered all 44 discovered `.lykn` files; recursive `lykn lint packages test examples` reported no findings across 44; `lykn build` passed; focused OTH tests passed 28/28; `lykn test` passed 141/141; `lykn test --docs README.md --compile-only` reported 10 generated README fence tests, 10 passed and 0 skipped; and each of the eight checked-in examples ran successfully. The exact final README OTH task was separately extracted and run from S.
+
+### Stripped mode, interruption, recovery, and complete final task proof
+
+The first aggregate proof driver was `/private/tmp/lykn_oth_mode_proof.py`, with full output in `/private/tmp/lykn_oth_mode_proof_run.log`. It individually compiled each of the 20 package `.lykn` sources using `--strip-assertions` into its same normal `target/lykn/build/music-theory/<module>.js` path. The stripped full suite passed 141/141; it ran the current actual example and the then-existing extracted README task successfully; it captured all 20 stripped post-loader hashes. It entered its explicit `finally` and began normal same-path restoration; the captured log shows successful restoration of `chord-recognition.js` and `chord.js`, then ends at the header `NORMAL RESTORED full tests: lykn test`. There is no subsequent command output, process exit marker, traceback, or attributable failure diagnostic in that log. A process check afterwards found no Lykn process. Therefore the aggregate's restored test/task tail is recorded as uncaptured, not as a complete aggregate success.
+
+I then explicitly recompiled all 20 sources normally to those same paths. A hash comparison against the aggregate's pre-strip normal baseline found 20/20 exact matches. The restored normal full suite separately passed 141/141; the source example and then-current extracted README task also ran successfully. Afterward I noticed that `target/lykn/readme-oth-task.lykn` was a stale generated copy (15,333 bytes, old “same traversal” assertion label), although the current checked-in README and example both already contained the corrected label. I re-extracted the final README fence; it is now byte-identical to the example at 15,337 bytes and SHA-256 above. The earlier stale-task attempt is preserved here and is not counted as final-byte README evidence.
+
+For the exact final task bytes, a separate bounded driver with an explicit Python `try/finally` individually stripped all 20 actual package sources to the same paths, ran the final example and freshly extracted final README task successfully, recorded all 20 post-loader stripped hashes below, and in `finally` normally recompiled all 20 to the same paths. It verified 20 normal outputs exactly match the pre-run normal baseline. The final example and final README task also passed from normal restored S output and from the new external consumer. A detached aggregate retry was attempted after the first interruption but produced an empty log and no running process; it is not evidence and did not affect the restored outputs.
+
+| Module output | Stripped post-loader SHA-256 | Normal baseline = restored/post-loader SHA-256 |
+|---|---|---|
+| `chord-recognition.js` | `2364f6f8fecd11a715037ffd133d7b13e95d162c3f120ac63b5cb1c1c93a5f87` | `579c489c3588c61cc5a59cf8534b05e8c40c898fb599f78158da43c8d6e5d3d0` |
+| `chord.js` | `0c192bcbc01cfd34ddeb3a00775762a57129c2373c21d886373ef4dbafb5e037` | `02f350553b517cdbbed998e4948a85f57241ddeda6938df886c605bf2572eea2` |
+| `contextual-pitch.js` | `dc2ea5024b9d23ffde6e06de8e67188f5ac653bcca31315a964b88727eac24f5` | `d2a20b9b68a3a646e30127309f8dd0062c975eae9c8f82b1487e156632283662` |
+| `core-wire.js` | `231e90d69e12057e0b947d3af6307fa7a3c911b62dc3dec8d634c6ca74193e04` | `a37b70f16964c617178578f2ecfd1bc6dd1c1d71cffd42a04ab412edb85c2336` |
+| `errors.js` | `d7b096fa6d9f301497866e160ed9f941dce2e614c4f2bf7803af53b16d31cabd` | `d460f1e3df8f48f1d7ef2ffd2acf6283bf7e94f0c84e244c0fbb942c02a94ce8` |
+| `interval.js` | `c492f87ffcce93b5e0dd9ad116d23b95297939848316c889eb0e944b924b621c` | `f4b6a2752d659ce9916fbdba5f4ac4a45813c911fbc5082a7cc40f23b6b652df` |
+| `json-reader.js` | `c00fa5e8ffccd9794f4315d0004cf7ea601eafcdb9e747e1283e0fb1d5958570` | `8e9f4f319abe087d9cf8b4a8c8c176cecad5c865a4b5c103cd59bf358631fbab` |
+| `key-signature.js` | `73daf510c42eff5e93825d3ceb25ec57fc20e925988ba15a516d15be07804b52` | `c3b549a32402d850b7054da5dc0a84235af5039e8eb86d81f028e8f9fc5ad5a3` |
+| `mod.js` | `fd203f3a3f6bdbfedad57fa74851807a6c6b72814e2cf013dab7a6ff5f330de7` | `fd203f3a3f6bdbfedad57fa74851807a6c6b72814e2cf013dab7a6ff5f330de7` |
+| `note.js` | `7faf063667b776bcdad531bfa65b79a0fdb639a1ea898c154d52645d50de608f` | `bcba55440a7208682918cb6b33b2df4208f0ac3c1fb8cd1dbb455b5271683f3f` |
+| `notes-output.js` | `855d61434aa5eab4f3081dfdfc2c1ed625809dc1a8550d9ce14367ff0211e804` | `9f7b47f19d08bb9db2a02771a0c6758295cd32a4ac4e83bb561645a92766697e` |
+| `oth-errors.js` | `e9d89f3a2375ed17201dc085da72ddeedbba4d85b59ea08dcc8558112c78f00c` | `6e54f66f3f5087845b8f9ddf9679d62efa88990bf78840c1a936dc4a005fc9ba` |
+| `oth-intervals.js` | `4d00a03437b86bd3ec33e8c667836062e6bf6e4330b0895b9033ebaf53626841` | `a031e01207738d9b8760015756f99956dc27fd6a4932bc506f943b76e1b2e7f2` |
+| `oth-wire.js` | `522077f967061514683697e55740463ebf634ca406a3fcc161ef35703223eecb` | `555921026d6c1d5a0350aa794c68e8677cec2918aad55d4041d4fa7bb6162e19` |
+| `pc-chord.js` | `5643db871a107bb84b3971f3f71f1ff8925036d2f054988c3d2de5282dee9737` | `5f18b0ebb6ab61de2f0fd8515d488b5d6e93dc0e6c63f9bdadc57298d9916e95` |
+| `pitch.js` | `ef2916affcc04ad4ee43f7f25fe91f5b0f0850537f3df0d164d1bba3a5399a79` | `afbbdfbc5c39a65bee8202dc8be736c17bdad982af78cd9269fbe17cfb128185` |
+| `result.js` | `3d76067ed4ad1974186ead8a3981962543fdae97f303979cfd72c6f1bc3ea317` | `3d76067ed4ad1974186ead8a3981962543fdae97f303979cfd72c6f1bc3ea317` |
+| `scale-recognition.js` | `615e3e7dc52d3e9583596aa3ba2652a68610ffef528e34ace59964f2a9f52961` | `4a56cabac337add731ebf7981768dec1201d4b129c65a0b0c8f31811953907c9` |
+| `scale-vocabulary.js` | `b379b273885feeaa2c573b8527b362c1627f8abbb70af55be968eadcc30e4d2b` | `382671f390fb8f6214f2eb68341e849387da0b8a6cf0fe6a5f6c5384cc0d600f` |
+| `scale.js` | `0830242b22b04ebf2d0fd13b015270f3a8c7ddbff114057c6a71a9b9502cd026` | `cd0ca55acd087d18b4c66b6b0d893eebdbbc2b3254015b8983b46617f0cc8f2b` |
+
+### Normal distribution, external task, and inherited limits
+
+`lykn dist` passed against normal restored sources. The staged package contains 45 files: 20 JavaScript modules, 20 declaration files, README, LICENSE, package metadata, Deno manifest, project metadata, and `.build-stamp`. A read-only scan of all 20 staged JavaScript files found every relative import/re-export edge resolves to a staged file; no missing local edge was found. The package public map exports only `.` to `./mod.js`, which exists. Staged README and LICENSE each compare byte-for-byte with current source. The 20 generated `.d.ts` files total 652 bytes and are only forwarding `export *` stubs; this does not prove a typed facade.
+
+The pinned SDK-produced npm metadata declares Apache-2.0 while the source/staged LICENSE is MIT. This is the inherited N01/P06/Arc06 metadata limitation and has no supported source override within this correction. No package metadata, SDK, generated output, declaration, sibling, or host repair is authorized or claimed; no release-ready, TypeScript-facade, or host-compatibility claim follows.
+
+A new outside-source consumer at `/private/tmp/lykn-oth-refinement02-external-20261214` contains only an import-map entry from `music-theory` to the staged package's absolute public `mod.js`, plus exact copies of the complete example and final README task. From that consumer cwd, `lykn check example.lykn readme-task.lykn` passed and each task ran successfully with the pinned command environment. The README task copy was refreshed only after final fence extraction; its final byte identity and digest match the example as stated above.
+
+### P custody release
+
+The exact5 source commit and all source/native evidence above are proposed-done only. Root owns Git/index/ref/setup. CC fully released all S/source/native/build/test/loader custody before this P-only closeout; no native process was started during P work. This record preserves initial and correction01 RETURNs, correction02 intake corrections, the test-fixture recovery, the stale generated-task discovery, the aggregate interruption with its uncaptured exit, the interim two-module restoration and later complete 20-module restoration. CDC's independent committed-candidate review, acceptance, arc-plan close-time decision, and retrospective remain pending; all six ledger rows stay `open`.
