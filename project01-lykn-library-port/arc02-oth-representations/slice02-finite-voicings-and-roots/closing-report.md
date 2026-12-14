@@ -1,3 +1,5 @@
+> CURRENT INDEPENDENT DISPOSITION: correction03 ACCEPT at `4c590b7b7cb3ede0c6bcddd82cf0cd00972d88e6`; all six original rows DONE, affected A01 revalidation ACCEPTED, actual CDC retrospective complete. The doer proposals and earlier failed candidates below remain historical evidence.
+
 # Slice02 doer closeout report — 2026-12-14
 
 > **Current correction03 closeout:** Root reports exact-two-test candidate `4c590b7b7cb3ede0c6bcddd82cf0cd00972d88e6` (parent `152b0fbe9bf6e659f66abd7f57d85eb4e9a6ad2b`), committed with both trailers and unaccepted. Source/native custody is fully released. The four P closeout records are now COMPLETE and FULLY released; all six Slice02 ledger statuses remain OPEN, CDC acceptance/actual retrospective remain pending, and no process is owned. The initial0/5 and correction01/02 sections below remain historical doer reports.
@@ -195,3 +197,8 @@ The first outside summary's `all_declaration_forwarders_match:false` is preserve
 | S06 | This current candidate report and bounded P-record closeout are supplied; independent acceptance and actual retrospective remain pending. | OPEN |
 
 No row is accepted by this report. The current candidate remains unaccepted; no material plan change is proposed. Whole Arc02 still requires Slice03, actual composition, a NEW independent fresh final gate, CDC's actual retrospective and formal close. No host compatibility, typed facade, publication, or release claim is made.
+
+
+### Independent close reconciliation
+
+CDC performed the actual independent committed-source review and complete native floor, not an upgrade of the preceding doer attestation. See cdc-verification.md final correction03 verdict and cdc-retrospective.md. All original rows are DONE; all significant attempts, unavailable historical detail, corrected claims and custody history remain preserved. No Arc02 higher-scale composition/final gate or project acceptance is inferred.

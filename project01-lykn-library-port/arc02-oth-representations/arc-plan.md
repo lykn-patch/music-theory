@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.20
+version: 1.21
 depends-on: [arc01-core-theory]
 ---
 
@@ -25,8 +25,8 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Historical source303abe3d independent ACCEPT/all6 original rows DONE/actual retrospective preserved; CURRENT affected A01 ownership/error/guard revalidation OPEN within02 correction01 |
-| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial/correction01 candidates independently RETURNED; ea7538 static review complete, exact-six correction02/refinement2of5 ISSUED391bd15c; correction02 exactSIX candidate152b0fbe committed UNACCEPTED after FULLsource/native release. P-only own4 closeout COMPLETE/FULLYreleased/no process; CDC staticRETURN four test-proof gaps, no independent native floor. Root approved exact TWO-test correction03/refinement3of5; current author readiness complete; prompt ISSUED96a80f85; actual bounded intake released and CDC-concordant with ledger criteria-versus-Evidence metadata qualified. C3 exact two-test candidate4c590b7b committed UNACCEPTED after full source/native release. All four P closeout records COMPLETE/FULLY released/no process; CDC committed static review finds four repairs present, native floor held until Root packet/explicit review grant. All acceptance/retro OPEN |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Historical303abe acceptance intact; current affected dependency revalidation independently ACCEPTED at4c590b7b; A01 DONE |
+| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | CLOSED; all6 original rows independently ACCEPTED at4c590b7b after correction03, complete native proof and actual CDC retrospective; A02 DONE |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
 Each slice is a usable public increment with tests/docs, its owned serialization and error behavior, not an evidence-only phase. Detailed future trees/prompts are not pre-created. Sizing leaves source/review/refinement headroom; actual growth may justify tracked re-slicing without losing any obligation. Five corrective iterations per slice; preserve initial `cc-prompt.md` and numbered siblings.
@@ -149,3 +149,10 @@ Correction03 candidate4c590b7b7cb3ede0c6bcddd82cf0cd00972d88e6 — Root committe
 
 
 C3 closeout handoff complete — actual four P records fully released/no process; complete new record deltas read, current headers normalized only. Candidate4c590b7b remains unaccepted with static requirements satisfied; native independent proof awaits Root's exact eight-path packet and explicit sole review transfer. Existing design includes only authorized nonbinding/unopened Slice03 source preparation. No status/criterion closure, product edit or loader action.
+
+
+## Slice02 independently accepted — 2026-12-14 v1.21
+
+All six original Slice02 rows independently ACCEPTED at source4c590b7b; actual CDC retrospective supplied. The complete271-command floor reproduces189/0 in normal/stripped/restored modes,49 source static checks,11 docs0skip, exact22 same-path restoration, RAW tasks and stage/new public-only consumer. Current A01 affected dependency revalidation is DONE, preserving historical303abe acceptance. A01/A02 DONE; A03–A06 OPEN. No architecture/decomposition/resequencing change is needed. Next is authorized Slice03, then actual arc-scale composition/method reconciliation and NEW separate fresh selected Sol6.1/high final gate before formal close. All9 project rows and inherited later owners/package/host limits remain OPEN. CDC fully releases native/source/loaders/stage/consumer custody with no owned process and restored normal outputs; Root owns Git/setup.
+
+- 2026-12-14 v1.21 — Actual Slice02 independent acceptance/retro and current A01 revalidation; remaining03/composition/fresh-final/formal-close obligations preserved.
