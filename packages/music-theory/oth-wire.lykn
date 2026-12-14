@@ -43,6 +43,17 @@
     make-pc-chord
     make-pc-stack))
 
+(import
+  "./voiced-chord.js"
+  (VoicedChord copy-validated-voiced-chord make-voiced-chord voiced-chord-shape?))
+
+(import
+  "./quartal-voiced-chord.js"
+  (QuartalVoicedChord
+    copy-validated-quartal-voiced-chord
+    make-quartal-voiced-chord
+    quartal-voiced-chord-shape?))
+
 (exports
   encode-pc-chord
   decode-pc-chord
@@ -55,7 +66,11 @@
   encode-oth-vocabulary
   decode-oth-vocabulary
   encode-oth-error
-  decode-oth-error)
+  decode-oth-error
+  encode-voiced-chord
+  decode-voiced-chord
+  encode-quartal-voiced-chord
+  decode-quartal-voiced-chord)
 
 (bind WIRE-STACK-KINDS (Object:freeze (array "quintal" "quartal")))
 
@@ -673,5 +688,79 @@
       (= family "Stack")
       (decode-stack-error-node prepared:value)
       (decode-family-error-node family prepared:value)))
+  (if (= value null) (return (invalid-wire-result target)))
+  (Ok value))
+
+(func
+  wire-physical-chord-node
+  :args
+  (:object node :string target :boolean quartal?)
+  :returns
+  :any
+  :body
+  (bind fields (wire-fields node (array "pitches") true (array)))
+  (if (not fields:valid?) (return null))
+  (bind values (decode-pc-array (get fields:values 0) 4))
+  (if (= values null) (return null))
+  (bind
+    result
+    (? quartal? (make-quartal-voiced-chord values) (make-voiced-chord values)))
+  (if (= result:tag "Err") (return null))
+  (?
+    quartal?
+    (copy-validated-quartal-voiced-chord result:value)
+    (copy-validated-voiced-chord result:value)))
+
+(func
+  encode-voiced-chord
+  :args
+  (:object value)
+  :returns
+  :string
+  :body
+  (if
+    (not (voiced-chord-shape? value))
+    (throw (new TypeError "Expected a valid VoicedChord value")))
+  (bind copied (copy-validated-voiced-chord value))
+  (JSON:stringify (obj :pitches copied:pitches)))
+
+(func
+  decode-voiced-chord
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind target "VoicedChord")
+  (bind prepared (wire-prepare text target))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind value (wire-physical-chord-node prepared:value target false))
+  (if (= value null) (return (invalid-wire-result target)))
+  (Ok value))
+
+(func
+  encode-quartal-voiced-chord
+  :args
+  (:object value)
+  :returns
+  :string
+  :body
+  (if
+    (not (quartal-voiced-chord-shape? value))
+    (throw (new TypeError "Expected a valid QuartalVoicedChord value")))
+  (bind copied (copy-validated-quartal-voiced-chord value))
+  (JSON:stringify (obj :pitches copied:pitches)))
+
+(func
+  decode-quartal-voiced-chord
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind target "QuartalVoicedChord")
+  (bind prepared (wire-prepare text target))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind value (wire-physical-chord-node prepared:value target true))
   (if (= value null) (return (invalid-wire-result target)))
   (Ok value))

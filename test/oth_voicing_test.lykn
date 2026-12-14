@@ -1,0 +1,1360 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (Ok
+    Err
+    make-pc-chord
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    make-voiced-chord
+    voiced-chord-equal?
+    compare-voiced-chords
+    voiced-chord-interval-structure
+    voiced-chord-pitch-classes-in-voice-order
+    voiced-chord-adjacent-intervals-upward
+    voiced-chord-pitches-descending
+    voiced-chord-signed-intervals-descending
+    voiced-chord-to-pc-chord
+    quintal-root
+    make-quartal-voiced-chord
+    quartal-voiced-chord-from-voiced
+    quartal-voiced-chord-to-voiced
+    quartal-voiced-chord-equal?
+    quartal-voiced-chord-adjacent-intervals-upward
+    quartal-voiced-chord-to-pc-chord
+    from-stacked-fourths-voiced
+    quartal-root
+    from-stacked-fourths
+    pure-quartal-stack))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "expected Ok with own value")))
+  result:value)
+
+(func
+  error-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error "expected Err with own error")))
+  result:error)
+
+(func
+  root-mod-step
+  :args
+  (:number a :number b)
+  :returns
+  :number
+  :body
+  (% (+ (- b a) 12) 12))
+
+(func
+  root-legal-walk?
+  :args
+  (:array walk)
+  :returns
+  :boolean
+  :body
+  (for-of
+    index
+    (array 0 1 2)
+    (bind step (root-mod-step (get walk index) (get walk (+ index 1))))
+    (if (or (< step 6) (> step 8)) (return false)))
+  true)
+
+(func
+  root-lex-less?
+  :args
+  (:array a :array b)
+  :returns
+  :boolean
+  :body
+  (for-of
+    index
+    (array 0 1 2 3)
+    (bind av (get a index))
+    (bind bv (get b index))
+    (if (< av bv) (return true))
+    (if (> av bv) (return false)))
+  false)
+
+(func
+  oracle-selection
+  :args
+  (:array pcs :string _family)
+  :returns
+  :any
+  :body
+  (bind best (cell null))
+  (for-of
+    i
+    (array 0 1 2 3)
+    (for-of
+      j
+      (array 0 1 2 3)
+      (for-of
+        k
+        (array 0 1 2 3)
+        (for-of
+          m
+          (array 0 1 2 3)
+          (if
+            (and (!= i j) (!= i k) (!= i m) (!= j k) (!= j m) (!= k m))
+            (do
+              (bind walk (array (get pcs i) (get pcs j) (get pcs k) (get pcs m)))
+              (if
+                (and
+                  (root-legal-walk? walk)
+                  (or (not (express best)) (root-lex-less? walk (express best))))
+                (reset! best walk))
+              null)
+            null)))))
+  (express best))
+
+(func
+  voicing-oracle
+  :args
+  (:array walk :number octave)
+  :returns
+  :array
+  :body
+  (bind pitches (array (+ (* 12 (+ octave 1)) (get walk 0))))
+  (for-of
+    index
+    (array 0 1 2)
+    (bind step (% (+ (- (get walk (+ index 1)) (get walk index)) 12) 12))
+    (pitches:push (+ (get pitches index) step)))
+  pitches)
+
+(func
+  assert-oracle-root
+  :args
+  (:object result :array walk :number octave :string family)
+  :returns
+  :any
+  :body
+  (bind expected (voicing-oracle walk octave))
+  (bind first-out (cell null))
+  (for-of
+    (array voice pitch)
+    (expected:entries)
+    (if
+      (and (= (express first-out) null) (or (< pitch 0) (> pitch 127)))
+      (reset! first-out (obj :voice voice :pitch pitch))))
+  (do
+    (if
+      (express first-out)
+      (do
+        (bind error (error-of result))
+        (is-equal
+          error
+          (obj
+            :tag
+            "MidiPitchOutOfRange"
+            :family
+            family
+            :voice
+            (get (express first-out) "voice")
+            :pitch
+            (get (express first-out) "pitch"))))
+      (is-equal (get (value-of result) "pitches") expected))
+    null))
+
+(func
+  pitches-in-midi-range?
+  :args
+  (:array pitches)
+  :returns
+  :boolean
+  :body
+  (for-of pitch pitches (if (or (< pitch 0) (> pitch 127)) (return false)))
+  true)
+
+(func
+  assert-invalid-input
+  :args
+  (:object result :string field :any value :string expected)
+  :returns
+  :any
+  :body
+  (bind error (error-of result))
+  (is-equal
+    error
+    (obj :tag "InvalidInput" :field field :value value :expected expected))
+  (is-equal (Object:hasOwn error "tag") true)
+  (is-equal (Object:hasOwn error "field") true)
+  (is-equal (Object:hasOwn error "value") true)
+  (is-equal (Object:hasOwn error "expected") true)
+  (is-equal (Object:is error:value value) true)
+  (is-equal (Object:isFrozen error) true)
+  null)
+
+(test
+  "physical carriers preserve ascending MIDI, repeated PCs, and owned views"
+  (bind supplied (array 48 54 61 69))
+  (bind chord (value-of (make-voiced-chord supplied)))
+  (is-equal chord:tag "VoicedChord")
+  (is-equal chord:pitches (array 48 54 61 69))
+  (is-equal (Object:isFrozen chord) true)
+  (is-equal (Object:isFrozen chord:pitches) true)
+  (is-equal (Object:isFrozen supplied) false)
+  (Reflect:set supplied 0 12)
+  (is-equal chord:pitches (array 48 54 61 69))
+  (is-equal
+    (get (voiced-chord-interval-structure chord) "intervals")
+    (array 6 7 8))
+  (is-equal (voiced-chord-pitch-classes-in-voice-order chord) (array 0 6 1 9))
+  (is-equal (voiced-chord-adjacent-intervals-upward chord) (array 6 7 8))
+  (is-equal (voiced-chord-pitches-descending chord) (array 69 61 54 48))
+  (is-equal (voiced-chord-signed-intervals-descending chord) (array -8 -7 -6))
+  (is-equal
+    (Object:isFrozen (voiced-chord-pitch-classes-in-voice-order chord))
+    true)
+  (is-equal (Object:isFrozen (voiced-chord-adjacent-intervals-upward chord)) true)
+  (is-equal (Object:isFrozen (voiced-chord-pitches-descending chord)) true)
+  (is-equal
+    (Object:isFrozen (voiced-chord-signed-intervals-descending chord))
+    true)
+  (is-equal
+    (voiced-chord-equal?
+      chord
+      (obj :tag "VoicedChord" :pitches (array 48 54 61 69) :extra "ok"))
+    true)
+  (is-equal
+    (compare-voiced-chords
+      chord
+      (value-of (make-voiced-chord (array 50 54 61 69))))
+    -1)
+  (is-equal (compare-voiced-chords chord chord) 0)
+  (bind repeated (value-of (make-voiced-chord (array 0 12 24 36))))
+  (is-equal repeated:pitches (array 0 12 24 36))
+  (is-equal
+    (error-of (voiced-chord-to-pc-chord repeated))
+    (obj :tag "DuplicatePitchClasses" :family "Quintal"))
+  (bind non-oth (value-of (make-voiced-chord (array 0 1 2 3))))
+  (is-equal
+    (get (voiced-chord-interval-structure non-oth) "intervals")
+    (array 1 1 1))
+  (is-equal (voiced-chord-pitches-descending non-oth) (array 3 2 1 0)))
+
+(test
+  "physical constructors preserve byte, MIDI, and order failure priority"
+  (bind malformed (array 128 1 2 256))
+  (bind invalid (error-of (make-voiced-chord malformed)))
+  (is-equal
+    invalid
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "pitches[3]"
+      :value
+      256
+      :expected
+      "integer 0..255"))
+  (is-equal (Object:is invalid:value 256) true)
+  (is-equal
+    (error-of (make-voiced-chord (array 128 1 2 3)))
+    (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 0 :pitch 128))
+  (is-equal
+    (error-of (make-voiced-chord (array 0 127 126 255)))
+    (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 3 :pitch 255))
+  (is-equal
+    (error-of (make-voiced-chord (array 0 2 2 5)))
+    (obj :tag "NotAscending" :family "Quintal"))
+  (bind hole (array 0 1 2 3))
+  (Reflect:deleteProperty hole "2")
+  (is-equal
+    (error-of (make-voiced-chord hole))
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "pitches[2]"
+      :value
+      undefined
+      :expected
+      "integer 0..255"))
+  (bind mutable-invalid (obj :marker "caller"))
+  (bind invalid-object (error-of (make-voiced-chord mutable-invalid)))
+  (is-equal invalid-object:tag "InvalidInput")
+  (is-equal (Object:is invalid-object:value mutable-invalid) true)
+  (is-equal (Object:isFrozen mutable-invalid) false))
+
+(test
+  "both physical factories validate exact shapes, every byte cell, and source error families"
+  (for-of
+    malformed
+    (array undefined null 17 "pitches" (obj :pitches (array 48 55 62 69)))
+    (assert-invalid-input
+      (make-voiced-chord malformed)
+      "pitches"
+      malformed
+      "array of 4 bytes")
+    (assert-invalid-input
+      (make-quartal-voiced-chord malformed)
+      "pitches"
+      malformed
+      "array of 4 bytes"))
+  (for-of
+    length
+    (array 0 3 5)
+    (bind wrong-count (array))
+    (for-of
+      index
+      (array 0 1 2 3 4)
+      (if (< index length) (wrong-count:push index)))
+    (assert-invalid-input
+      (make-voiced-chord wrong-count)
+      "pitches"
+      wrong-count
+      "array of 4 bytes")
+    (assert-invalid-input
+      (make-quartal-voiced-chord wrong-count)
+      "pitches"
+      wrong-count
+      "array of 4 bytes"))
+  (for-of
+    invalid-value
+    (array
+      undefined
+      null
+      "1"
+      false
+      NaN
+      Infinity
+      (- Infinity)
+      1.5
+      -1
+      256
+      9007199254740992
+      1n)
+    (for-of
+      position
+      (array 0 1 2 3)
+      (bind generic-pitches (array 48 55 62 69))
+      (bind quartal-pitches (array 48 55 62 69))
+      (Reflect:set generic-pitches position invalid-value)
+      (Reflect:set quartal-pitches position invalid-value)
+      (bind field (template "pitches[" position "]"))
+      (assert-invalid-input
+        (make-voiced-chord generic-pitches)
+        field
+        invalid-value
+        "integer 0..255")
+      (assert-invalid-input
+        (make-quartal-voiced-chord quartal-pitches)
+        field
+        invalid-value
+        "integer 0..255")))
+  (for-of
+    hole-index
+    (array 0 1 2 3)
+    (bind generic-hole (array 48 55 62 69))
+    (bind quartal-hole (array 48 55 62 69))
+    (Reflect:deleteProperty generic-hole (template "" hole-index))
+    (Reflect:deleteProperty quartal-hole (template "" hole-index))
+    (bind field (template "pitches[" hole-index "]"))
+    (assert-invalid-input
+      (make-voiced-chord generic-hole)
+      field
+      undefined
+      "integer 0..255")
+    (assert-invalid-input
+      (make-quartal-voiced-chord quartal-hole)
+      field
+      undefined
+      "integer 0..255"))
+  (for-of
+    pair
+    (array
+      (array
+        (array 128 1 2 3)
+        (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 0 :pitch 128)
+        (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 0 :pitch 128))
+      (array
+        (array 0 127 126 255)
+        (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 3 :pitch 255)
+        (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 3 :pitch 255))
+      (array
+        (array 0 127 126 120)
+        (obj :tag "NotAscending" :family "Quintal")
+        (obj :tag "NotAscending" :family "Quartal")))
+    (is-equal (error-of (make-voiced-chord (get pair 0))) (get pair 1))
+    (is-equal (error-of (make-quartal-voiced-chord (get pair 0))) (get pair 2)))
+  (bind equal (array 0 12 12 36))
+  (is-equal
+    (error-of (make-voiced-chord equal))
+    (obj :tag "NotAscending" :family "Quintal"))
+  (is-equal
+    (error-of (make-quartal-voiced-chord equal))
+    (obj :tag "NotAscending" :family "Quartal"))
+  (bind zero (array 0 1 2 3))
+  (is-equal (get (value-of (make-voiced-chord zero)) "pitches") (array 0 1 2 3))
+  (is-equal
+    (get (value-of (make-quartal-voiced-chord zero)) "pitches")
+    (array 0 1 2 3)))
+
+(test
+  "scientific roots use Q5 selection and its paired reverse quartal policy"
+  (bind cgda (value-of (make-pc-chord (array 9 0 7 2))))
+  (is-equal
+    (get (get (quintal-root cgda 4) "value") "pitches")
+    (array 60 67 74 81))
+  (is-equal
+    (get (get (quintal-root cgda 3) "value") "pitches")
+    (array 48 55 62 69))
+  (is-equal
+    (get (get (quintal-root cgda -1) "value") "pitches")
+    (array 0 7 14 21))
+  (is-equal
+    (get (get (quartal-root cgda 4) "value") "pitches")
+    (array 69 74 79 84))
+  (is-equal
+    (get (get (quartal-root cgda 3) "value") "pitches")
+    (array 57 62 67 72))
+  (is-equal
+    (get (get (quartal-root cgda -1) "value") "pitches")
+    (array 9 14 19 24))
+  (bind asymmetric (value-of (make-pc-chord (array 0 1 6 7))))
+  (bind q5-asymmetric (pc-chord-quintal-stack asymmetric))
+  (bind q4-asymmetric (pc-chord-quartal-stack asymmetric))
+  (bind paired-asymmetric (pc-chord-quartal-stack-from-quintal asymmetric))
+  (is-equal q5-asymmetric:pitch-classes-in-stack-order (array 0 6 1 7))
+  (is-equal q4-asymmetric:pitch-classes-in-stack-order (array 1 7 0 6))
+  (is-equal paired-asymmetric:pitch-classes-in-stack-order (array 7 1 6 0))
+  (is-equal
+    (get (get (quintal-root asymmetric 4) "value") "pitches")
+    (array 60 66 73 79))
+  (is-equal
+    (get (get (quartal-root asymmetric 4) "value") "pitches")
+    (array 67 73 78 84))
+  (is-equal
+    (get (get (quintal-root asymmetric 8) "value") "pitches")
+    (array 108 114 121 127))
+  (is-equal
+    (error-of (quartal-root asymmetric 8))
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 3 :pitch 132))
+  (bind c-fourths (value-of (make-pc-chord (array 0 3 5 10))))
+  (is-equal
+    (get (get (quintal-root c-fourths 4) "value") "pitches")
+    (array 63 70 77 84))
+  (is-equal
+    (get (get (quartal-root c-fourths 4) "value") "pitches")
+    (array 60 65 70 75))
+  (bind illegal (value-of (make-pc-chord (array 0 1 2 3))))
+  (is-equal
+    (error-of (quintal-root illegal 127))
+    (obj :tag "NoLegalStacking" :family "Quintal"))
+  (is-equal
+    (error-of (quartal-root illegal -128))
+    (obj :tag "NoLegalStacking" :family "Quartal"))
+  (for-of
+    octave
+    (array -128 127)
+    (is-equal
+      (error-of (quintal-root illegal octave))
+      (obj :tag "NoLegalStacking" :family "Quintal"))
+    (is-equal
+      (error-of (quartal-root illegal octave))
+      (obj :tag "NoLegalStacking" :family "Quartal")))
+  (is-equal
+    (error-of (quintal-root cgda 128))
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "baseOctave"
+      :value
+      128
+      :expected
+      "integer -128..127"))
+  (is-equal
+    (error-of (quartal-root cgda "4"))
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "baseOctave"
+      :value
+      "4"
+      :expected
+      "integer -128..127"))
+  (for-of
+    octave
+    (array undefined null "4" 4n NaN Infinity (- Infinity) 4.5 -129 128)
+    (assert-invalid-input
+      (quintal-root cgda octave)
+      "baseOctave"
+      octave
+      "integer -128..127")
+    (assert-invalid-input
+      (quartal-root cgda octave)
+      "baseOctave"
+      octave
+      "integer -128..127"))
+  (is-thrown (quintal-root (obj :tag "PcChord" :pcs (array 0 1)) 4) TypeError)
+  (is-thrown (quartal-root (obj :tag "PcChord" :pcs (array 0 1)) 4) TypeError))
+
+(test
+  "absolute fourth recipes validate before arithmetic and retain repeated PCs"
+  (is-equal
+    (get (get (from-stacked-fourths-voiced 57 (array 5 5 5)) "value") "pitches")
+    (array 57 62 67 72))
+  (is-equal
+    (get (get (from-stacked-fourths-voiced 48 (array 4 5 6)) "value") "pitches")
+    (array 48 52 57 63))
+  (bind repeated (value-of (from-stacked-fourths-voiced 48 (array 6 6 6))))
+  (is-equal repeated:pitches (array 48 54 60 66))
+  (is-equal
+    (error-of (quartal-voiced-chord-to-pc-chord repeated))
+    (obj :tag "DuplicatePitchClasses" :family "Quartal"))
+  (is-equal
+    (get (get (from-stacked-fourths-voiced 12 (array 5 5 5)) "value") "pitches")
+    (array 12 17 22 27))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 120 (array 5 5 5)))
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 2 :pitch 130))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 250 (array 5 5 5)))
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 0 :pitch 250))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 250 (array 19 5 5)))
+    (obj :tag "IllegalInterval" :family "Quartal" :interval 19))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 250 (array 19 5 256)))
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "intervals[2]"
+      :value
+      256
+      :expected
+      "integer 0..255"))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 250 (array 999)))
+    (obj :tag "WrongIntervalCount" :family "Quartal" :count 1))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 256 null))
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "rootPitch"
+      :value
+      256
+      :expected
+      "integer 0..255"))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 250 null))
+    (obj :tag "InvalidInput" :field "intervals" :value null :expected "array"))
+  (for-of
+    intervals
+    (array (array) (array 5 5) (array 5 5 5 5))
+    (is-equal
+      (error-of (from-stacked-fourths-voiced 0 intervals))
+      (obj
+        :tag
+        "WrongIntervalCount"
+        :family
+        "Quartal"
+        :count
+        (get intervals "length"))))
+  (for-of
+    interval
+    (array 3 7 19)
+    (is-equal
+      (error-of (from-stacked-fourths-voiced 0 (array interval 5 5)))
+      (obj :tag "IllegalInterval" :family "Quartal" :interval interval)))
+  (is-equal
+    (get (value-of (from-stacked-fourths-voiced 0 (array 5 5 5))) "pitches")
+    (array 0 5 10 15))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 255 (array 5 5 5)))
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 0 :pitch 255))
+  (is-equal
+    (get (value-of (from-stacked-fourths-voiced 112 (array 5 5 5))) "pitches")
+    (array 112 117 122 127))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 113 (array 5 5 5)))
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 3 :pitch 128))
+  (is-equal (get (pure-quartal-stack 0) "pcs") (array 0 3 5 10))
+  (is-equal
+    (get (get (from-stacked-fourths 0 (array 5 5 5)) "value") "pcs")
+    (array 0 3 5 10)))
+
+(test
+  "quartal marker conversions preserve pitch data and use complete guards"
+  (bind generic (value-of (make-voiced-chord (array 48 55 62 69))))
+  (bind quartal (quartal-voiced-chord-from-voiced generic))
+  (is-equal quartal:tag "QuartalVoicedChord")
+  (is-equal quartal:pitches (array 48 55 62 69))
+  (is-equal (Object:isFrozen quartal:pitches) true)
+  (is-equal
+    (get (quartal-voiced-chord-to-voiced quartal) "pitches")
+    generic:pitches)
+  (is-equal (quartal-voiced-chord-equal? quartal quartal) true)
+  (is-equal
+    (quartal-voiced-chord-adjacent-intervals-upward quartal)
+    (array 7 7 7))
+  (bind
+    mutable
+    (obj :tag "VoicedChord" :pitches (array 48 55 62 69) :extra "kept"))
+  (bind wrapped (quartal-voiced-chord-from-voiced mutable))
+  (is-equal (Object:isFrozen mutable) false)
+  (is-equal (Object:isFrozen mutable:pitches) false)
+  (is-equal mutable:extra "kept")
+  (is-equal wrapped:pitches (array 48 55 62 69))
+  (bind bad (obj :tag "VoicedChord" :pitches (array 48 55 62)))
+  (is-thrown (voiced-chord-equal? generic bad) TypeError)
+  (is-thrown (voiced-chord-equal? bad generic) TypeError)
+  (is-thrown (compare-voiced-chords generic bad) TypeError)
+  (is-thrown (compare-voiced-chords bad generic) TypeError)
+  (bind first-different (obj :tag "VoicedChord" :pitches (array 40 55 62 69)))
+  (is-thrown (voiced-chord-equal? first-different bad) TypeError)
+  (is-thrown (compare-voiced-chords first-different bad) TypeError)
+  (is-thrown (voiced-chord-interval-structure bad) TypeError)
+  (is-thrown (voiced-chord-pitch-classes-in-voice-order bad) TypeError)
+  (is-thrown (voiced-chord-adjacent-intervals-upward bad) TypeError)
+  (is-thrown (voiced-chord-pitches-descending bad) TypeError)
+  (is-thrown (voiced-chord-signed-intervals-descending bad) TypeError)
+  (is-thrown (voiced-chord-to-pc-chord bad) TypeError)
+  (is-thrown (quintal-root bad 4) TypeError)
+  (is-thrown
+    (quartal-voiced-chord-to-voiced (obj :tag "QuartalVoicedChord"))
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-equal? quartal (obj :tag "QuartalVoicedChord"))
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-equal? (obj :tag "QuartalVoicedChord") quartal)
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-equal?
+      (obj :tag "QuartalVoicedChord" :pitches (array 40 55 62 69))
+      (obj :tag "QuartalVoicedChord" :pitches (array 48 55 62)))
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-adjacent-intervals-upward
+      (obj :tag "QuartalVoicedChord"))
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-to-pc-chord (obj :tag "QuartalVoicedChord"))
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-from-voiced
+      (obj :tag "VoicedChord" :pitches (array 0 1 2 128)))
+    TypeError))
+
+(test
+  "all typed operations accept mutable own-field values and never freeze callers"
+  (bind generic-pitches (array 48 55 62 69))
+  (bind generic (obj :tag "VoicedChord" :pitches generic-pitches :extra "caller"))
+  (bind
+    _other
+    (obj :tag "VoicedChord" :pitches (array 49 55 62 69) :extra "other"))
+  (is-equal (voiced-chord-equal? generic generic) true)
+  (is-equal (compare-voiced-chords generic _other) -1)
+  (is-equal
+    (get (voiced-chord-interval-structure generic) "intervals")
+    (array 7 7 7))
+  (is-equal (voiced-chord-pitch-classes-in-voice-order generic) (array 0 7 2 9))
+  (is-equal (voiced-chord-adjacent-intervals-upward generic) (array 7 7 7))
+  (is-equal (voiced-chord-pitches-descending generic) (array 69 62 55 48))
+  (is-equal (voiced-chord-signed-intervals-descending generic) (array -7 -7 -7))
+  (is-equal (get (voiced-chord-to-pc-chord generic) "tag") "Ok")
+  (is-equal
+    (get
+      (get
+        (quintal-root (obj :tag "PcChord" :pcs (array 0 2 7 9) :note "x") 3)
+        "value")
+      "pitches")
+    (array 48 55 62 69))
+  (bind quartal-pitches (array 48 55 62 69))
+  (bind
+    quartal
+    (obj :tag "QuartalVoicedChord" :pitches quartal-pitches :extra "caller"))
+  (bind quartal-peer (obj :tag "QuartalVoicedChord" :pitches (array 49 55 62 69)))
+  (is-equal
+    (get (quartal-voiced-chord-from-voiced generic) "pitches")
+    generic-pitches)
+  (is-equal
+    (get (quartal-voiced-chord-to-voiced quartal) "pitches")
+    quartal-pitches)
+  (is-equal (quartal-voiced-chord-equal? quartal quartal) true)
+  (is-equal (quartal-voiced-chord-equal? quartal-peer quartal-peer) true)
+  (is-equal
+    (quartal-voiced-chord-adjacent-intervals-upward quartal)
+    (array 7 7 7))
+  (is-equal (get (quartal-voiced-chord-to-pc-chord quartal) "tag") "Ok")
+  (is-equal
+    (get
+      (get
+        (quartal-root (obj :tag "PcChord" :pcs (array 0 2 7 9) :note "x") 3)
+        "value")
+      "pitches")
+    (array 57 62 67 72))
+  (is-equal (Object:isFrozen generic) false)
+  (is-equal (Object:isFrozen generic-pitches) false)
+  (is-equal (Object:isFrozen quartal) false)
+  (is-equal (Object:isFrozen quartal-pitches) false)
+  (is-equal generic:extra "caller")
+  (is-equal quartal:extra "caller")
+  (is-equal generic-pitches (array 48 55 62 69))
+  (bind
+    inherited
+    (Object:create (obj :tag "VoicedChord" :pitches (array 48 55 62 69))))
+  (is-thrown (voiced-chord-adjacent-intervals-upward inherited) TypeError)
+  (is-thrown (voiced-chord-pitches-descending inherited) TypeError))
+
+(test
+  "all 495 sets and 5,016 scientific roots match independent permutation and arithmetic oracles"
+  (bind set-count (cell 0))
+  (bind legal-count (cell 0))
+  (bind root-count (cell 0))
+  (bind success-count (cell 0))
+  (bind finite-error-count (cell 0))
+  (for-of
+    a
+    (array 0 1 2 3 4 5 6 7 8)
+    (for-of
+      b
+      (array 1 2 3 4 5 6 7 8 9)
+      (if
+        (> b a)
+        (for-of
+          c
+          (array 2 3 4 5 6 7 8 9 10)
+          (if
+            (> c b)
+            (for-of
+              d
+              (array 3 4 5 6 7 8 9 10 11)
+              (if
+                (> d c)
+                (do
+                  (bind pcs (array a b c d))
+                  (bind q5 (oracle-selection pcs "Quintal"))
+                  (reset! set-count (+ (express set-count) 1))
+                  (if
+                    q5
+                    (do
+                      (reset! legal-count (+ (express legal-count) 1))
+                      (bind chord (value-of (make-pc-chord pcs)))
+                      (bind
+                        q4
+                        (array (get q5 3) (get q5 2) (get q5 1) (get q5 0)))
+                      (for-of
+                        octave
+                        (array -1 0 1 2 3 4 5 6 7 8 9)
+                        (bind q5-result (quintal-root chord octave))
+                        (bind q4-result (quartal-root chord octave))
+                        (bind q5-expected (voicing-oracle q5 octave))
+                        (bind q4-expected (voicing-oracle q4 octave))
+                        (assert-oracle-root q5-result q5 octave "Quintal")
+                        (assert-oracle-root q4-result q4 octave "Quartal")
+                        (for-of
+                          expected
+                          (array q5-expected q4-expected)
+                          (if
+                            (pitches-in-midi-range? expected)
+                            (reset! success-count (+ (express success-count) 1))
+                            (reset!
+                              finite-error-count
+                              (+ (express finite-error-count) 1))))
+                        (reset! root-count (+ (express root-count) 2)))
+                      null)
+                    null)
+                  null)
+                null))
+            null))
+        null)))
+  (is-equal (express set-count) 495)
+  (is-equal (express legal-count) 228)
+  (is-equal (express root-count) 5016)
+  (is-equal (express success-count) 4182)
+  (is-equal (express finite-error-count) 834))
+
+(test
+  "all signed-i8 CGDA roots and byte-domain absolute fourths use independent arithmetic"
+  (bind cgda (value-of (make-pc-chord (array 0 2 7 9))))
+  (bind q5-walk (array 0 7 2 9))
+  (bind q4-walk (array 9 2 7 0))
+  (bind signed-domain-count (cell 0))
+  (for-of
+    octave
+    (array
+      -128
+      -127
+      -126
+      -125
+      -124
+      -123
+      -122
+      -121
+      -120
+      -119
+      -118
+      -117
+      -116
+      -115
+      -114
+      -113
+      -112
+      -111
+      -110
+      -109
+      -108
+      -107
+      -106
+      -105
+      -104
+      -103
+      -102
+      -101
+      -100
+      -99
+      -98
+      -97
+      -96
+      -95
+      -94
+      -93
+      -92
+      -91
+      -90
+      -89
+      -88
+      -87
+      -86
+      -85
+      -84
+      -83
+      -82
+      -81
+      -80
+      -79
+      -78
+      -77
+      -76
+      -75
+      -74
+      -73
+      -72
+      -71
+      -70
+      -69
+      -68
+      -67
+      -66
+      -65
+      -64
+      -63
+      -62
+      -61
+      -60
+      -59
+      -58
+      -57
+      -56
+      -55
+      -54
+      -53
+      -52
+      -51
+      -50
+      -49
+      -48
+      -47
+      -46
+      -45
+      -44
+      -43
+      -42
+      -41
+      -40
+      -39
+      -38
+      -37
+      -36
+      -35
+      -34
+      -33
+      -32
+      -31
+      -30
+      -29
+      -28
+      -27
+      -26
+      -25
+      -24
+      -23
+      -22
+      -21
+      -20
+      -19
+      -18
+      -17
+      -16
+      -15
+      -14
+      -13
+      -12
+      -11
+      -10
+      -9
+      -8
+      -7
+      -6
+      -5
+      -4
+      -3
+      -2
+      -1
+      0
+      1
+      2
+      3
+      4
+      5
+      6
+      7
+      8
+      9
+      10
+      11
+      12
+      13
+      14
+      15
+      16
+      17
+      18
+      19
+      20
+      21
+      22
+      23
+      24
+      25
+      26
+      27
+      28
+      29
+      30
+      31
+      32
+      33
+      34
+      35
+      36
+      37
+      38
+      39
+      40
+      41
+      42
+      43
+      44
+      45
+      46
+      47
+      48
+      49
+      50
+      51
+      52
+      53
+      54
+      55
+      56
+      57
+      58
+      59
+      60
+      61
+      62
+      63
+      64
+      65
+      66
+      67
+      68
+      69
+      70
+      71
+      72
+      73
+      74
+      75
+      76
+      77
+      78
+      79
+      80
+      81
+      82
+      83
+      84
+      85
+      86
+      87
+      88
+      89
+      90
+      91
+      92
+      93
+      94
+      95
+      96
+      97
+      98
+      99
+      100
+      101
+      102
+      103
+      104
+      105
+      106
+      107
+      108
+      109
+      110
+      111
+      112
+      113
+      114
+      115
+      116
+      117
+      118
+      119
+      120
+      121
+      122
+      123
+      124
+      125
+      126
+      127)
+    (assert-oracle-root (quintal-root cgda octave) q5-walk octave "Quintal")
+    (assert-oracle-root (quartal-root cgda octave) q4-walk octave "Quartal")
+    (reset! signed-domain-count (+ (express signed-domain-count) 2)))
+  (is-equal (express signed-domain-count) 512)
+  (bind absolute-count (cell 0))
+  (bind absolute-success (cell 0))
+  (bind absolute-error (cell 0))
+  (for-of
+    root
+    (array
+      0
+      1
+      2
+      3
+      4
+      5
+      6
+      7
+      8
+      9
+      10
+      11
+      12
+      13
+      14
+      15
+      16
+      17
+      18
+      19
+      20
+      21
+      22
+      23
+      24
+      25
+      26
+      27
+      28
+      29
+      30
+      31
+      32
+      33
+      34
+      35
+      36
+      37
+      38
+      39
+      40
+      41
+      42
+      43
+      44
+      45
+      46
+      47
+      48
+      49
+      50
+      51
+      52
+      53
+      54
+      55
+      56
+      57
+      58
+      59
+      60
+      61
+      62
+      63
+      64
+      65
+      66
+      67
+      68
+      69
+      70
+      71
+      72
+      73
+      74
+      75
+      76
+      77
+      78
+      79
+      80
+      81
+      82
+      83
+      84
+      85
+      86
+      87
+      88
+      89
+      90
+      91
+      92
+      93
+      94
+      95
+      96
+      97
+      98
+      99
+      100
+      101
+      102
+      103
+      104
+      105
+      106
+      107
+      108
+      109
+      110
+      111
+      112
+      113
+      114
+      115
+      116
+      117
+      118
+      119
+      120
+      121
+      122
+      123
+      124
+      125
+      126
+      127
+      128
+      129
+      130
+      131
+      132
+      133
+      134
+      135
+      136
+      137
+      138
+      139
+      140
+      141
+      142
+      143
+      144
+      145
+      146
+      147
+      148
+      149
+      150
+      151
+      152
+      153
+      154
+      155
+      156
+      157
+      158
+      159
+      160
+      161
+      162
+      163
+      164
+      165
+      166
+      167
+      168
+      169
+      170
+      171
+      172
+      173
+      174
+      175
+      176
+      177
+      178
+      179
+      180
+      181
+      182
+      183
+      184
+      185
+      186
+      187
+      188
+      189
+      190
+      191
+      192
+      193
+      194
+      195
+      196
+      197
+      198
+      199
+      200
+      201
+      202
+      203
+      204
+      205
+      206
+      207
+      208
+      209
+      210
+      211
+      212
+      213
+      214
+      215
+      216
+      217
+      218
+      219
+      220
+      221
+      222
+      223
+      224
+      225
+      226
+      227
+      228
+      229
+      230
+      231
+      232
+      233
+      234
+      235
+      236
+      237
+      238
+      239
+      240
+      241
+      242
+      243
+      244
+      245
+      246
+      247
+      248
+      249
+      250
+      251
+      252
+      253
+      254
+      255)
+    (bind result (from-stacked-fourths-voiced root (array 5 5 5)))
+    (bind expected (array root (+ root 5) (+ root 10) (+ root 15)))
+    (if
+      (> (get expected 3) 127)
+      (do
+        (bind error (error-of result))
+        (bind
+          voice
+          (if
+            (> root 127)
+            0
+            (if (> (+ root 5) 127) 1 (if (> (+ root 10) 127) 2 3))))
+        (is-equal
+          error
+          (obj
+            :tag
+            "MidiPitchOutOfRange"
+            :family
+            "Quartal"
+            :voice
+            voice
+            :pitch
+            (get expected voice)))
+        (reset! absolute-error (+ (express absolute-error) 1)))
+      (do
+        (is-equal (get (value-of result) "pitches") expected)
+        (reset! absolute-success (+ (express absolute-success) 1))))
+    (reset! absolute-count (+ (express absolute-count) 1)))
+  (is-equal (express absolute-count) 256)
+  (is-equal (express absolute-success) 113)
+  (is-equal (express absolute-error) 143))

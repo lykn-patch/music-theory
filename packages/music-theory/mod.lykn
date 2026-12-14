@@ -232,4 +232,34 @@
     encode-oth-vocabulary
     decode-oth-vocabulary
     encode-oth-error
-    decode-oth-error))
+    decode-oth-error
+    encode-voiced-chord
+    decode-voiced-chord
+    encode-quartal-voiced-chord
+    decode-quartal-voiced-chord))
+
+(export
+  "./voiced-chord.js"
+  (names
+    make-voiced-chord
+    voiced-chord-equal?
+    compare-voiced-chords
+    voiced-chord-interval-structure
+    voiced-chord-pitch-classes-in-voice-order
+    voiced-chord-adjacent-intervals-upward
+    voiced-chord-pitches-descending
+    voiced-chord-signed-intervals-descending
+    voiced-chord-to-pc-chord
+    quintal-root))
+
+(export
+  "./quartal-voiced-chord.js"
+  (names
+    make-quartal-voiced-chord
+    quartal-voiced-chord-from-voiced
+    quartal-voiced-chord-to-voiced
+    quartal-voiced-chord-equal?
+    quartal-voiced-chord-adjacent-intervals-upward
+    quartal-voiced-chord-to-pc-chord
+    from-stacked-fourths-voiced
+    quartal-root))

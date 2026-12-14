@@ -1,0 +1,257 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (encode-voiced-chord
+    decode-voiced-chord
+    encode-quartal-voiced-chord
+    decode-quartal-voiced-chord))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "expected Ok with own value")))
+  result:value)
+
+(func
+  wire-error?
+  :args
+  (:object result :string target)
+  :returns
+  :boolean
+  :body
+  (and
+    (Object:hasOwn result "tag")
+    (= result:tag "Err")
+    (Object:hasOwn result "error")
+    (Object:isFrozen result:error)
+    (Object:hasOwn result:error "tag")
+    (= result:error:tag "InvalidWire")
+    (Object:hasOwn result:error "target")
+    (= result:error:target target)))
+
+(func
+  input-error?
+  :args
+  (:object result :string field :any value :string expected)
+  :returns
+  :boolean
+  :body
+  (and
+    (Object:hasOwn result "tag")
+    (= result:tag "Err")
+    (Object:hasOwn result "error")
+    (Object:isFrozen result:error)
+    (= result:error:tag "InvalidInput")
+    (= result:error:field field)
+    (Object:is result:error:value value)
+    (= result:error:expected expected)))
+
+(test
+  "both physical codecs use the same canonical map and exact struct sequence"
+  (bind pitches (array 48 55 62 69))
+  (bind generic (value-of (decode-voiced-chord "{\"pitches\":[48,55,62,69]}")))
+  (bind quartal (value-of (decode-quartal-voiced-chord "[[48,55,62,69]]")))
+  (is-equal generic:tag "VoicedChord")
+  (is-equal quartal:tag "QuartalVoicedChord")
+  (is-equal generic:pitches pitches)
+  (is-equal quartal:pitches pitches)
+  (is-equal (Object:isFrozen generic) true)
+  (is-equal (Object:isFrozen generic:pitches) true)
+  (is-equal (Object:isFrozen quartal) true)
+  (is-equal (Object:isFrozen quartal:pitches) true)
+  (is-equal (encode-voiced-chord generic) "{\"pitches\":[48,55,62,69]}")
+  (is-equal (encode-quartal-voiced-chord quartal) "{\"pitches\":[48,55,62,69]}")
+  (is-equal
+    (encode-voiced-chord (value-of (decode-voiced-chord "[[48,55,62,69]]")))
+    "{\"pitches\":[48,55,62,69]}")
+  (is-equal
+    (encode-quartal-voiced-chord
+      (value-of (decode-quartal-voiced-chord "{\"pitches\":[48,55,62,69]}")))
+    "{\"pitches\":[48,55,62,69]}")
+  (bind physical-only (array 0 12 24 36))
+  (is-equal
+    (get (value-of (decode-voiced-chord "{\"pitches\":[0,12,24,36]}")) "pitches")
+    physical-only)
+  (is-equal
+    (get (value-of (decode-quartal-voiced-chord "[[0,12,24,36]]")) "pitches")
+    physical-only)
+  (is-equal
+    (get (value-of (decode-voiced-chord "[[0,12,24,36]]")) "pitches")
+    physical-only)
+  (is-equal
+    (get
+      (value-of (decode-quartal-voiced-chord "{\"pitches\":[0,12,24,36]}"))
+      "pitches")
+    physical-only)
+  (is-equal
+    (Object:isFrozen (value-of (decode-voiced-chord "[[0,12,24,36]]")))
+    true)
+  (is-equal
+    (Object:isFrozen
+      (get
+        (value-of (decode-quartal-voiced-chord "{\"pitches\":[0,12,24,36]}"))
+        "pitches"))
+    true)
+  (is-equal
+    (get (value-of (decode-voiced-chord "{\"pitches\":[0,1,2,3]}")) "pitches")
+    (array 0 1 2 3))
+  (is-equal
+    (get (value-of (decode-quartal-voiced-chord "[[0,1,2,3]]")) "pitches")
+    (array 0 1 2 3))
+  (is-equal
+    (get (value-of (decode-voiced-chord "[[0,1,2,127]]")) "pitches")
+    (array 0 1 2 127))
+  (is-equal
+    (get
+      (value-of (decode-quartal-voiced-chord "{\"pitches\":[0,1,2,127]}"))
+      "pitches")
+    (array 0 1 2 127))
+  (is-equal
+    (get (value-of (decode-voiced-chord "{\"pitches\":[0,1,2,127]}")) "pitches")
+    (array 0 1 2 127)))
+
+(test
+  "wire encoders validate, project known fields, and preserve callers"
+  (bind called (cell 0))
+  (bind pitches (array 0 12 24 36))
+  (bind
+    generic
+    (obj
+      :tag
+      "VoicedChord"
+      :pitches
+      pitches
+      :extra
+      "omit"
+      :toJSON
+      (fn () (do (reset! called (+ (express called) 1)) "caller-json"))))
+  (bind
+    quartal
+    (obj
+      :tag
+      "QuartalVoicedChord"
+      :pitches
+      pitches
+      :extra
+      "omit"
+      :toJSON
+      (fn () (do (reset! called (+ (express called) 1)) "caller-json"))))
+  (is-equal (encode-voiced-chord generic) "{\"pitches\":[0,12,24,36]}")
+  (is-equal (encode-quartal-voiced-chord quartal) "{\"pitches\":[0,12,24,36]}")
+  (is-equal (express called) 0)
+  (is-equal (Object:isFrozen generic) false)
+  (is-equal (Object:isFrozen quartal) false)
+  (is-equal (Object:isFrozen pitches) false)
+  (is-equal generic:extra "omit")
+  (is-equal quartal:extra "omit")
+  (bind canonical (encode-voiced-chord generic))
+  (bind map (new Map))
+  (map:set canonical "physical")
+  (is-equal
+    (map:get (encode-voiced-chord (value-of (decode-voiced-chord canonical))))
+    "physical")
+  (is-thrown
+    (encode-voiced-chord (obj :tag "VoicedChord" :pitches (array 1 2)))
+    TypeError)
+  (is-thrown (encode-voiced-chord (obj :pitches (array 0 1 2 3))) TypeError)
+  (is-thrown
+    (encode-voiced-chord (obj :tag "QuartalVoicedChord" :pitches (array 0 1 2 3)))
+    TypeError)
+  (is-thrown
+    (encode-voiced-chord
+      (Object:create (obj :tag "VoicedChord" :pitches (array 0 1 2 3))))
+    TypeError)
+  (is-thrown
+    (encode-voiced-chord (obj :tag "VoicedChord" :pitches (array 48 55 54 69)))
+    TypeError)
+  (is-thrown
+    (encode-voiced-chord (obj :tag "VoicedChord" :pitches (array 0 1 2 128)))
+    TypeError)
+  (is-thrown
+    (encode-quartal-voiced-chord
+      (obj :tag "QuartalVoicedChord" :pitches (array 0 1 2 128)))
+    TypeError)
+  (is-thrown
+    (encode-quartal-voiced-chord
+      (obj :tag "VoicedChord" :pitches (array 0 1 2 3)))
+    TypeError)
+  (is-thrown
+    (encode-quartal-voiced-chord
+      (obj :tag "QuartalVoicedChord" :pitches (array 48 55 54 69)))
+    TypeError)
+  (is-thrown
+    (encode-quartal-voiced-chord
+      (Object:create (obj :tag "QuartalVoicedChord" :pitches (array 0 1 2 3))))
+    TypeError))
+
+(test
+  "physical decoder rejects target shapes strictly without leaking source errors"
+  (bind
+    bad-json
+    (array
+      "{}"
+      "{\"pitches\":[48,55,62,69],\"extra\":null}"
+      "{\"pitches\":[48,55,62,69],\"pitches\":[48,55,62,69]}"
+      "{\"pitches\":[48,55,62,69],\"\\u0070itches\":[48,55,62,69]}"
+      "{"
+      "[]"
+      "[[48,55,62,69],[1,2,3,4]]"
+      "[48,55,62,69]"
+      "[[48,55,62]]"
+      "[[48,55,62,69,70]]"
+      "{\"pitches\":[48,55,55,69]}"
+      "{\"pitches\":[48,55,54,69]}"
+      "{\"pitches\":[0,1,1,2]}"
+      "{\"pitches\":[0,1,2,128]}"
+      "{\"pitches\":[0,1,2,255]}"
+      "{\"pitches\":[0,1,2,256]}"
+      "{\"pitches\":[-1,1,2,3]}"
+      "{\"pitches\":[0,1.5,2,3]}"
+      "{\"pitches\":[0,1.0,2,3]}"
+      "{\"pitches\":[0,1e0,2,3]}"
+      "{\"pitches\":[0,-0,2,3]}"
+      "{\"pitches\":[0,\"1\",2,3]}"
+      "{\"pitches\":[0,1,2,3]"))
+  (for-of
+    text
+    bad-json
+    (is-equal (wire-error? (decode-voiced-chord text) "VoicedChord") true)
+    (is-equal
+      (wire-error? (decode-quartal-voiced-chord text) "QuartalVoicedChord")
+      true))
+  (bind not-string 42)
+  (is-equal
+    (input-error? (decode-voiced-chord not-string) "text" not-string "string")
+    true)
+  (is-equal
+    (input-error?
+      (decode-quartal-voiced-chord not-string)
+      "text"
+      not-string
+      "string")
+    true)
+  (bind raw-surrogate (String:fromCharCode 55296))
+  (is-equal
+    (input-error?
+      (decode-voiced-chord raw-surrogate)
+      "text"
+      raw-surrogate
+      "Unicode scalar string")
+    true)
+  (is-equal
+    (input-error?
+      (decode-quartal-voiced-chord raw-surrogate)
+      "text"
+      raw-surrogate
+      "Unicode scalar string")
+    true))

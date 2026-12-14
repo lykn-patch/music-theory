@@ -1,0 +1,360 @@
+(import "./result.js" (Ok Err))
+
+(import "./oth-intervals.js" (make-interval-structure))
+
+(import "./oth-errors.js" (copy-validated-oth-error))
+
+(import
+  "./pc-chord.js"
+  (pc-chord-shape? pc-chord-quintal-stack make-pc-chord pc-stack-upward-intervals))
+
+(exports
+  VoicedChord
+  voiced-chord-shape?
+  copy-validated-voiced-chord
+  make-voiced-chord
+  voiced-chord-equal?
+  compare-voiced-chords
+  voiced-chord-interval-structure
+  voiced-chord-pitch-classes-in-voice-order
+  voiced-chord-adjacent-intervals-upward
+  voiced-chord-pitches-descending
+  voiced-chord-signed-intervals-descending
+  voiced-chord-to-pc-chord
+  voiced-from-signed
+  quintal-root)
+
+(type VoicedChord (VoicedChord :array pitches))
+
+(bind MIDI-MAX 127)
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  physical-array-shape?
+  :args
+  (:any pitches)
+  :returns
+  :boolean
+  :body
+  (if (not (Array:isArray pitches)) (return false))
+  (if (!= pitches:length 4) (return false))
+  (bind valid? (cell true))
+  (for-of
+    (array index pitch)
+    (pitches:entries)
+    (if
+      (or
+        (not (Object:hasOwn pitches index))
+        (!= (js:typeof pitch) "number")
+        (not (Number:isFinite pitch))
+        (not (Number:isInteger pitch))
+        (< pitch 0)
+        (> pitch MIDI-MAX))
+      (reset! valid? false)))
+  (if (not (express valid?)) (return false))
+  (and
+    (< (get pitches 0) (get pitches 1))
+    (< (get pitches 1) (get pitches 2))
+    (< (get pitches 2) (get pitches 3))))
+
+(func
+  voiced-chord-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= value null)
+    (= (js:typeof value) "object")
+    (not (Array:isArray value))
+    (Object:hasOwn value "tag")
+    (= value:tag "VoicedChord")
+    (Object:hasOwn value "pitches")
+    (physical-array-shape? value:pitches)))
+
+(func
+  assert-voiced-chord-shape
+  :args
+  (:object value)
+  :returns
+  :void
+  :body
+  (if
+    (not (voiced-chord-shape? value))
+    (throw (new TypeError "Expected a valid VoicedChord value")))
+  null)
+
+(func
+  copied-pitches
+  :args
+  (:array pitches)
+  :returns
+  :array
+  :body
+  (Object:freeze
+    (array (get pitches 0) (get pitches 1) (get pitches 2) (get pitches 3))))
+
+(func
+  known-voiced-chord
+  :args
+  (:array pitches)
+  :returns
+  :object
+  :body
+  (Object:freeze (VoicedChord (copied-pitches pitches))))
+
+(func
+  copy-validated-voiced-chord
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-voiced-chord-shape value)
+  (known-voiced-chord value:pitches))
+
+(func
+  byte-value?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  midi-range-error
+  :args
+  (:string family :number voice :number pitch)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error
+    (obj :tag "MidiPitchOutOfRange" :family family :voice voice :pitch pitch)))
+
+(func
+  make-voiced-chord
+  :args
+  (:any pitches)
+  :returns
+  :any
+  :body
+  (if
+    (or (not (Array:isArray pitches)) (!= pitches:length 4))
+    (return (Err (invalid-input "pitches" pitches "array of 4 bytes"))))
+  (for-of
+    (array index pitch)
+    (pitches:entries)
+    (if
+      (or (not (Object:hasOwn pitches index)) (not (byte-value? pitch)))
+      (return
+        (Err
+          (invalid-input (template "pitches[" index "]") pitch "integer 0..255")))))
+  (for-of
+    (array index pitch)
+    (pitches:entries)
+    (if
+      (> pitch MIDI-MAX)
+      (return (Err (midi-range-error "Quintal" index pitch)))))
+  (if
+    (or
+      (>= (get pitches 0) (get pitches 1))
+      (>= (get pitches 1) (get pitches 2))
+      (>= (get pitches 2) (get pitches 3)))
+    (return
+      (Err (copy-validated-oth-error (obj :tag "NotAscending" :family "Quintal")))))
+  (Ok (known-voiced-chord pitches)))
+
+(func
+  compare-pitch-arrays
+  :args
+  (:array a :array b)
+  :returns
+  :number
+  :body
+  (for-of
+    index
+    (array 0 1 2 3)
+    (bind av (get a index))
+    (bind bv (get b index))
+    (if (< av bv) (return -1))
+    (if (> av bv) (return 1)))
+  0)
+
+(func
+  voiced-chord-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-voiced-chord-shape a)
+  (assert-voiced-chord-shape b)
+  (= (compare-pitch-arrays a:pitches b:pitches) 0))
+
+(func
+  compare-voiced-chords
+  :args
+  (:object a :object b)
+  :returns
+  :number
+  :body
+  (assert-voiced-chord-shape a)
+  (assert-voiced-chord-shape b)
+  (compare-pitch-arrays a:pitches b:pitches))
+
+(func
+  physical-gaps
+  :args
+  (:object value)
+  :returns
+  :array
+  :body
+  (array
+    (- (get value:pitches 1) (get value:pitches 0))
+    (- (get value:pitches 2) (get value:pitches 1))
+    (- (get value:pitches 3) (get value:pitches 2))))
+
+(func
+  voiced-chord-interval-structure
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-voiced-chord-shape value)
+  (get (make-interval-structure (physical-gaps value)) "value"))
+
+(func
+  voiced-chord-pitch-classes-in-voice-order
+  :args
+  (:object value)
+  :returns
+  :array
+  :body
+  (assert-voiced-chord-shape value)
+  (Object:freeze (value:pitches:map (fn (:number pitch) (% pitch 12)))))
+
+(func
+  voiced-chord-adjacent-intervals-upward
+  :args
+  (:object value)
+  :returns
+  :array
+  :body
+  (assert-voiced-chord-shape value)
+  (Object:freeze (physical-gaps value)))
+
+(func
+  voiced-chord-pitches-descending
+  :args
+  (:object value)
+  :returns
+  :array
+  :body
+  (assert-voiced-chord-shape value)
+  (Object:freeze
+    (array
+      (get value:pitches 3)
+      (get value:pitches 2)
+      (get value:pitches 1)
+      (get value:pitches 0))))
+
+(func
+  voiced-chord-signed-intervals-descending
+  :args
+  (:object value)
+  :returns
+  :array
+  :body
+  (assert-voiced-chord-shape value)
+  (Object:freeze
+    (array
+      (- (get value:pitches 2) (get value:pitches 3))
+      (- (get value:pitches 1) (get value:pitches 2))
+      (- (get value:pitches 0) (get value:pitches 1)))))
+
+(func
+  voiced-chord-to-pc-chord
+  :args
+  (:object value)
+  :returns
+  :any
+  :body
+  (assert-voiced-chord-shape value)
+  (make-pc-chord (value:pitches:map (fn (:number pitch) (% pitch 12)))))
+
+(func
+  voiced-from-signed
+  :args
+  (:array pitches)
+  :returns
+  :any
+  :body
+  (if
+    (or (not (Array:isArray pitches)) (!= pitches:length 4))
+    (throw (new TypeError "Expected four computed signed pitches")))
+  (for-of
+    (array index pitch)
+    (pitches:entries)
+    (if
+      (or (not (Number:isInteger pitch)) (< pitch -32768) (> pitch 32767))
+      (throw (new TypeError "Expected a computed signed i16 pitch")))
+    (if
+      (or (< pitch 0) (> pitch MIDI-MAX))
+      (return (Err (midi-range-error "Quintal" index pitch)))))
+  (if
+    (or
+      (>= (get pitches 0) (get pitches 1))
+      (>= (get pitches 1) (get pitches 2))
+      (>= (get pitches 2) (get pitches 3)))
+    (return
+      (Err (copy-validated-oth-error (obj :tag "NotAscending" :family "Quintal")))))
+  (Ok (known-voiced-chord pitches)))
+
+(func
+  quintal-root
+  :args
+  (:object chord :any base-octave)
+  :returns
+  :any
+  :body
+  (if
+    (not (pc-chord-shape? chord))
+    (throw (new TypeError "Expected a valid PcChord value")))
+  (if
+    (or
+      (!= (js:typeof base-octave) "number")
+      (not (Number:isFinite base-octave))
+      (not (Number:isInteger base-octave))
+      (< base-octave -128)
+      (> base-octave 127))
+    (return (Err (invalid-input "baseOctave" base-octave "integer -128..127"))))
+  (bind stack (pc-chord-quintal-stack chord))
+  (if
+    (= stack null)
+    (return
+      (Err
+        (copy-validated-oth-error (obj :tag "NoLegalStacking" :family "Quintal")))))
+  (bind pcs stack:pitch-classes-in-stack-order)
+  (bind steps (pc-stack-upward-intervals stack))
+  (bind p0 (+ (* 12 (+ base-octave 1)) (get pcs 0)))
+  (bind p1 (+ p0 (get steps 0)))
+  (bind p2 (+ p1 (get steps 1)))
+  (bind p3 (+ p2 (get steps 2)))
+  (voiced-from-signed (array p0 p1 p2 p3)))

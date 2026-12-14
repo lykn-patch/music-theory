@@ -98,7 +98,22 @@
     encode-oth-vocabulary
     decode-oth-vocabulary
     encode-oth-error
-    decode-oth-error))
+    decode-oth-error
+    make-voiced-chord
+    voiced-chord-pitch-classes-in-voice-order
+    voiced-chord-adjacent-intervals-upward
+    voiced-chord-pitches-descending
+    voiced-chord-signed-intervals-descending
+    voiced-chord-to-pc-chord
+    quintal-root
+    make-quartal-voiced-chord
+    quartal-voiced-chord-to-pc-chord
+    from-stacked-fourths-voiced
+    quartal-root
+    encode-voiced-chord
+    decode-voiced-chord
+    encode-quartal-voiced-chord
+    decode-quartal-voiced-chord))
 
 (func
   public-value
@@ -499,3 +514,67 @@
     maximum-copy
     (public-value (decode-oth-error "Quintal" (encode-oth-error maximum))))
   (is-equal maximum-copy:cardinality 18446744073709551615n))
+
+(test
+  "public physical carriers, paired roots, and absolute fourths compose"
+  (bind c4 (public-value (make-note (public-value (make-pitch "C" 0)) 4)))
+  (is-equal (get (midi-pitch c4) "value") 60)
+  (bind asymmetric (public-value (make-pc-chord (array 0 1 6 7))))
+  (is-equal
+    (get (pc-chord-quintal-stack asymmetric) "pitchClassesInStackOrder")
+    (array 0 6 1 7))
+  (is-equal
+    (get (pc-chord-quartal-stack asymmetric) "pitchClassesInStackOrder")
+    (array 1 7 0 6))
+  (is-equal
+    (get
+      (pc-chord-quartal-stack-from-quintal asymmetric)
+      "pitchClassesInStackOrder")
+    (array 7 1 6 0))
+  (is-equal
+    (get (public-value (quintal-root asymmetric 4)) "pitches")
+    (array 60 66 73 79))
+  (is-equal
+    (get (public-value (quartal-root asymmetric 4)) "pitches")
+    (array 67 73 78 84))
+  (is-equal
+    (get (public-value (quintal-root asymmetric 8)) "pitches")
+    (array 108 114 121 127))
+  (bind q4-error (public-error (quartal-root asymmetric 8)))
+  (is-equal
+    q4-error
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 3 :pitch 132))
+  (bind supplied (array 48 54 61 69))
+  (bind physical (public-value (make-voiced-chord supplied)))
+  (is-equal (Object:isFrozen supplied) false)
+  (is-equal (Object:isFrozen physical:pitches) true)
+  (is-equal (voiced-chord-pitch-classes-in-voice-order physical) (array 0 6 1 9))
+  (is-equal (voiced-chord-adjacent-intervals-upward physical) (array 6 7 8))
+  (is-equal (voiced-chord-pitches-descending physical) (array 69 61 54 48))
+  (is-equal (voiced-chord-signed-intervals-descending physical) (array -8 -7 -6))
+  (bind generic-wire (encode-voiced-chord physical))
+  (is-equal generic-wire "{\"pitches\":[48,54,61,69]}")
+  (is-equal
+    (get (public-value (decode-voiced-chord generic-wire)) "pitches")
+    physical:pitches)
+  (bind repeated (public-value (make-voiced-chord (array 0 12 24 36))))
+  (is-equal repeated:pitches (array 0 12 24 36))
+  (is-equal
+    (public-error (voiced-chord-to-pc-chord repeated))
+    (obj :tag "DuplicatePitchClasses" :family "Quintal"))
+  (bind repeated-q4 (public-value (make-quartal-voiced-chord (array 0 12 24 36))))
+  (is-equal
+    (public-error (quartal-voiced-chord-to-pc-chord repeated-q4))
+    (obj :tag "DuplicatePitchClasses" :family "Quartal"))
+  (bind fourths (public-value (from-stacked-fourths-voiced 57 (array 5 5 5))))
+  (is-equal fourths:pitches (array 57 62 67 72))
+  (is-equal
+    (encode-quartal-voiced-chord
+      (public-value (decode-quartal-voiced-chord "[[57,62,67,72]]")))
+    "{\"pitches\":[57,62,67,72]}")
+  (bind generic-map (new Map))
+  (generic-map:set generic-wire "generic carrier")
+  (is-equal
+    (generic-map:get
+      (encode-voiced-chord (public-value (decode-voiced-chord generic-wire))))
+    "generic carrier"))

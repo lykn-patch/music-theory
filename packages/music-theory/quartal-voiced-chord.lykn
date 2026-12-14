@@ -1,0 +1,293 @@
+(import "./result.js" (Ok Err))
+
+(import "./oth-errors.js" (copy-validated-oth-error quintal-error-to-quartal))
+
+(import
+  "./pc-chord.js"
+  (pc-chord-shape? pc-chord-quartal-stack-from-quintal pc-stack-upward-intervals))
+
+(import
+  "./voiced-chord.js"
+  (VoicedChord
+    voiced-chord-shape?
+    copy-validated-voiced-chord
+    make-voiced-chord
+    voiced-from-signed
+    voiced-chord-equal?
+    voiced-chord-adjacent-intervals-upward
+    voiced-chord-to-pc-chord))
+
+(exports
+  QuartalVoicedChord
+  quartal-voiced-chord-shape?
+  copy-validated-quartal-voiced-chord
+  make-quartal-voiced-chord
+  quartal-voiced-chord-from-voiced
+  quartal-voiced-chord-to-voiced
+  quartal-voiced-chord-equal?
+  quartal-voiced-chord-adjacent-intervals-upward
+  quartal-voiced-chord-to-pc-chord
+  from-stacked-fourths-voiced
+  quartal-root)
+
+(type QuartalVoicedChord (QuartalVoicedChord :array pitches))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  known-quartal-voiced-chord
+  :args
+  (:array pitches)
+  :returns
+  :object
+  :body
+  (bind
+    copied
+    (Object:freeze
+      (array (get pitches 0) (get pitches 1) (get pitches 2) (get pitches 3))))
+  (Object:freeze (QuartalVoicedChord copied)))
+
+(func
+  quartal-voiced-chord-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= value null)
+    (= (js:typeof value) "object")
+    (not (Array:isArray value))
+    (Object:hasOwn value "tag")
+    (= value:tag "QuartalVoicedChord")
+    (Object:hasOwn value "pitches")
+    (voiced-chord-shape? (obj :tag "VoicedChord" :pitches value:pitches))))
+
+(func
+  assert-quartal-voiced-chord-shape
+  :args
+  (:object value)
+  :returns
+  :void
+  :body
+  (if
+    (not (quartal-voiced-chord-shape? value))
+    (throw (new TypeError "Expected a valid QuartalVoicedChord value")))
+  null)
+
+(func
+  copy-validated-quartal-voiced-chord
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-quartal-voiced-chord-shape value)
+  (known-quartal-voiced-chord value:pitches))
+
+(func
+  quartal-result
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (match
+    result
+    ((Err error)
+      (if
+        (= error:tag "InvalidInput")
+        (Err error)
+        (Err (quintal-error-to-quartal error))))
+    ((Ok value) (Ok (known-quartal-voiced-chord value:pitches)))))
+
+(func
+  make-quartal-voiced-chord
+  :args
+  (:any pitches)
+  :returns
+  :any
+  :body
+  (quartal-result (make-voiced-chord pitches)))
+
+(func
+  quartal-voiced-chord-from-voiced
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (bind copied (copy-validated-voiced-chord value))
+  (known-quartal-voiced-chord copied:pitches))
+
+(func
+  quartal-voiced-chord-to-voiced
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-quartal-voiced-chord-shape value)
+  (copy-validated-voiced-chord (obj :tag "VoicedChord" :pitches value:pitches)))
+
+(func
+  quartal-voiced-chord-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-quartal-voiced-chord-shape a)
+  (assert-quartal-voiced-chord-shape b)
+  (voiced-chord-equal?
+    (obj :tag "VoicedChord" :pitches a:pitches)
+    (obj :tag "VoicedChord" :pitches b:pitches)))
+
+(func
+  quartal-voiced-chord-adjacent-intervals-upward
+  :args
+  (:object value)
+  :returns
+  :array
+  :body
+  (assert-quartal-voiced-chord-shape value)
+  (voiced-chord-adjacent-intervals-upward
+    (obj :tag "VoicedChord" :pitches value:pitches)))
+
+(func
+  quartal-voiced-chord-to-pc-chord
+  :args
+  (:object value)
+  :returns
+  :any
+  :body
+  (assert-quartal-voiced-chord-shape value)
+  (match
+    (voiced-chord-to-pc-chord (obj :tag "VoicedChord" :pitches value:pitches))
+    ((Err error)
+      (if
+        (= error:tag "InvalidInput")
+        (Err error)
+        (Err (quintal-error-to-quartal error))))
+    ((Ok chord) (Ok chord))))
+
+(func
+  byte-value?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isFinite value)
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  quartal-error
+  :args
+  (:string tag :any payload)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error
+    (if
+      (= tag "WrongIntervalCount")
+      (obj :tag tag :family "Quartal" :count payload)
+      (obj :tag tag :family "Quartal" :interval payload))))
+
+(func
+  quartal-range-error
+  :args
+  (:number voice :number pitch)
+  :returns
+  :object
+  :body
+  (copy-validated-oth-error
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice voice :pitch pitch)))
+
+(func
+  from-stacked-fourths-voiced
+  :args
+  (:any root-pitch :any intervals)
+  :returns
+  :any
+  :body
+  (if
+    (not (byte-value? root-pitch))
+    (return (Err (invalid-input "rootPitch" root-pitch "integer 0..255"))))
+  (if
+    (not (Array:isArray intervals))
+    (return (Err (invalid-input "intervals" intervals "array"))))
+  (if
+    (!= intervals:length 3)
+    (return (Err (quartal-error "WrongIntervalCount" intervals:length))))
+  (for-of
+    (array index interval)
+    (intervals:entries)
+    (if
+      (or (not (Object:hasOwn intervals index)) (not (byte-value? interval)))
+      (return
+        (Err
+          (invalid-input
+            (template "intervals[" index "]")
+            interval
+            "integer 0..255")))))
+  (for-of
+    interval
+    intervals
+    (if
+      (or (< interval 4) (> interval 6))
+      (return (Err (quartal-error "IllegalInterval" interval)))))
+  (bind p0 root-pitch)
+  (bind p1 (+ p0 (get intervals 0)))
+  (bind p2 (+ p1 (get intervals 1)))
+  (bind p3 (+ p2 (get intervals 2)))
+  (bind pitches (array p0 p1 p2 p3))
+  (for-of
+    (array voice pitch)
+    (pitches:entries)
+    (if (> pitch 127) (return (Err (quartal-range-error voice pitch)))))
+  (Ok (known-quartal-voiced-chord pitches)))
+
+(func
+  quartal-root
+  :args
+  (:object chord :any base-octave)
+  :returns
+  :any
+  :body
+  (if
+    (not (pc-chord-shape? chord))
+    (throw (new TypeError "Expected a valid PcChord value")))
+  (if
+    (or
+      (!= (js:typeof base-octave) "number")
+      (not (Number:isFinite base-octave))
+      (not (Number:isInteger base-octave))
+      (< base-octave -128)
+      (> base-octave 127))
+    (return (Err (invalid-input "baseOctave" base-octave "integer -128..127"))))
+  (bind stack (pc-chord-quartal-stack-from-quintal chord))
+  (if
+    (= stack null)
+    (return
+      (Err
+        (copy-validated-oth-error (obj :tag "NoLegalStacking" :family "Quartal")))))
+  (bind pcs stack:pitch-classes-in-stack-order)
+  (bind steps (pc-stack-upward-intervals stack))
+  (bind p0 (+ (* 12 (+ base-octave 1)) (get pcs 0)))
+  (bind p1 (+ p0 (get steps 0)))
+  (bind p2 (+ p1 (get steps 1)))
+  (bind p3 (+ p2 (get steps 2)))
+  (quartal-result (voiced-from-signed (array p0 p1 p2 p3))))
