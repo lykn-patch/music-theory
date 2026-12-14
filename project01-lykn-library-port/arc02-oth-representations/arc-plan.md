@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.18
+version: 1.19
 depends-on: [arc01-core-theory]
 ---
 
@@ -26,7 +26,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
 | 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Historical source303abe3d independent ACCEPT/all6 original rows DONE/actual retrospective preserved; CURRENT affected A01 ownership/error/guard revalidation OPEN within02 correction01 |
-| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial0/5 c638777 independently RETURN; correction01/refinement1of5 ISSUED061b84c1 to SAME Luna6/high via actual followup_task, Correction01 candidateea7538af committed UNACCEPTED after FULLsource/native/execution release; bounded4-record P-only closeout COMPLETE/FULLY released/no process; source/native held, static review consolidated sixR02+proof/teaching gaps, all6 OPEN |
+| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial/correction01 candidates independently RETURNED; ea7538 static review complete, exact-six correction02/refinement2of5 PREPARED/no source grant. All custody released; full corrected independent floor/retro pending |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
 Each slice is a usable public increment with tests/docs, its owned serialization and error behavior, not an evidence-only phase. Detailed future trees/prompts are not pre-created. Sizing leaves source/review/refinement headroom; actual growth may justify tracked re-slicing without losing any obligation. Five corrective iterations per slice; preserve initial `cc-prompt.md` and numbered siblings.
@@ -113,3 +113,6 @@ Actual correction01 source transfer9f6ed9e5 — after corrected/released intake/
 
 
 Correction01 candidateea7538afcd8bfd13f65c437bb98c568f2e9e814c — Root exact10 commit followed actual FULL source/native/execution release/no process. Root independently confirmed old13 fences and original1313-line set-test PREFIX preserved, stage49/22JS normal/README+MIT exact. Separate actual followup_task grants SAME CC only own4 P closing records/all6OPEN; CDC owns only disjoint arc-plan/arc-ledger/verification, and reads committed source statically. NO independent native/loaders until record release+Root Ppacket/explicittransfer. Manual hash transcription failures and raw versus one-final-LF-normalized actual input scopes stay qualified; no doer/native/exactRAW evidence upgrade. Remaining03/composition/NEWfreshfinal/formalclose required.
+
+
+- 2026-12-14 v1.19 — Correction01 candidateea7538 independently RETURNED after complete committed static review: indexed source repairs preserved, six remaining value forms plus explicit proof/teaching cells. Root approved minimal exact-six correction02/refinement2of5; sole production change three quartal if→? heads, original oracles/old1313 set-test prefix/13 fences protected. Required author readiness complete; packet PREPARED not issued/granted. All source/native/records released/no process, no full native replay on known failure; complete corrected independent floor still OPEN. Historical303 acceptance intact/current A01 revalidation OPEN; remaining03/actual composition/NEW fresh final/formal close unchanged.
