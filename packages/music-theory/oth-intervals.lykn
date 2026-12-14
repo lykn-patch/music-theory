@@ -136,14 +136,18 @@
   (if
     (!= intervals:length 3)
     (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
-  (for-of
-    (array index value)
-    (intervals:entries)
-    (if
-      (not (valid-byte? value))
-      (return
-        (Err
-          (invalid-input (template "intervals[" index "]") value "integer 0..255")))))
+  (if
+    (not (valid-byte? (get intervals 0)))
+    (return
+      (Err (invalid-input "intervals[0]" (get intervals 0) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 1)))
+    (return
+      (Err (invalid-input "intervals[1]" (get intervals 1) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 2)))
+    (return
+      (Err (invalid-input "intervals[2]" (get intervals 2) "integer 0..255"))))
   (Ok
     (copy-validated-interval-structure
       (IntervalStructure
@@ -186,12 +190,12 @@
   :returns
   :number
   :body
-  (for-of
-    (array index av)
-    (a:entries)
-    (bind bv (get b index))
-    (if (< av bv) (return -1))
-    (if (> av bv) (return 1)))
+  (if (< (get a 0) (get b 0)) (return -1))
+  (if (> (get a 0) (get b 0)) (return 1))
+  (if (< (get a 1) (get b 1)) (return -1))
+  (if (> (get a 1) (get b 1)) (return 1))
+  (if (< (get a 2) (get b 2)) (return -1))
+  (if (> (get a 2) (get b 2)) (return 1))
   0)
 
 (func
@@ -261,14 +265,18 @@
   (if
     (!= intervals:length 3)
     (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
-  (for-of
-    (array index value)
-    (intervals:entries)
-    (if
-      (not (valid-byte? value))
-      (return
-        (Err
-          (invalid-input (template "intervals[" index "]") value "integer 0..255")))))
+  (if
+    (not (valid-byte? (get intervals 0)))
+    (return
+      (Err (invalid-input "intervals[0]" (get intervals 0) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 1)))
+    (return
+      (Err (invalid-input "intervals[1]" (get intervals 1) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 2)))
+    (return
+      (Err (invalid-input "intervals[2]" (get intervals 2) "integer 0..255"))))
   (Ok
     (copy-validated-quartal-interval-structure
       (QuartalIntervalStructure

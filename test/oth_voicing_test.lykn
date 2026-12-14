@@ -19,6 +19,8 @@
     voiced-chord-to-pc-chord
     quintal-root
     make-quartal-voiced-chord
+    encode-voiced-chord
+    encode-quartal-voiced-chord
     quartal-voiced-chord-from-voiced
     quartal-voiced-chord-to-voiced
     quartal-voiced-chord-equal?
@@ -343,7 +345,7 @@
       false
       NaN
       Infinity
-      (- Infinity)
+      (Number:parseFloat "-Infinity")
       1.5
       -1
       256
@@ -1358,3 +1360,554 @@
   (is-equal (express absolute-count) 256)
   (is-equal (express absolute-success) 113)
   (is-equal (express absolute-error) 143))
+
+(test
+  "both physical factories inspect caller MIDI slots before order"
+  (bind generic-pitches (array 128 129 130 131))
+  (bind generic-calls (array 0))
+  (Reflect:set
+    generic-pitches
+    "entries"
+    (fn () (Reflect:set generic-calls 0 (+ (get generic-calls 0) 1)) (array)))
+  (bind generic-error (error-of (make-voiced-chord generic-pitches)))
+  (is-equal
+    generic-error
+    (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 0 :pitch 128))
+  (is-equal (get generic-calls 0) 0)
+  (is-equal (get generic-pitches 0) 128)
+  (is-equal (get generic-pitches 1) 129)
+  (is-equal (get generic-pitches 2) 130)
+  (is-equal (get generic-pitches 3) 131)
+  (is-equal (Object:isFrozen generic-pitches) false)
+  (bind quartal-pitches (array 128 129 130 131))
+  (bind quartal-calls (array 0))
+  (Reflect:set
+    quartal-pitches
+    "entries"
+    (fn () (Reflect:set quartal-calls 0 (+ (get quartal-calls 0) 1)) (array)))
+  (bind quartal-error (error-of (make-quartal-voiced-chord quartal-pitches)))
+  (is-equal
+    quartal-error
+    (obj :tag "MidiPitchOutOfRange" :family "Quartal" :voice 0 :pitch 128))
+  (is-equal (get quartal-calls 0) 0)
+  (is-equal (get quartal-pitches 0) 128)
+  (is-equal (get quartal-pitches 1) 129)
+  (is-equal (get quartal-pitches 2) 130)
+  (is-equal (get quartal-pitches 3) 131)
+  (is-equal (Object:isFrozen quartal-pitches) false)
+  (bind iterator-pitches (array 48 55 62 69))
+  (bind iterator-calls (array 0))
+  (Reflect:set
+    iterator-pitches
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set iterator-calls 0 (+ (get iterator-calls 0) 1))
+      (throw (new Error "caller MIDI iterator invoked"))))
+  (is-equal
+    (get (value-of (make-voiced-chord iterator-pitches)) "pitches")
+    (array 48 55 62 69))
+  (is-equal (get iterator-calls 0) 0)
+  (is-equal (Object:isFrozen iterator-pitches) false))
+
+(test
+  "all physical typed entries validate mutable caller models without hooks"
+  (bind pitches (array 48 55 62 69))
+  (bind calls (array 0))
+  (Reflect:set
+    pitches
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (Reflect:set
+    pitches
+    "map"
+    (fn
+      (:any callback)
+      (Reflect:set calls 0 (+ (get calls 0) 1))
+      (array "foreign")))
+  (bind generic (obj :tag "VoicedChord" :pitches pitches :extra "caller"))
+  (bind peer (obj :tag "VoicedChord" :pitches (array 49 55 62 69) :extra "other"))
+  (is-equal (voiced-chord-equal? generic generic) true)
+  (is-equal (compare-voiced-chords generic peer) -1)
+  (is-equal
+    (get (voiced-chord-interval-structure generic) "intervals")
+    (array 7 7 7))
+  (is-equal (voiced-chord-pitch-classes-in-voice-order generic) (array 0 7 2 9))
+  (is-equal (voiced-chord-adjacent-intervals-upward generic) (array 7 7 7))
+  (is-equal (voiced-chord-pitches-descending generic) (array 69 62 55 48))
+  (is-equal (voiced-chord-signed-intervals-descending generic) (array -7 -7 -7))
+  (is-equal (get (voiced-chord-to-pc-chord generic) "tag") "Ok")
+  (bind quartal (quartal-voiced-chord-from-voiced generic))
+  (is-equal quartal:pitches (array 48 55 62 69))
+  (is-equal (quartal-voiced-chord-equal? quartal quartal) true)
+  (is-equal
+    (quartal-voiced-chord-adjacent-intervals-upward quartal)
+    (array 7 7 7))
+  (is-equal (get (quartal-voiced-chord-to-pc-chord quartal) "tag") "Ok")
+  (is-equal
+    (get (quartal-voiced-chord-to-voiced quartal) "pitches")
+    (array 48 55 62 69))
+  (is-equal (get calls 0) 0)
+  (is-equal (get pitches 0) 48)
+  (is-equal (get pitches 1) 55)
+  (is-equal (get pitches 2) 62)
+  (is-equal (get pitches 3) 69)
+  (is-equal (Object:isFrozen generic) false)
+  (is-equal (Object:isFrozen pitches) false)
+  (is-equal generic:extra "caller")
+  (bind invalid-pitches (array 0 1 2 128))
+  (bind invalid-calls (array 0))
+  (Reflect:set
+    invalid-pitches
+    "entries"
+    (fn () (Reflect:set invalid-calls 0 (+ (get invalid-calls 0) 1)) (array)))
+  (bind
+    invalid-generic
+    (obj :tag "VoicedChord" :pitches invalid-pitches :extra "retained"))
+  (bind
+    invalid-quartal
+    (obj :tag "QuartalVoicedChord" :pitches invalid-pitches :extra "retained"))
+  (is-thrown (voiced-chord-equal? generic invalid-generic) TypeError)
+  (is-thrown (compare-voiced-chords generic invalid-generic) TypeError)
+  (is-thrown (voiced-chord-interval-structure invalid-generic) TypeError)
+  (is-thrown
+    (voiced-chord-pitch-classes-in-voice-order invalid-generic)
+    TypeError)
+  (is-thrown (voiced-chord-adjacent-intervals-upward invalid-generic) TypeError)
+  (is-thrown (voiced-chord-pitches-descending invalid-generic) TypeError)
+  (is-thrown (voiced-chord-signed-intervals-descending invalid-generic) TypeError)
+  (is-thrown (voiced-chord-to-pc-chord invalid-generic) TypeError)
+  (is-thrown (quartal-voiced-chord-from-voiced invalid-generic) TypeError)
+  (is-thrown (quartal-voiced-chord-to-voiced invalid-quartal) TypeError)
+  (is-thrown (quartal-voiced-chord-equal? quartal invalid-quartal) TypeError)
+  (is-thrown
+    (quartal-voiced-chord-adjacent-intervals-upward invalid-quartal)
+    TypeError)
+  (is-thrown (quartal-voiced-chord-to-pc-chord invalid-quartal) TypeError)
+  (is-equal (get invalid-calls 0) 0)
+  (is-equal (Object:isFrozen invalid-pitches) false))
+
+(test
+  "both roots guard the complete own PcChord before validating octave"
+  (bind pcs (array "a" "b" "c" "d"))
+  (bind calls (array 0))
+  (Reflect:set
+    pcs
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (bind malformed (obj :tag "PcChord" :pcs pcs))
+  (is-thrown (quintal-root malformed 128) TypeError)
+  (is-thrown (quartal-root malformed 128) TypeError)
+  (is-equal (get calls 0) 0)
+  (is-equal (Object:isFrozen pcs) false)
+  (bind valid-pcs (array 0 2 7 9))
+  (bind valid-calls (array 0))
+  (Reflect:set
+    valid-pcs
+    "entries"
+    (fn () (Reflect:set valid-calls 0 (+ (get valid-calls 0) 1)) (array)))
+  (bind valid-chord (obj :tag "PcChord" :pcs valid-pcs :extra "caller"))
+  (is-equal
+    (get (value-of (quintal-root valid-chord 3)) "pitches")
+    (array 48 55 62 69))
+  (is-equal
+    (get (value-of (quartal-root valid-chord 3)) "pitches")
+    (array 57 62 67 72))
+  (is-equal (get valid-calls 0) 0)
+  (is-equal (get valid-pcs 0) 0)
+  (is-equal (get valid-pcs 1) 2)
+  (is-equal (get valid-pcs 2) 7)
+  (is-equal (get valid-pcs 3) 9)
+  (is-equal (Object:isFrozen valid-pcs) false)
+  (is-equal valid-chord:extra "caller"))
+
+(test
+  "absolute fourth voicing checks all recipe bytes before interval legality"
+  (bind intervals (array 19 5 256))
+  (bind calls (array 0))
+  (Reflect:set
+    intervals
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 250 intervals))
+    (obj
+      :tag
+      "InvalidInput"
+      :field
+      "intervals[2]"
+      :value
+      256
+      :expected
+      "integer 0..255"))
+  (is-equal (get calls 0) 0)
+  (is-equal (get intervals 0) 19)
+  (is-equal (get intervals 1) 5)
+  (is-equal (get intervals 2) 256)
+  (is-equal (Object:isFrozen intervals) false))
+
+(test
+  "physical MIDI range errors cover each slot before order"
+  (do
+    (for-of
+      position
+      (array 0 1 2 3)
+      (for-of
+        invalid-midi
+        (array 128 255)
+        (bind generic-pitches (array 0 1 2 3))
+        (bind quartal-pitches (array 0 1 2 3))
+        (Reflect:set generic-pitches position invalid-midi)
+        (Reflect:set quartal-pitches position invalid-midi)
+        (is-equal
+          (error-of (make-voiced-chord generic-pitches))
+          (obj
+            :tag
+            "MidiPitchOutOfRange"
+            :family
+            "Quintal"
+            :voice
+            position
+            :pitch
+            invalid-midi))
+        (is-equal
+          (error-of (make-quartal-voiced-chord quartal-pitches))
+          (obj
+            :tag
+            "MidiPitchOutOfRange"
+            :family
+            "Quartal"
+            :voice
+            position
+            :pitch
+            invalid-midi))))))
+
+(test
+  "roots reject the full numeric octave domain before traversal"
+  (bind cgda (value-of (make-pc-chord (array 0 2 7 9))))
+  (for-of
+    octave
+    (array
+      undefined
+      null
+      false
+      true
+      "4"
+      NaN
+      Infinity
+      (Number:parseFloat "-Infinity")
+      4.5
+      -129
+      128
+      9007199254740992
+      4n)
+    (assert-invalid-input
+      (quintal-root cgda octave)
+      "baseOctave"
+      octave
+      "integer -128..127")
+    (assert-invalid-input
+      (quartal-root cgda octave)
+      "baseOctave"
+      octave
+      "integer -128..127"))
+  (bind illegal (value-of (make-pc-chord (array 0 1 2 3))))
+  (assert-invalid-input
+    (quintal-root illegal 128)
+    "baseOctave"
+    128
+    "integer -128..127")
+  (assert-invalid-input
+    (quartal-root illegal 128)
+    "baseOctave"
+    128
+    "integer -128..127"))
+
+(test
+  "absolute recipe validates every root and interval byte before arithmetic"
+  (for-of
+    invalid-root
+    (array
+      undefined
+      null
+      false
+      true
+      "12"
+      NaN
+      Infinity
+      (Number:parseFloat "-Infinity")
+      1.5
+      -1
+      256
+      9007199254740992
+      12n)
+    (assert-invalid-input
+      (from-stacked-fourths-voiced invalid-root (array 19 5 256))
+      "rootPitch"
+      invalid-root
+      "integer 0..255"))
+  (for-of
+    invalid-shape
+    (array undefined null false true "recipe" (obj :intervals (array 5 5 5)))
+    (assert-invalid-input
+      (from-stacked-fourths-voiced 250 invalid-shape)
+      "intervals"
+      invalid-shape
+      "array"))
+  (for-of
+    interval-index
+    (array 0 1 2)
+    (for-of
+      invalid-byte
+      (array
+        undefined
+        null
+        false
+        true
+        "5"
+        NaN
+        Infinity
+        (- Infinity)
+        1.5
+        -1
+        256
+        9007199254740992
+        5n)
+      (bind intervals (array 5 5 5))
+      (Reflect:set intervals interval-index invalid-byte)
+      (assert-invalid-input
+        (from-stacked-fourths-voiced 48 intervals)
+        (template "intervals[" interval-index "]")
+        invalid-byte
+        "integer 0..255"))
+    (bind intervals (array 5 5 5))
+    (Reflect:deleteProperty intervals (template "" interval-index))
+    (assert-invalid-input
+      (from-stacked-fourths-voiced 48 intervals)
+      (template "intervals[" interval-index "]")
+      undefined
+      "integer 0..255"))
+  (for-of
+    interval-index
+    (array 0 1 2)
+    (for-of
+      illegal-byte
+      (array 0 3 7 19 255)
+      (bind intervals (array 5 5 5))
+      (Reflect:set intervals interval-index illegal-byte)
+      (is-equal
+        (error-of (from-stacked-fourths-voiced 48 intervals))
+        (obj :tag "IllegalInterval" :family "Quartal" :interval illegal-byte)))))
+
+(func
+  assert-invalid-generic-typed
+  :args
+  (:any model)
+  :returns
+  :void
+  :body
+  (is-thrown (voiced-chord-equal? model model) TypeError)
+  (is-thrown (compare-voiced-chords model model) TypeError)
+  (is-thrown (voiced-chord-interval-structure model) TypeError)
+  (is-thrown (voiced-chord-pitch-classes-in-voice-order model) TypeError)
+  (is-thrown (voiced-chord-adjacent-intervals-upward model) TypeError)
+  (is-thrown (voiced-chord-pitches-descending model) TypeError)
+  (is-thrown (voiced-chord-signed-intervals-descending model) TypeError)
+  (is-thrown (voiced-chord-to-pc-chord model) TypeError)
+  (is-thrown (quartal-voiced-chord-from-voiced model) TypeError)
+  (is-thrown (encode-voiced-chord model) TypeError)
+  null)
+
+(func
+  assert-invalid-quartal-typed
+  :args
+  (:any model)
+  :returns
+  :void
+  :body
+  (is-thrown (quartal-voiced-chord-to-voiced model) TypeError)
+  (is-thrown (quartal-voiced-chord-equal? model model) TypeError)
+  (is-thrown (quartal-voiced-chord-adjacent-intervals-upward model) TypeError)
+  (is-thrown (quartal-voiced-chord-to-pc-chord model) TypeError)
+  (is-thrown (encode-quartal-voiced-chord model) TypeError)
+  null)
+
+(test
+  "all typed physical entries reject every malformed own-field shape persistently"
+  (for-of
+    malformed
+    (array null false true 9 "model" (array))
+    (assert-invalid-generic-typed malformed)
+    (assert-invalid-quartal-typed malformed))
+  (for-of
+    fields
+    (array
+      (obj :pitches (array 48 55 62 69))
+      (obj :tag "Wrong" :pitches (array 48 55 62 69))
+      (obj :tag "VoicedChord")
+      (obj :tag "QuartalVoicedChord")
+      (Object:create (obj :tag "VoicedChord" :pitches (array 48 55 62 69)))
+      (Object:create (obj :tag "QuartalVoicedChord" :pitches (array 48 55 62 69))))
+    (assert-invalid-generic-typed fields)
+    (assert-invalid-quartal-typed fields))
+  (for-of
+    malformed-pitches
+    (array
+      undefined
+      null
+      false
+      "pitches"
+      (obj)
+      (array 48 55 62)
+      (array 48 55 62 69 72)
+      (array 48 55 54 69)
+      (array 0 1 2 128)
+      (array -1 1 2 3))
+    (assert-invalid-generic-typed
+      (obj :tag "VoicedChord" :pitches malformed-pitches))
+    (assert-invalid-quartal-typed
+      (obj :tag "QuartalVoicedChord" :pitches malformed-pitches)))
+  (for-of
+    hole-index
+    (array 0 1 2 3)
+    (bind generic-pitches (array 48 55 62 69))
+    (bind quartal-pitches (array 48 55 62 69))
+    (Reflect:deleteProperty generic-pitches (template "" hole-index))
+    (Reflect:deleteProperty quartal-pitches (template "" hole-index))
+    (assert-invalid-generic-typed
+      (obj :tag "VoicedChord" :pitches generic-pitches))
+    (assert-invalid-quartal-typed
+      (obj :tag "QuartalVoicedChord" :pitches quartal-pitches)))
+  (for-of
+    invalid-value
+    (array
+      undefined
+      null
+      false
+      true
+      "1"
+      NaN
+      Infinity
+      (Number:parseFloat "-Infinity")
+      1.5
+      -1
+      128
+      1n)
+    (bind generic-pitches (array 48 55 62 69))
+    (bind quartal-pitches (array 48 55 62 69))
+    (Reflect:set generic-pitches 2 invalid-value)
+    (Reflect:set quartal-pitches 2 invalid-value)
+    (assert-invalid-generic-typed
+      (obj :tag "VoicedChord" :pitches generic-pitches))
+    (assert-invalid-quartal-typed
+      (obj :tag "QuartalVoicedChord" :pitches quartal-pitches)))
+  (bind valid-generic (obj :tag "VoicedChord" :pitches (array 0 1 2 3)))
+  (bind bad-first (obj :tag "VoicedChord" :pitches (array 0 1 2 128)))
+  (bind bad-second (obj :tag "VoicedChord" :pitches (array 2 3 4 128)))
+  (is-thrown (voiced-chord-equal? bad-first valid-generic) TypeError)
+  (is-thrown (voiced-chord-equal? valid-generic bad-second) TypeError)
+  (is-thrown (compare-voiced-chords bad-first valid-generic) TypeError)
+  (is-thrown (compare-voiced-chords valid-generic bad-second) TypeError))
+
+(func
+  assert-invalid-root-pc-model
+  :args
+  (:any model)
+  :returns
+  :void
+  :body
+  (is-thrown (quintal-root model 128) TypeError)
+  (is-thrown (quartal-root model 128) TypeError)
+  null)
+
+(test
+  "both root families check every own PcChord field shape before octave"
+  (for-of
+    malformed
+    (array null false true 9 "chord" (array))
+    (assert-invalid-root-pc-model malformed))
+  (for-of
+    fields
+    (array
+      (obj :pcs (array 0 2 7 9))
+      (obj :tag "Wrong" :pcs (array 0 2 7 9))
+      (obj :tag "PcChord")
+      (Object:create (obj :tag "PcChord" :pcs (array 0 2 7 9)))
+      (Object:create (obj :pcs (array 0 2 7 9))))
+    (assert-invalid-root-pc-model fields))
+  (for-of
+    malformed-pcs
+    (array
+      undefined
+      null
+      false
+      "pcs"
+      (obj)
+      (array 0 2 7)
+      (array 0 2 7 9 11)
+      (array 0 2 2 9)
+      (array 0 2 7 12)
+      (array "0" 2 7 9)
+      (array 0 2 7 NaN))
+    (assert-invalid-root-pc-model (obj :tag "PcChord" :pcs malformed-pcs)))
+  (for-of
+    hole-index
+    (array 0 1 2 3)
+    (bind pcs (array 0 2 7 9))
+    (Reflect:deleteProperty pcs (template "" hole-index))
+    (assert-invalid-root-pc-model (obj :tag "PcChord" :pcs pcs)))
+  (for-of
+    invalid-value
+    (array undefined null false true "1" NaN Infinity 1.5 -1 256 1n)
+    (bind pcs (array 0 2 7 9))
+    (Reflect:set pcs 2 invalid-value)
+    (assert-invalid-root-pc-model (obj :tag "PcChord" :pcs pcs))))
+
+(test
+  "quartal typed entries preserve valid mutable own-field callers"
+  (bind pitches (array 48 55 62 69))
+  (bind calls (array 0))
+  (Reflect:set
+    pitches
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (Reflect:set
+    pitches
+    "map"
+    (fn
+      (:any callback)
+      (Reflect:set calls 0 (+ (get calls 0) 1))
+      (array "foreign")))
+  (Reflect:set
+    pitches
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set calls 0 (+ (get calls 0) 1))
+      (throw (new Error "quartal caller iterator invoked"))))
+  (bind quartal (obj :tag "QuartalVoicedChord" :pitches pitches :extra "caller"))
+  (bind
+    peer
+    (obj :tag "QuartalVoicedChord" :pitches (array 49 55 62 69) :extra "peer"))
+  (is-equal
+    (get (quartal-voiced-chord-to-voiced quartal) "pitches")
+    (array 48 55 62 69))
+  (is-equal (quartal-voiced-chord-equal? quartal quartal) true)
+  (is-equal (quartal-voiced-chord-equal? quartal peer) false)
+  (is-equal
+    (quartal-voiced-chord-adjacent-intervals-upward quartal)
+    (array 7 7 7))
+  (is-equal (get (quartal-voiced-chord-to-pc-chord quartal) "tag") "Ok")
+  (is-equal (encode-quartal-voiced-chord quartal) "{\"pitches\":[48,55,62,69]}")
+  (is-equal (get calls 0) 0)
+  (is-equal quartal:extra "caller")
+  (is-equal (Object:isFrozen quartal) false)
+  (is-equal (Object:isFrozen pitches) false)
+  (is-equal (get pitches 0) 48)
+  (is-equal (get pitches 1) 55)
+  (is-equal (get pitches 2) 62)
+  (is-equal (get pitches 3) 69)
+  (bind bad-first (obj :tag "QuartalVoicedChord" :pitches (array 0 1 2 128)))
+  (bind bad-second (obj :tag "QuartalVoicedChord" :pitches (array 2 3 4 128)))
+  (is-thrown (quartal-voiced-chord-equal? bad-first quartal) TypeError)
+  (is-thrown (quartal-voiced-chord-equal? quartal bad-second) TypeError))

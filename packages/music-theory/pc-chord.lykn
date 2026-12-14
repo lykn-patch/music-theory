@@ -169,12 +169,11 @@
   :body
   (if (not (Array:isArray values)) (return false))
   (if (!= values:length length) (return false))
-  (bind valid? (cell true))
-  (for-of
-    (array ignored value)
-    (values:entries)
-    (if (not (valid-byte? value)) (reset! valid? false) null))
-  (express valid?))
+  (if (not (valid-byte? (get values 0))) (return false))
+  (if (not (valid-byte? (get values 1))) (return false))
+  (if (not (valid-byte? (get values 2))) (return false))
+  (if (and (= length 4) (not (valid-byte? (get values 3)))) (return false))
+  true)
 
 (func
   sorted-four?
@@ -184,13 +183,14 @@
   :boolean
   :body
   (if (not (byte-vector? pcs 4)) (return false))
-  (bind valid? (cell true))
-  (for-of pc pcs (if (> pc 11) (reset! valid? false) null))
-  (for-of
-    index
-    (array 1 2 3)
-    (if (<= (get pcs index) (get pcs (- index 1))) (reset! valid? false) null))
-  (express valid?))
+  (if (> (get pcs 0) 11) (return false))
+  (if (> (get pcs 1) 11) (return false))
+  (if (> (get pcs 2) 11) (return false))
+  (if (> (get pcs 3) 11) (return false))
+  (and
+    (< (get pcs 0) (get pcs 1))
+    (< (get pcs 1) (get pcs 2))
+    (< (get pcs 2) (get pcs 3))))
 
 (func
   step-for
@@ -263,24 +263,23 @@
   :boolean
   :body
   (if (not (byte-vector? pcs 4)) (return false))
-  (bind valid? (cell true))
-  (for-of
-    (array index pc)
-    (pcs:entries)
-    (if (> pc 11) (reset! valid? false) null)
-    (for-of
-      prior
-      (array 0 1 2 3)
-      (if (and (< prior index) (= pc (get pcs prior))) (reset! valid? false) null)))
-  (if (not (express valid?)) (return false))
-  (for-of
-    index
-    (array 0 1 2)
-    (if
-      (not (legal-step? kind (step-for (get pcs index) (get pcs (+ index 1)))))
-      (reset! valid? false)
-      null))
-  (express valid?))
+  (if (> (get pcs 0) 11) (return false))
+  (if (> (get pcs 1) 11) (return false))
+  (if (> (get pcs 2) 11) (return false))
+  (if (> (get pcs 3) 11) (return false))
+  (if
+    (or
+      (= (get pcs 0) (get pcs 1))
+      (= (get pcs 0) (get pcs 2))
+      (= (get pcs 0) (get pcs 3))
+      (= (get pcs 1) (get pcs 2))
+      (= (get pcs 1) (get pcs 3))
+      (= (get pcs 2) (get pcs 3)))
+    (return false))
+  (and
+    (legal-step? kind (step-for (get pcs 0) (get pcs 1)))
+    (legal-step? kind (step-for (get pcs 1) (get pcs 2)))
+    (legal-step? kind (step-for (get pcs 2) (get pcs 3)))))
 
 (func
   pc-stack-shape?
@@ -341,18 +340,23 @@
       (Err
         (copy-validated-oth-error
           (obj :tag "WrongCardinality" :family "Quintal" :cardinality pcs:length)))))
-  (for-of
-    (array index value)
-    (pcs:entries)
-    (if
-      (not (valid-byte? value))
-      (return
-        (Err (invalid-input (template "pcs[" index "]") value "integer 0..255")))))
-  (for-of
-    (array ignored value)
-    (pcs:entries)
-    (if (> value 11) (return (Err (quintal-range-error value)))))
   (bind sorted (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3)))
+  (if
+    (not (valid-byte? (get sorted 0)))
+    (return (Err (invalid-input "pcs[0]" (get sorted 0) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get sorted 1)))
+    (return (Err (invalid-input "pcs[1]" (get sorted 1) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get sorted 2)))
+    (return (Err (invalid-input "pcs[2]" (get sorted 2) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get sorted 3)))
+    (return (Err (invalid-input "pcs[3]" (get sorted 3) "integer 0..255"))))
+  (if (> (get sorted 0) 11) (return (Err (quintal-range-error (get sorted 0)))))
+  (if (> (get sorted 1) 11) (return (Err (quintal-range-error (get sorted 1)))))
+  (if (> (get sorted 2) 11) (return (Err (quintal-range-error (get sorted 2)))))
+  (if (> (get sorted 3) 11) (return (Err (quintal-range-error (get sorted 3)))))
   (sorted:sort (fn (:number a :number b) (- a b)))
   (for-of
     index
@@ -378,17 +382,23 @@
   (if
     (!= pcs:length 4)
     (return (Err (invalid-input "pcs" pcs "array of 4 bytes"))))
-  (for-of
-    (array index value)
-    (pcs:entries)
-    (if
-      (not (valid-byte? value))
-      (return
-        (Err (invalid-input (template "pcs[" index "]") value "integer 0..255")))))
-  (for-of
-    (array ignored value)
-    (pcs:entries)
-    (if (> value 11) (return (Err (stack-range-error value)))))
+  (bind ordered (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3)))
+  (if
+    (not (valid-byte? (get ordered 0)))
+    (return (Err (invalid-input "pcs[0]" (get ordered 0) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get ordered 1)))
+    (return (Err (invalid-input "pcs[1]" (get ordered 1) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get ordered 2)))
+    (return (Err (invalid-input "pcs[2]" (get ordered 2) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get ordered 3)))
+    (return (Err (invalid-input "pcs[3]" (get ordered 3) "integer 0..255"))))
+  (if (> (get ordered 0) 11) (return (Err (stack-range-error (get ordered 0)))))
+  (if (> (get ordered 1) 11) (return (Err (stack-range-error (get ordered 1)))))
+  (if (> (get ordered 2) 11) (return (Err (stack-range-error (get ordered 2)))))
+  (if (> (get ordered 3) 11) (return (Err (stack-range-error (get ordered 3)))))
   (for-of
     index
     (array 0 1 2 3)
@@ -396,12 +406,12 @@
       prior
       (array 0 1 2 3)
       (if
-        (and (< prior index) (= (get pcs index) (get pcs prior)))
+        (and (< prior index) (= (get ordered index) (get ordered prior)))
         (return (Err (stack-duplicate-error))))))
   (for-of
     index
     (array 0 1 2)
-    (bind step (step-for (get pcs index) (get pcs (+ index 1))))
+    (bind step (step-for (get ordered index) (get ordered (+ index 1))))
     (if
       (not (legal-step? kind step))
       (return
@@ -418,9 +428,7 @@
               index
               :semitones
               step))))))
-  (Ok
-    (copy-validated-pc-stack
-      (PcStack kind (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3))))))
+  (Ok (copy-validated-pc-stack (PcStack kind ordered))))
 
 (func
   make-stack-from-valid-walk
@@ -522,12 +530,14 @@
   :returns
   :number
   :body
-  (for-of
-    (array index av)
-    (a:entries)
-    (bind bv (get b index))
-    (if (< av bv) (return -1) null)
-    (if (> av bv) (return 1) null))
+  (if (< (get a 0) (get b 0)) (return -1) null)
+  (if (> (get a 0) (get b 0)) (return 1) null)
+  (if (< (get a 1) (get b 1)) (return -1) null)
+  (if (> (get a 1) (get b 1)) (return 1) null)
+  (if (< (get a 2) (get b 2)) (return -1) null)
+  (if (> (get a 2) (get b 2)) (return 1) null)
+  (if (< (get a 3) (get b 3)) (return -1) null)
+  (if (> (get a 3) (get b 3)) (return 1) null)
   0)
 
 (func
@@ -651,40 +661,74 @@
   (if
     (!= intervals:length 3)
     (return (Err (invalid-input "intervals" intervals "array of 3 bytes"))))
-  (for-of
-    (array index step)
-    (intervals:entries)
-    (if
-      (not (valid-byte? step))
-      (return
-        (Err
-          (invalid-input (template "intervals[" index "]") step "integer 0..255")))))
-  (for-of
-    (array index step)
-    (intervals:entries)
-    (if
-      (not (legal-step? kind step))
-      (return
-        (Err
-          (copy-validated-oth-error
-            (obj
-              :tag
-              "IllegalStep"
-              :family
-              "Stack"
-              :kind
-              kind
-              :index
-              index
-              :semitones
-              step))))))
+  (if
+    (not (valid-byte? (get intervals 0)))
+    (return
+      (Err (invalid-input "intervals[0]" (get intervals 0) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 1)))
+    (return
+      (Err (invalid-input "intervals[1]" (get intervals 1) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 2)))
+    (return
+      (Err (invalid-input "intervals[2]" (get intervals 2) "integer 0..255"))))
+  (if
+    (not (legal-step? kind (get intervals 0)))
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj
+            :tag
+            "IllegalStep"
+            :family
+            "Stack"
+            :kind
+            kind
+            :index
+            0
+            :semitones
+            (get intervals 0))))))
+  (if
+    (not (legal-step? kind (get intervals 1)))
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj
+            :tag
+            "IllegalStep"
+            :family
+            "Stack"
+            :kind
+            kind
+            :index
+            1
+            :semitones
+            (get intervals 1))))))
+  (if
+    (not (legal-step? kind (get intervals 2)))
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj
+            :tag
+            "IllegalStep"
+            :family
+            "Stack"
+            :kind
+            kind
+            :index
+            2
+            :semitones
+            (get intervals 2))))))
   (bind walk (array root-pc))
   (bind current (cell root-pc))
-  (for-of
-    step
-    intervals
-    (reset! current (% (+ (express current) step) 12))
-    (walk:push (express current)))
+  (reset! current (% (+ (express current) (get intervals 0)) 12))
+  (walk:push (express current))
+  (reset! current (% (+ (express current) (get intervals 1)) 12))
+  (walk:push (express current))
+  (reset! current (% (+ (express current) (get intervals 2)) 12))
+  (walk:push (express current))
   (make-pc-stack kind walk))
 
 (func
@@ -750,30 +794,62 @@
             "Quartal"
             :count
             intervals:length)))))
-  (for-of
-    (array index step)
-    (intervals:entries)
-    (if
-      (not (valid-byte? step))
-      (return
-        (Err
-          (invalid-input (template "intervals[" index "]") step "integer 0..255")))))
-  (for-of
-    (array ignored step)
-    (intervals:entries)
-    (if
-      (or (< step 4) (> step 6))
-      (return
-        (Err
-          (copy-validated-oth-error
-            (obj :tag "IllegalInterval" :family "Quartal" :interval step))))))
+  (if
+    (not (valid-byte? (get intervals 0)))
+    (return
+      (Err (invalid-input "intervals[0]" (get intervals 0) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 1)))
+    (return
+      (Err (invalid-input "intervals[1]" (get intervals 1) "integer 0..255"))))
+  (if
+    (not (valid-byte? (get intervals 2)))
+    (return
+      (Err (invalid-input "intervals[2]" (get intervals 2) "integer 0..255"))))
+  (if
+    (or (< (get intervals 0) 4) (> (get intervals 0) 6))
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj
+            :tag
+            "IllegalInterval"
+            :family
+            "Quartal"
+            :interval
+            (get intervals 0))))))
+  (if
+    (or (< (get intervals 1) 4) (> (get intervals 1) 6))
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj
+            :tag
+            "IllegalInterval"
+            :family
+            "Quartal"
+            :interval
+            (get intervals 1))))))
+  (if
+    (or (< (get intervals 2) 4) (> (get intervals 2) 6))
+    (return
+      (Err
+        (copy-validated-oth-error
+          (obj
+            :tag
+            "IllegalInterval"
+            :family
+            "Quartal"
+            :interval
+            (get intervals 2))))))
   (bind walk (array root-pc))
   (bind current (cell root-pc))
-  (for-of
-    step
-    intervals
-    (reset! current (% (+ (express current) step) 12))
-    (walk:push (express current)))
+  (reset! current (% (+ (express current) (get intervals 0)) 12))
+  (walk:push (express current))
+  (reset! current (% (+ (express current) (get intervals 1)) 12))
+  (walk:push (express current))
+  (reset! current (% (+ (express current) (get intervals 2)) 12))
+  (walk:push (express current))
   (for-of
     index
     (array 0 1 2 3)
@@ -818,7 +894,13 @@
   :string
   :body
   (assert-pc-chord chord)
-  (bind names (chord:pcs:map (fn (:number pc) (pc-to-note-name pc))))
+  (bind
+    names
+    (array
+      (pc-to-note-name (get chord:pcs 0))
+      (pc-to-note-name (get chord:pcs 1))
+      (pc-to-note-name (get chord:pcs 2))
+      (pc-to-note-name (get chord:pcs 3))))
   (names:join "–"))
 
 (func
@@ -863,5 +945,10 @@
   (if
     (not (quartal-interval-structure-shape? structure))
     (throw (new TypeError "Expected a valid QuartalIntervalStructure value")))
-  (bind names (structure:intervals:map (fn (:number step) (template step))))
+  (bind
+    names
+    (array
+      (template (get structure:intervals 0))
+      (template (get structure:intervals 1))
+      (template (get structure:intervals 2))))
   (names:join "–"))

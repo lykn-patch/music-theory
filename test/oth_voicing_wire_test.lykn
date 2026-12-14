@@ -5,7 +5,11 @@
   (encode-voiced-chord
     decode-voiced-chord
     encode-quartal-voiced-chord
-    decode-quartal-voiced-chord))
+    decode-quartal-voiced-chord
+    make-voiced-chord
+    make-quartal-voiced-chord
+    voiced-chord-equal?
+    quartal-voiced-chord-equal?))
 
 (func
   value-of
@@ -33,11 +37,13 @@
     (Object:hasOwn result "tag")
     (= result:tag "Err")
     (Object:hasOwn result "error")
+    (= (get (Object:keys result) "length") 2)
     (Object:isFrozen result:error)
     (Object:hasOwn result:error "tag")
     (= result:error:tag "InvalidWire")
     (Object:hasOwn result:error "target")
-    (= result:error:target target)))
+    (= result:error:target target)
+    (= (get (Object:keys result:error) "length") 2)))
 
 (func
   input-error?
@@ -50,11 +56,13 @@
     (Object:hasOwn result "tag")
     (= result:tag "Err")
     (Object:hasOwn result "error")
+    (= (get (Object:keys result) "length") 2)
     (Object:isFrozen result:error)
     (= result:error:tag "InvalidInput")
     (= result:error:field field)
     (Object:is result:error:value value)
-    (= result:error:expected expected)))
+    (= result:error:expected expected)
+    (= (get (Object:keys result:error) "length") 4)))
 
 (test
   "both physical codecs use the same canonical map and exact struct sequence"
@@ -123,7 +131,19 @@
 (test
   "wire encoders validate, project known fields, and preserve callers"
   (bind called (cell 0))
+  (bind hook-calls (array 0))
   (bind pitches (array 0 12 24 36))
+  (Reflect:set
+    pitches
+    "entries"
+    (fn () (Reflect:set hook-calls 0 (+ (get hook-calls 0) 1)) (array)))
+  (Reflect:set
+    pitches
+    "map"
+    (fn
+      (:any callback)
+      (Reflect:set hook-calls 0 (+ (get hook-calls 0) 1))
+      (array "foreign")))
   (bind
     generic
     (obj
@@ -148,6 +168,7 @@
       (fn () (do (reset! called (+ (express called) 1)) "caller-json"))))
   (is-equal (encode-voiced-chord generic) "{\"pitches\":[0,12,24,36]}")
   (is-equal (encode-quartal-voiced-chord quartal) "{\"pitches\":[0,12,24,36]}")
+  (is-equal (get hook-calls 0) 0)
   (is-equal (express called) 0)
   (is-equal (Object:isFrozen generic) false)
   (is-equal (Object:isFrozen quartal) false)
@@ -195,6 +216,54 @@
     TypeError))
 
 (test
+  "runtime negative zero is numeric zero while wire negative zero stays lexical"
+  (bind negative-zero (Number:parseFloat "-0"))
+  (is-equal (Object:is negative-zero 0) false)
+  (is-equal (= negative-zero 0) true)
+  (bind generic (value-of (make-voiced-chord (array negative-zero 1 2 3))))
+  (bind generic-zero (value-of (make-voiced-chord (array 0 1 2 3))))
+  (bind
+    quartal
+    (value-of (make-quartal-voiced-chord (array negative-zero 1 2 3))))
+  (bind quartal-zero (value-of (make-quartal-voiced-chord (array 0 1 2 3))))
+  (is-equal (Object:is (get generic:pitches 0) negative-zero) true)
+  (is-equal (= (get generic:pitches 0) 0) true)
+  (is-equal (Object:is (get quartal:pitches 0) negative-zero) true)
+  (is-equal (= (get quartal:pitches 0) 0) true)
+  (is-equal (voiced-chord-equal? generic generic-zero) true)
+  (is-equal (quartal-voiced-chord-equal? quartal quartal-zero) true)
+  (is-equal (encode-voiced-chord generic) "{\"pitches\":[0,1,2,3]}")
+  (is-equal (encode-quartal-voiced-chord quartal) "{\"pitches\":[0,1,2,3]}")
+  (is-equal
+    (wire-error? (decode-voiced-chord "{\"pitches\":[-0,1,2,3]}") "VoicedChord")
+    true)
+  (is-equal (wire-error? (decode-voiced-chord "[[-0,1,2,3]]") "VoicedChord") true)
+  (is-equal
+    (wire-error?
+      (decode-quartal-voiced-chord "{\"pitches\":[-0,1,2,3]}")
+      "QuartalVoicedChord")
+    true)
+  (is-equal
+    (wire-error?
+      (decode-quartal-voiced-chord "[[-0,1,2,3]]")
+      "QuartalVoicedChord")
+    true)
+  (is-equal
+    (get (value-of (decode-voiced-chord "{\"pitches\":[0,1,2,3]}")) "pitches")
+    (array 0 1 2 3))
+  (is-equal
+    (get (value-of (decode-voiced-chord "[[0,1,2,3]]")) "pitches")
+    (array 0 1 2 3))
+  (is-equal
+    (get
+      (value-of (decode-quartal-voiced-chord "{\"pitches\":[0,1,2,3]}"))
+      "pitches")
+    (array 0 1 2 3))
+  (is-equal
+    (get (value-of (decode-quartal-voiced-chord "[[0,1,2,3]]")) "pitches")
+    (array 0 1 2 3)))
+
+(test
   "physical decoder rejects target shapes strictly without leaking source errors"
   (bind
     bad-json
@@ -220,6 +289,9 @@
       "{\"pitches\":[0,1.0,2,3]}"
       "{\"pitches\":[0,1e0,2,3]}"
       "{\"pitches\":[0,-0,2,3]}"
+      "{\"pitches\":[-0,1,2,3]}"
+      "[[-0,1,2,3]]"
+      "[[[48,55,62,69]]]"
       "{\"pitches\":[0,\"1\",2,3]}"
       "{\"pitches\":[0,1,2,3]"))
   (for-of

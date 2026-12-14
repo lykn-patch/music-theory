@@ -1311,3 +1311,234 @@
   (is-thrown (quintal-error-to-quartal invalid-midi) TypeError)
   (is-thrown (quintal-error-to-quartal invalid-usize) TypeError)
   (is-thrown (stack-error-to-quartal invalid-kind) TypeError))
+
+(test
+  "raw interval factory validates caller slots instead of its entries hook"
+  (bind intervals (array 0 1 256))
+  (bind calls (array 0))
+  (Reflect:set
+    intervals
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (bind result (make-interval-structure intervals))
+  (is-equal
+    (invalid-input-matches? result "intervals[2]" 256 "integer 0..255")
+    true)
+  (is-equal (get calls 0) 0)
+  (is-equal (get intervals 2) 256)
+  (is-equal (Object:isFrozen intervals) false))
+
+(test
+  "raw quartal interval factory validates caller slots instead of its entries hook"
+  (bind intervals (array 0 1 256))
+  (bind calls (array 0))
+  (Reflect:set
+    intervals
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (bind result (make-quartal-interval-structure intervals))
+  (is-equal
+    (invalid-input-matches? result "intervals[2]" 256 "integer 0..255")
+    true)
+  (is-equal (get calls 0) 0)
+  (is-equal (get intervals 2) 256)
+  (is-equal (Object:isFrozen intervals) false))
+
+(test
+  "raw tuple comparator validates and compares direct numeric slots"
+  (bind a-intervals (array 2 3 0))
+  (bind calls (array 0))
+  (Reflect:set
+    a-intervals
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (bind a (obj :tag "IntervalStructure" :intervals a-intervals))
+  (bind b (obj :tag "IntervalStructure" :intervals (array 2 10 0)))
+  (is-equal (compare-interval-structures a b) -1)
+  (is-equal (get calls 0) 0)
+  (is-equal (get a-intervals 1) 3)
+  (is-equal (Object:isFrozen a-intervals) false))
+
+(test
+  "raw tuple factory ignores a caller iterator hook"
+  (bind intervals (array 0 1 2))
+  (bind calls (array 0))
+  (Reflect:set
+    intervals
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set calls 0 (+ (get calls 0) 1))
+      (throw (new Error "caller iterator invoked"))))
+  (bind result (value-of (make-interval-structure intervals)))
+  (is-equal result:intervals (array 0 1 2))
+  (is-equal (get calls 0) 0)
+  (is-equal (Object:isFrozen intervals) false))
+
+(test
+  "PcChord factories validate every caller slot before range or copy work"
+  (for-of
+    factory
+    (array make-pc-chord)
+    (bind pcs (array 0 1 2 256))
+    (bind calls (array 0))
+    (Reflect:set
+      pcs
+      "entries"
+      (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+    (bind result (factory pcs))
+    (is-equal (invalid-input-matches? result "pcs[3]" 256 "integer 0..255") true)
+    (is-equal (get calls 0) 0)
+    (is-equal (get pcs 3) 256)
+    (is-equal (Object:isFrozen pcs) false))
+  (bind stack-pcs (array 0 7 2 256))
+  (bind stack-calls (array 0))
+  (Reflect:set
+    stack-pcs
+    "entries"
+    (fn () (Reflect:set stack-calls 0 (+ (get stack-calls 0) 1)) (array)))
+  (bind stack-result (make-pc-stack "Quintal" stack-pcs))
+  (is-equal
+    (invalid-input-matches? stack-result "pcs[3]" 256 "integer 0..255")
+    true)
+  (is-equal (get stack-calls 0) 0)
+  (is-equal (Object:isFrozen stack-pcs) false)
+  (bind iterator-pcs (array 9 0 7 2))
+  (bind iterator-calls (array 0))
+  (Reflect:set
+    iterator-pcs
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set iterator-calls 0 (+ (get iterator-calls 0) 1))
+      (throw (new Error "caller PC iterator invoked"))))
+  (is-equal (get (value-of (make-pc-chord iterator-pcs)) "pcs") (array 0 2 7 9))
+  (is-equal (get iterator-calls 0) 0)
+  (is-equal (Object:isFrozen iterator-pcs) false))
+
+(test
+  "PcChord guards, comparators and renderers ignore caller array methods"
+  (bind pcs (array 0 2 7 9))
+  (bind calls (array 0))
+  (Reflect:set
+    pcs
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (Reflect:set pcs "map" (fn (:any callback) (array "foreign")))
+  (bind chord (obj :tag "PcChord" :pcs pcs :extra "caller"))
+  (bind equal-pcs (array 0 2 7 9))
+  (bind peer (obj :tag "PcChord" :pcs equal-pcs))
+  (is-equal (pc-chord-equal? chord peer) true)
+  (is-equal (compare-pc-chords chord peer) 0)
+  (is-equal
+    (get (pc-chord-quintal-stack chord) "pitchClassesInStackOrder")
+    (array 0 7 2 9))
+  (is-equal (render-pcset-dashed chord) "C–D–G–A")
+  (is-equal (get calls 0) 0)
+  (is-equal (get pcs 0) 0)
+  (is-equal chord:extra "caller")
+  (is-equal (Object:isFrozen chord) false)
+  (is-equal (Object:isFrozen pcs) false)
+  (bind bad-pcs (array 0 2 7 256))
+  (bind bad-calls (array 0))
+  (Reflect:set
+    bad-pcs
+    "entries"
+    (fn () (Reflect:set bad-calls 0 (+ (get bad-calls 0) 1)) (array)))
+  (bind bad (obj :tag "PcChord" :pcs bad-pcs))
+  (is-thrown (pc-chord-equal? chord bad) TypeError)
+  (is-thrown (compare-pc-chords chord bad) TypeError)
+  (is-equal (get bad-calls 0) 0)
+  (bind quartal-intervals (array 5 5 5))
+  (bind interval-calls (array 0))
+  (Reflect:set
+    quartal-intervals
+    "map"
+    (fn
+      (:any callback)
+      (Reflect:set interval-calls 0 (+ (get interval-calls 0) 1))
+      (array "foreign")))
+  (is-equal
+    (render-quartal-is
+      (obj :tag "QuartalIntervalStructure" :intervals quartal-intervals))
+    "5–5–5")
+  (is-equal (get interval-calls 0) 0)
+  (is-equal (Object:isFrozen quartal-intervals) false))
+
+(test
+  "PcStack guards and comparison read both caller operands by index"
+  (bind pcs-a (array 2 9 4 11))
+  (bind calls (array 0))
+  (Reflect:set
+    pcs-a
+    "entries"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) (array)))
+  (Reflect:set
+    pcs-a
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set calls 0 (+ (get calls 0) 1))
+      (throw (new Error "caller stack iterator invoked"))))
+  (bind
+    a
+    (obj :tag "PcStack" :kind "Quintal" :pitch-classes-in-stack-order pcs-a))
+  (bind
+    b
+    (obj
+      :tag
+      "PcStack"
+      :kind
+      "Quintal"
+      :pitch-classes-in-stack-order
+      (array 10 5 0 7)))
+  (is-equal (compare-pc-stacks a b) -1)
+  (is-equal (compare-pc-stacks b a) 1)
+  (is-equal (compare-pc-stacks a a) 0)
+  (is-equal (pc-stack-equal? a a) true)
+  (is-equal (pc-stack-equal? a b) false)
+  (is-equal (pc-stack-upward-intervals a) (array 7 7 7))
+  (is-equal (get calls 0) 0)
+  (is-equal (get pcs-a 0) 2)
+  (is-equal (Object:isFrozen pcs-a) false)
+  (bind bad-pcs (array 10 5 0 128))
+  (bind bad-calls (array 0))
+  (Reflect:set
+    bad-pcs
+    "entries"
+    (fn () (Reflect:set bad-calls 0 (+ (get bad-calls 0) 1)) (array)))
+  (bind
+    bad
+    (obj :tag "PcStack" :kind "Quintal" :pitch-classes-in-stack-order bad-pcs))
+  (is-thrown (compare-pc-stacks a bad) TypeError)
+  (is-thrown (compare-pc-stacks bad a) TypeError)
+  (is-equal (get bad-calls 0) 0))
+
+(test
+  "PC recipes validate all caller bytes before illegal-step decisions"
+  (bind quintal-intervals (array 19 5 256))
+  (bind quintal-calls (array 0))
+  (Reflect:set
+    quintal-intervals
+    "entries"
+    (fn () (Reflect:set quintal-calls 0 (+ (get quintal-calls 0) 1)) (array)))
+  (bind quintal-result (pc-stack-from-intervals "Quintal" 0 quintal-intervals))
+  (is-equal
+    (invalid-input-matches? quintal-result "intervals[2]" 256 "integer 0..255")
+    true)
+  (is-equal (get quintal-calls 0) 0)
+  (is-equal (get quintal-intervals 0) 19)
+  (is-equal (Object:isFrozen quintal-intervals) false)
+  (bind quartal-intervals (array 19 5 256))
+  (bind quartal-calls (array 0))
+  (Reflect:set
+    quartal-intervals
+    "entries"
+    (fn () (Reflect:set quartal-calls 0 (+ (get quartal-calls 0) 1)) (array)))
+  (bind quartal-result (from-stacked-fourths 0 quartal-intervals))
+  (is-equal
+    (invalid-input-matches? quartal-result "intervals[2]" 256 "integer 0..255")
+    true)
+  (is-equal (get quartal-calls 0) 0)
+  (is-equal (get quartal-intervals 0) 19)
+  (is-equal (Object:isFrozen quartal-intervals) false))

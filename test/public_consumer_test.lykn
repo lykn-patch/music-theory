@@ -518,19 +518,18 @@
 (test
   "public physical carriers, paired roots, and absolute fourths compose"
   (bind c4 (public-value (make-note (public-value (make-pitch "C" 0)) 4)))
-  (is-equal (get (midi-pitch c4) "value") 60)
+  (bind c4-midi (public-value (midi-pitch c4)))
+  (is-equal c4-midi 60)
   (bind asymmetric (public-value (make-pc-chord (array 0 1 6 7))))
-  (is-equal
-    (get (pc-chord-quintal-stack asymmetric) "pitchClassesInStackOrder")
-    (array 0 6 1 7))
-  (is-equal
-    (get (pc-chord-quartal-stack asymmetric) "pitchClassesInStackOrder")
-    (array 1 7 0 6))
-  (is-equal
-    (get
-      (pc-chord-quartal-stack-from-quintal asymmetric)
-      "pitchClassesInStackOrder")
-    (array 7 1 6 0))
+  (bind asymmetric-q5 (pc-chord-quintal-stack asymmetric))
+  (bind asymmetric-q4 (pc-chord-quartal-stack asymmetric))
+  (bind asymmetric-paired (pc-chord-quartal-stack-from-quintal asymmetric))
+  (is-equal (!= asymmetric-q5 null) true)
+  (is-equal (!= asymmetric-q4 null) true)
+  (is-equal (!= asymmetric-paired null) true)
+  (is-equal (get asymmetric-q5 "pitchClassesInStackOrder") (array 0 6 1 7))
+  (is-equal (get asymmetric-q4 "pitchClassesInStackOrder") (array 1 7 0 6))
+  (is-equal (get asymmetric-paired "pitchClassesInStackOrder") (array 7 1 6 0))
   (is-equal
     (get (public-value (quintal-root asymmetric 4)) "pitches")
     (array 60 66 73 79))

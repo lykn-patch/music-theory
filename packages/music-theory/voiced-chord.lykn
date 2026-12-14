@@ -47,10 +47,10 @@
   :body
   (if (not (Array:isArray pitches)) (return false))
   (if (!= pitches:length 4) (return false))
-  (bind valid? (cell true))
   (for-of
-    (array index pitch)
-    (pitches:entries)
+    index
+    (array 0 1 2 3)
+    (bind pitch (get pitches index))
     (if
       (or
         (not (Object:hasOwn pitches index))
@@ -59,8 +59,7 @@
         (not (Number:isInteger pitch))
         (< pitch 0)
         (> pitch MIDI-MAX))
-      (reset! valid? false)))
-  (if (not (express valid?)) (return false))
+      (return false)))
   (and
     (< (get pitches 0) (get pitches 1))
     (< (get pitches 1) (get pitches 2))
@@ -158,16 +157,18 @@
     (or (not (Array:isArray pitches)) (!= pitches:length 4))
     (return (Err (invalid-input "pitches" pitches "array of 4 bytes"))))
   (for-of
-    (array index pitch)
-    (pitches:entries)
+    index
+    (array 0 1 2 3)
+    (bind pitch (get pitches index))
     (if
       (or (not (Object:hasOwn pitches index)) (not (byte-value? pitch)))
       (return
         (Err
           (invalid-input (template "pitches[" index "]") pitch "integer 0..255")))))
   (for-of
-    (array index pitch)
-    (pitches:entries)
+    index
+    (array 0 1 2 3)
+    (bind pitch (get pitches index))
     (if
       (> pitch MIDI-MAX)
       (return (Err (midi-range-error "Quintal" index pitch)))))
@@ -248,7 +249,12 @@
   :array
   :body
   (assert-voiced-chord-shape value)
-  (Object:freeze (value:pitches:map (fn (:number pitch) (% pitch 12)))))
+  (Object:freeze
+    (array
+      (% (get value:pitches 0) 12)
+      (% (get value:pitches 1) 12)
+      (% (get value:pitches 2) 12)
+      (% (get value:pitches 3) 12))))
 
 (func
   voiced-chord-adjacent-intervals-upward
@@ -297,7 +303,12 @@
   :any
   :body
   (assert-voiced-chord-shape value)
-  (make-pc-chord (value:pitches:map (fn (:number pitch) (% pitch 12)))))
+  (make-pc-chord
+    (array
+      (% (get value:pitches 0) 12)
+      (% (get value:pitches 1) 12)
+      (% (get value:pitches 2) 12)
+      (% (get value:pitches 3) 12))))
 
 (func
   voiced-from-signed

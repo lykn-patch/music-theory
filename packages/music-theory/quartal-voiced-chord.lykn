@@ -232,32 +232,36 @@
   (if
     (!= intervals:length 3)
     (return (Err (quartal-error "WrongIntervalCount" intervals:length))))
-  (for-of
-    (array index interval)
-    (intervals:entries)
-    (if
-      (or (not (Object:hasOwn intervals index)) (not (byte-value? interval)))
-      (return
-        (Err
-          (invalid-input
-            (template "intervals[" index "]")
-            interval
-            "integer 0..255")))))
-  (for-of
-    interval
-    intervals
-    (if
-      (or (< interval 4) (> interval 6))
-      (return (Err (quartal-error "IllegalInterval" interval)))))
+  (if
+    (not (and (Object:hasOwn intervals 0) (byte-value? (get intervals 0))))
+    (return
+      (Err (invalid-input "intervals[0]" (get intervals 0) "integer 0..255"))))
+  (if
+    (not (and (Object:hasOwn intervals 1) (byte-value? (get intervals 1))))
+    (return
+      (Err (invalid-input "intervals[1]" (get intervals 1) "integer 0..255"))))
+  (if
+    (not (and (Object:hasOwn intervals 2) (byte-value? (get intervals 2))))
+    (return
+      (Err (invalid-input "intervals[2]" (get intervals 2) "integer 0..255"))))
+  (if
+    (or (< (get intervals 0) 4) (> (get intervals 0) 6))
+    (return (Err (quartal-error "IllegalInterval" (get intervals 0)))))
+  (if
+    (or (< (get intervals 1) 4) (> (get intervals 1) 6))
+    (return (Err (quartal-error "IllegalInterval" (get intervals 1)))))
+  (if
+    (or (< (get intervals 2) 4) (> (get intervals 2) 6))
+    (return (Err (quartal-error "IllegalInterval" (get intervals 2)))))
   (bind p0 root-pitch)
   (bind p1 (+ p0 (get intervals 0)))
   (bind p2 (+ p1 (get intervals 1)))
   (bind p3 (+ p2 (get intervals 2)))
   (bind pitches (array p0 p1 p2 p3))
-  (for-of
-    (array voice pitch)
-    (pitches:entries)
-    (if (> pitch 127) (return (Err (quartal-range-error voice pitch)))))
+  (if (> p0 127) (return (Err (quartal-range-error 0 p0))))
+  (if (> p1 127) (return (Err (quartal-range-error 1 p1))))
+  (if (> p2 127) (return (Err (quartal-range-error 2 p2))))
+  (if (> p3 127) (return (Err (quartal-range-error 3 p3))))
   (Ok (known-quartal-voiced-chord pitches)))
 
 (func

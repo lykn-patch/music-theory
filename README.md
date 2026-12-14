@@ -2839,11 +2839,17 @@ Both root functions validate the `PcChord` model first, then require an integral
 
 `from-stacked-fourths-voiced` is an absolute recipe, separate from the older pitch-class constructor `from-stacked-fourths`. It checks root byte input, interval array shape and length, all interval bytes, and then the first raw step outside `4..6`, before accumulating absolute MIDI pitches and checking the first out-of-range voice. Thus root 57 with `[5,5,5]` gives `[57,62,67,72]`; `[6,6,6]` at root 48 validly gives `[48,54,60,66]`, even though later PC projection finds duplicates. Root 12 is an absolute MIDI pitch, not an invalid PC root.
 
-Direct factories and constructors report their own source `Result` errors. Physical wire decoders return `InvalidInput` for a non-string or raw nonscalar UTF-16 text, and exact-target `InvalidWire` for valid JSON that fails the physical schema. For example, `[0,1,2,128]` fails the MIDI range and `[0,1,1,2]` fails strict ascent at either wire boundary; a valid repeated-PC carrier such as `[0,12,24,36]` remains accepted by both codecs and only its later projection fails. JSON integer tokens retain their lexical rules, so `1.0`, `1e0`, and `-0` are not integer spellings. Physical maps reject unknown and duplicate fields; valid object/array subtrees do not relax that policy.
+Direct factories and constructors report their own source `Result` errors. Physical wire decoders return `InvalidInput` for a non-string or raw nonscalar UTF-16 text. Malformed JSON syntax and well-formed JSON that fails the requested physical schema both return exact-target `InvalidWire`; a source factory error never leaks through a decoder. For example, `[0,1,2,128]` fails the MIDI range and `[0,1,1,2]` fails strict ascent at either wire boundary; a valid repeated-PC carrier such as `[0,12,24,36]` remains accepted by both codecs and only its later projection fails. JSON integer tokens retain their lexical rules, so `1.0`, `1e0`, and `-0` are not integer spellings. Physical maps reject unknown and duplicate fields; valid object/array subtrees do not relax that policy.
 
 Each validated-object call checks its own `tag` and `pitches` fields and the dense, four-number, finite, integral, MIDI-range, strictly ascending invariant. Equality and generic comparison validate both operands before looking for a difference. Mutable caller records with valid own fields and unrelated extras are accepted without being frozen or changed; known copied outputs omit caller-only fields and `toJSON` hooks. The quartal marker has no invented ordering trait. Use the explicit numeric comparator rather than sorting encoded strings; canonical model JSON can serve as an adapter for a model's `Map` key, not as a promised global order. These OTH APIs make no written interval-quality or `Debug`-wire promise.
 
-The complete public example below exercises the spelled C4/MIDI-60 boundary, all three selection policies, paired registered roots, the asymmetric octave-8 error, physical gap direction, repeated-PC projection, an absolute fourths recipe, and both wire round trips.
+Reference-style `pitches()` becomes the readable frozen `.pitches` field. Rust `borrow`, `inner`, `as_voiced`, and `into_voiced` adaptations are explicit owned conversions between the quartal marker and generic voiced value; neither conversion aliases the pitch array. These APIs promise no aliasing, `Debug` wire shape, or `QuartalOrd` trait. A generic carrier and quartal-marked carrier may encode to the same physical JSON, while each decoder still returns its own tag; keep separate `Map` key namespaces when those model identities matter.
+
+The numeric-factory order is byte validation for every slot, then MIDI range for every slot, then strict ascending order. Thus an invalid byte at slot 3 is reported before an earlier byte that is MIDI-invalid or out of order. Typed physical calls require their own `tag` and `pitches`; root calls instead require a valid `PcChord` with own `tag` and `pcs`. Core C4 is MIDI 60 under its `u8` pitch contract, and OTH scientific octave 4 also roots at MIDI 60 under its `i8` octave contract. The domains differ; the octave convention does not. A runtime numeric `-0` is accepted as MIDI zero and canonicalizes to JSON `0`; the JSON lexeme `-0` is not an integer spelling accepted by the strict wire visitor.
+
+The step bands `6..8` for quintal and `4..6` for quartal describe modular pitch-class traversals. They do not name spelled diminished, perfect, or augmented interval qualities. For CGDA, the three open step values sum to 21; they store neither register nor span nor a fourth closing step. The four cyclic pitch-class gaps `[2,5,2,3]` sum to 12 and are a separate observation. Arc03 fibers, Arc04 computed geometry, and Arc05 assignment remain future work; the inherited N01, typing, host, and publication limits remain in force.
+
+The complete public example below exercises the spelled C4/MIDI-60 boundary, all three selection policies, paired registered roots, the asymmetric octave-8 error, physical gap direction, repeated-PC projection, an absolute fourths recipe, copy ownership, and both wire round trips.
 
 ```lykn,run
 (import
@@ -2858,8 +2864,16 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
     pc-chord-quintal-stack
     pc-chord-quartal-stack
     pc-chord-quartal-stack-from-quintal
+    render-quartal-chord-dashed
+    render-pcset-dashed
+    make-interval-structure
+    interval-structure-legal?
+    make-quartal-interval-structure
+    quintal-to-quartal-structure
     pc-stack-upward-intervals
     make-voiced-chord
+    voiced-chord-equal?
+    voiced-chord-interval-structure
     voiced-chord-pitch-classes-in-voice-order
     voiced-chord-adjacent-intervals-upward
     voiced-chord-pitches-descending
@@ -2867,8 +2881,13 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
     voiced-chord-to-pc-chord
     quintal-root
     make-quartal-voiced-chord
+    quartal-voiced-chord-from-voiced
+    quartal-voiced-chord-to-voiced
+    quartal-voiced-chord-equal?
+    quartal-voiced-chord-adjacent-intervals-upward
     quartal-voiced-chord-to-pc-chord
     from-stacked-fourths-voiced
+    from-stacked-fourths
     quartal-root
     encode-voiced-chord
     decode-voiced-chord
@@ -2945,6 +2964,12 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
 
 (bind paired-quartal (pc-chord-quartal-stack-from-quintal cgda))
 
+(require (!= _quintal null) "CGDA has a selected quintal stack")
+
+(require (!= _independent-quartal null) "CGDA has an independent quartal stack")
+
+(require (!= paired-quartal null) "CGDA has a paired quartal stack")
+
 (require
   (same-array? _quintal:pitch-classes-in-stack-order (array 0 7 2 9))
   "canonical quintal order")
@@ -2952,6 +2977,14 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
 (require
   (same-array? _independent-quartal:pitch-classes-in-stack-order (array 9 2 7 0))
   "independent quartal order")
+
+(require
+  (same-array? (pc-stack-upward-intervals _quintal) (array 7 7 7))
+  "selected CGDA quintal has three open seven-semitone steps")
+
+(require
+  (same-array? (pc-stack-upward-intervals _independent-quartal) (array 5 5 5))
+  "independent CGDA fourths have three open five-semitone steps")
 
 (require
   (same-array? paired-quartal:pitch-classes-in-stack-order (array 9 2 7 0))
@@ -2981,6 +3014,48 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
     (array 48 55 62 69))
   "CGDA scientific octave 3 begins at MIDI 48")
 
+(require
+  (same-array?
+    (get (value-of (quartal-root cgda 3) "CGDA paired octave 3") "pitches")
+    (array 57 62 67 72))
+  "CGDA paired Q4 uses the same scientific octave 3")
+
+(bind c-fourths (value-of (make-pc-chord (array 0 3 5 10)) "C-fourths set"))
+
+(bind _c-fourths-q5 (pc-chord-quintal-stack c-fourths))
+
+(require (!= _c-fourths-q5 null) "C-fourths has a selected quintal stack")
+
+(require
+  (same-array? _c-fourths-q5:pitch-classes-in-stack-order (array 3 10 5 0))
+  "C-fourths selected Q5 walk is separate from its unordered set")
+
+(bind _c-fourths-q4 (pc-chord-quartal-stack c-fourths))
+
+(require (!= _c-fourths-q4 null) "C-fourths has an independent quartal stack")
+
+(bind _c-fourths-paired (pc-chord-quartal-stack-from-quintal c-fourths))
+
+(require (!= _c-fourths-paired null) "C-fourths has a paired quartal stack")
+
+(require
+  (same-array? _c-fourths-q4:pitch-classes-in-stack-order (array 0 5 10 3))
+  "C-fourths independent Q4 order")
+
+(require
+  (same-array? _c-fourths-paired:pitch-classes-in-stack-order (array 0 5 10 3))
+  "C-fourths paired Q4 order")
+
+(require
+  (same-array? c-fourths:pcs (array 0 3 5 10))
+  "C-fourths remains a distinct unordered pitch-class set")
+
+(require
+  (same-array?
+    (get (value-of (quintal-root c-fourths 4) "C-fourths Q5 root") "pitches")
+    (array 63 70 77 84))
+  "C-fourths Q5 registered root")
+
 (bind asymmetric (value-of (make-pc-chord (array 0 1 6 7)) "asymmetric set"))
 
 (bind _asym-q5 (pc-chord-quintal-stack asymmetric))
@@ -2988,6 +3063,12 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
 (bind _asym-independent (pc-chord-quartal-stack asymmetric))
 
 (bind _asym-paired (pc-chord-quartal-stack-from-quintal asymmetric))
+
+(require (!= _asym-q5 null) "asymmetric set has a selected Q5")
+
+(require (!= _asym-independent null) "asymmetric set has an independent Q4")
+
+(require (!= _asym-paired null) "asymmetric set has a paired Q4")
 
 (require
   (same-array? _asym-q5:pitch-classes-in-stack-order (array 0 6 1 7))
@@ -3002,12 +3083,24 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
   "asymmetric paired Q4")
 
 (require
+  (= (render-quartal-chord-dashed asymmetric) "C#–G–C–F#")
+  "independent Q4 renderer follows its own selected walk")
+
+(require
   (same-array?
     (get
       (value-of (quintal-root asymmetric 8) "asymmetric Q5 octave 8")
       "pitches")
     (array 108 114 121 127))
   "Q5 succeeds at octave 8")
+
+(require
+  (same-array?
+    (get
+      (value-of (quintal-root asymmetric 4) "asymmetric Q5 octave 4")
+      "pitches")
+    (array 60 66 73 79))
+  "asymmetric Q5 registered octave 4")
 
 (bind q4-error (error-of (quartal-root asymmetric 8) "asymmetric Q4 octave 8"))
 
@@ -3043,6 +3136,97 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
     (array -8 -7 -6))
   "descending signed gaps stay negative")
 
+(bind copy-input (array 48 55 62 69))
+
+(bind owned-generic (value-of (make-voiced-chord copy-input) "owned generic"))
+
+(bind owned-marker (quartal-voiced-chord-from-voiced owned-generic))
+
+(bind owned-roundtrip (quartal-voiced-chord-to-voiced owned-marker))
+
+(require
+  (and
+    (Object:isFrozen owned-generic)
+    (Object:isFrozen owned-generic:pitches)
+    (Object:isFrozen owned-marker)
+    (Object:isFrozen owned-marker:pitches)
+    (Object:isFrozen owned-roundtrip:pitches))
+  "factory and conversion outputs own frozen model and pitch arrays")
+
+(require
+  (and
+    (not (Object:is owned-generic:pitches owned-marker:pitches))
+    (not (Object:is owned-marker:pitches owned-roundtrip:pitches)))
+  "both model conversions copy rather than alias pitch arrays")
+
+(require (not (Object:isFrozen copy-input)) "input array remains caller-owned")
+
+(Reflect:set copy-input 0 49)
+
+(require
+  (and
+    (same-array? owned-generic:pitches (array 48 55 62 69))
+    (same-array? owned-marker:pitches (array 48 55 62 69))
+    (same-array? owned-roundtrip:pitches (array 48 55 62 69)))
+  "later mutation of the original array leaves all owned models unchanged")
+
+(bind
+  raw-physical-structure
+  (value-of
+    (make-interval-structure (array 6 7 8))
+    "ascending physical interval triple"))
+
+(bind modular-structure (quintal-to-quartal-structure raw-physical-structure))
+
+(require
+  (same-array? modular-structure:intervals (array 4 5 6))
+  "modular fourth steps differ from the signed descending view")
+
+(bind
+  wide-physical
+  (value-of (make-voiced-chord (array 0 1 2 127)) "wide finite carrier"))
+
+(bind
+  wide-marker
+  (value-of
+    (make-quartal-voiced-chord (array 0 1 2 127))
+    "wide quartal-marked carrier"))
+
+(require
+  (same-array? wide-physical:pitches (array 0 1 2 127))
+  "wide registered carrier is valid without a four-PC projection")
+
+(require
+  (same-array?
+    (get (voiced-chord-interval-structure wide-physical) "intervals")
+    (array 1 1 125))
+  "wide carrier preserves all three raw physical gaps")
+
+(require
+  (not
+    (interval-structure-legal? (voiced-chord-interval-structure wide-physical)))
+  "physical finite-MIDI validity does not require OTH interval legality")
+
+(require
+  (same-array? wide-marker:pitches (array 0 1 2 127))
+  "wide quartal marker preserves its physical pitches")
+
+(bind
+  nonroot-marker
+  (value-of
+    (make-quartal-voiced-chord (array 50 57 67 72))
+    "nonroot quartal marker"))
+
+(require
+  (same-array? nonroot-marker:pitches (array 50 57 67 72))
+  "quartal marker does not impose a root policy")
+
+(require
+  (same-array?
+    (quartal-voiced-chord-adjacent-intervals-upward nonroot-marker)
+    (array 7 10 5))
+  "nonroot marker retains its physical adjacent gaps")
+
 (bind
   physical-copy
   (value-of (decode-voiced-chord (encode-voiced-chord physical)) "physical wire"))
@@ -3068,6 +3252,36 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
 (require
   (same-array? _marker-copy:pitches marker:pitches)
   "quartal marker uses the same canonical physical wire shape")
+
+(bind
+  physical-sequence-copy
+  (value-of
+    (decode-voiced-chord "[[48,54,61,69]]")
+    "generic exact struct sequence"))
+
+(require
+  (and
+    (= physical-sequence-copy:tag "VoicedChord")
+    (Object:hasOwn physical-sequence-copy "pitches")
+    (same-array? physical-sequence-copy:pitches (array 48 54 61 69))
+    (Object:isFrozen physical-sequence-copy)
+    (Object:isFrozen physical-sequence-copy:pitches))
+  "generic sequence decoding returns a complete guarded owned model")
+
+(bind
+  marker-sequence-copy
+  (value-of
+    (decode-quartal-voiced-chord "[[48,54,61,69]]")
+    "quartal exact struct sequence"))
+
+(require
+  (and
+    (= marker-sequence-copy:tag "QuartalVoicedChord")
+    (Object:hasOwn marker-sequence-copy "pitches")
+    (same-array? marker-sequence-copy:pitches (array 48 54 61 69))
+    (Object:isFrozen marker-sequence-copy)
+    (Object:isFrozen marker-sequence-copy:pitches))
+  "quartal sequence decoding returns a complete guarded owned model")
 
 (bind
   repeated
@@ -3125,6 +3339,66 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
   (same-array? _repeated-recipe:pitches (array 48 54 60 66))
   "legal physical recipe need not project to four PCs")
 
+(bind
+  repeated-recipe-projection
+  (error-of
+    (quartal-voiced-chord-to-pc-chord _repeated-recipe)
+    "repeated recipe's own projection"))
+
+(require
+  (and
+    (= repeated-recipe-projection:tag "DuplicatePitchClasses")
+    (= repeated-recipe-projection:family "Quartal"))
+  "the 6/6/6 carrier succeeds before its quartal projection rejects duplicates")
+
+(bind
+  absolute-twelve
+  (value-of
+    (from-stacked-fourths-voiced 12 (array 5 5 5))
+    "absolute MIDI root 12"))
+
+(require
+  (same-array? absolute-twelve:pitches (array 12 17 22 27))
+  "absolute MIDI root 12 remains distinct from pitch class 12")
+
+(bind
+  legacy-twelve-error
+  (error-of (from-stacked-fourths 12 (array 5 5 5)) "legacy pitch-class root"))
+
+(require
+  (and
+    (= legacy-twelve-error:tag "PitchClassOutOfRange")
+    (= legacy-twelve-error:family "Quartal")
+    (= legacy-twelve-error:pitchClass 12))
+  "legacy pitch-class constructor still rejects root 12")
+
+(bind
+  input-before-step
+  (error-of
+    (from-stacked-fourths-voiced 250 (array 19 5 256))
+    "byte validation before illegal recipe step"))
+
+(require
+  (and
+    (= input-before-step:tag "InvalidInput")
+    (= input-before-step:field "intervals[2]")
+    (= input-before-step:value 256)
+    (= input-before-step:expected "integer 0..255"))
+  "recipe byte at input index 2 wins before illegal step 19")
+
+(bind
+  illegal-before-midi
+  (error-of
+    (from-stacked-fourths-voiced 250 (array 19 5 5))
+    "illegal recipe before MIDI check"))
+
+(require
+  (and
+    (= illegal-before-midi:tag "IllegalInterval")
+    (= illegal-before-midi:family "Quartal")
+    (= illegal-before-midi:interval 19))
+  "byte-valid illegal step 19 wins before MIDI range")
+
 (bind _canonical-map (new Map))
 
 (_canonical-map:set (encode-voiced-chord physical) "generic")
@@ -3133,13 +3407,77 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
   (= (_canonical-map:get (encode-voiced-chord physical-copy)) "generic")
   "equal generic values share a canonical Map key")
 
+(require
+  (= (_canonical-map:get (encode-voiced-chord physical-sequence-copy)) "generic")
+  "a fresh equal struct-sequence decode uses the generic canonical Map key")
+
 (bind _canonical-quartal-map (new Map))
 
 (_canonical-quartal-map:set (encode-quartal-voiced-chord marker) "quartal")
 
 (require
-  (= (_canonical-quartal-map:get (encode-quartal-voiced-chord marker)) "quartal")
+  (=
+    (_canonical-quartal-map:get (encode-quartal-voiced-chord _marker-copy))
+    "quartal")
   "equal quartal values share their canonical Map key")
+
+(require
+  (=
+    (_canonical-quartal-map:get
+      (encode-quartal-voiced-chord marker-sequence-copy))
+    "quartal")
+  "a fresh equal struct-sequence decode uses the quartal canonical Map key")
+
+(require
+  (= (encode-voiced-chord physical) (encode-quartal-voiced-chord marker))
+  "both model namespaces intentionally share the same physical wire shape")
+
+(require
+  (= (_canonical-map:get (encode-voiced-chord physical)) "generic")
+  "generic Map namespace retains its own value")
+
+(require
+  (= (_canonical-quartal-map:get (encode-quartal-voiced-chord marker)) "quartal")
+  "quartal Map namespace retains its own value")
+
+(bind
+  shifted
+  (value-of (make-voiced-chord (array 60 66 73 81)) "shifted carrier"))
+
+(require
+  (not (voiced-chord-equal? physical shifted))
+  "registered carriers shifted by an octave remain distinct")
+
+(bind shifted-marker (quartal-voiced-chord-from-voiced shifted))
+
+(require
+  (not (quartal-voiced-chord-equal? marker shifted-marker))
+  "quartal-tagged carriers shifted by an octave remain distinct")
+
+(require
+  (same-array?
+    (voiced-chord-adjacent-intervals-upward physical)
+    (voiced-chord-adjacent-intervals-upward shifted))
+  "octave-shifted carriers preserve their adjacent gaps")
+
+(require
+  (same-array?
+    (get
+      (value-of (voiced-chord-to-pc-chord physical) "physical projection")
+      "pcs")
+    (get (value-of (voiced-chord-to-pc-chord shifted) "shifted projection") "pcs"))
+  "octave-shifted carriers preserve pitch classes")
+
+(require
+  (= (_canonical-map:get (encode-voiced-chord shifted)) undefined)
+  "the shifted registered carrier has a different generic key")
+
+(require
+  (not
+    (=
+      (encode-quartal-voiced-chord marker)
+      (encode-quartal-voiced-chord (quartal-voiced-chord-from-voiced shifted))))
+  "the shifted registered carrier has a different quartal key")
 
 (console:log
   "OTH physical models and roots:"
