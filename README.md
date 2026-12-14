@@ -2360,7 +2360,7 @@ The tuple query signatures are interval-structure-legal?(tuple) -> boolean, inte
 
 (require
   (!= (encode-pc-stack quintal) (encode-pc-stack paired))
-  "canonical stack keys preserve kind even for the same traversal")
+  "canonical stack keys preserve kind even for the same projected set")
 
 (require
   (pc-chord-equal? chord (pc-stack-to-pc-chord paired))

@@ -167,7 +167,7 @@
       quartal?
       (make-quartal-interval-structure values)
       (make-interval-structure values)))
-  (if (= result:tag "Err") null result:value))
+  (? (= result:tag "Err") null result:value))
 
 (func
   wire-model-node
