@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.14
+version: 1.16
 depends-on: [arc01-core-theory]
 ---
 
@@ -26,7 +26,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
 | 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | CLOSED: source303abe3d independent CDC ACCEPT, all6 original rows DONE, actual148/modes/all20samepathhashes/stagedwholeconsumer and required CDC retrospective; initial and correction01/02 RETURN history preserved |
-| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial open set PREPARED after actual01 close; fresh selected Luna6/high context at dispatch, no source/native grant or acceptance |
+| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial8b716658 fresh oth_voicing_cc Luna6/high fork-none intake completed/released and CDC-concordant; source/native HELD pending separate Root grant, no02 acceptance |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
 Each slice is a usable public increment with tests/docs, its owned serialization and error behavior, not an evidence-only phase. Detailed future trees/prompts are not pre-created. Sizing leaves source/review/refinement headroom; actual growth may justify tracked re-slicing without losing any obligation. Five corrective iterations per slice; preserve initial `cc-prompt.md` and numbered siblings.
@@ -90,3 +90,7 @@ N01 wrong generated npm Apache/upstream metadata despite exact original MIT and 
 - 2026-12-14 v1.13 — Slice01 independently ACCEPTED at303abe3d/Pdoerclosefbd08fb6 after full actual current native/mode/restoration/stage floor; all6 original slice rows DONE and actual CDC retrospective/bubble-up complete. ArcA01 DONE; A02–A06/all9 project rows OPEN. The close-time plan-change question finds no new architecture/decomposition/sequencing need; record actual accepted increment, retained process/verifier failures and N01/typing/later owners. Next useful02/03 then actual coupled assembly/NEW separate fresh gate remain binding. All contributor source/native custody released/no owned process; Root Git/setup.
 
 - 2026-12-14 v1.14 — After actual01 close54473f6/currentca8b94d and full current author readiness, detail the next finite-voicings/scientific-roots increment in slice02-finite-voicings-and-roots. Source-backed binding design/ownplan/ledger/prompt PREPARED; exact9 product paths and planned22 names, with no delivered-count claim. Fresh SAMEapproved Luna6/high fork-none CC at committed dispatch; old01 CC fullyreleased. No architecture/decomposition/criterion change; A02–A06/all9projectOPEN and03/composition/NEWfreshgate remain.
+
+- 2026-12-14 v1.15 — Root exact7 Slice02 opening8b716658 committed; CDC actual fresh selected /root/lykn_arc02_cdc/oth_voicing_cc gpt-6-luna/high fork-none dispatch for initial0/5 PhaseI READ-ONLY only. Existing execution append is sole doer write; current source303abe stays accepted/clean, all source/native HELD pending actual concordance/separate Root grant. Issued prompt preserved, old01 history unchanged, all whole-arc obligations remain.
+
+- 2026-12-14 v1.16 — Actual fresh Slice02 initial intake completed/released and CDC-concordant after explicit source-backed corrections, including repeated-PC physical wire acceptance versus later duplicate projection. Independent current clean S303abe/Rb5fc/data/toolchain/fence checks match. Exact3-path intake packet awaits Root commit and separate explicit sole-source/native transfer; no implementation/grant/acceptance or criterion change. All remaining whole-Arc02 obligations stand.
