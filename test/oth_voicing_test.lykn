@@ -420,6 +420,10 @@
 (test
   "scientific roots use Q5 selection and its paired reverse quartal policy"
   (bind cgda (value-of (make-pc-chord (array 9 0 7 2))))
+  (bind negative-infinity-root-fixture (Number:parseFloat "-Infinity"))
+  (is-equal (js:typeof negative-infinity-root-fixture) "number")
+  (is-equal (< negative-infinity-root-fixture 0) true)
+  (is-equal (Number:isFinite negative-infinity-root-fixture) false)
   (is-equal
     (get (get (quintal-root cgda 4) "value") "pitches")
     (array 60 67 74 81))
@@ -511,7 +515,7 @@
       4n
       NaN
       Infinity
-      (Number:parseFloat "-Infinity")
+      negative-infinity-root-fixture
       4.5
       -129
       128)
@@ -1661,6 +1665,10 @@
       "intervals"
       invalid-shape
       "array"))
+  (bind negative-infinity-interval-fixture (Number:parseFloat "-Infinity"))
+  (is-equal (js:typeof negative-infinity-interval-fixture) "number")
+  (is-equal (< negative-infinity-interval-fixture 0) true)
+  (is-equal (Number:isFinite negative-infinity-interval-fixture) false)
   (for-of
     interval-index
     (array 0 1 2)
@@ -1674,7 +1682,7 @@
         "5"
         NaN
         Infinity
-        (Number:parseFloat "-Infinity")
+        negative-infinity-interval-fixture
         1.5
         -1
         256
@@ -1930,6 +1938,12 @@
 (test
   "half-inherited physical fields fail all typed entries and roots guard before octave"
   (bind valid-generic (obj :tag "VoicedChord" :pitches (array 48 55 62 69)))
+  (bind
+    valid-quartal
+    (obj :tag "QuartalVoicedChord" :pitches (array 48 55 62 69)))
+  (is-equal (voiced-chord-equal? valid-generic valid-generic) true)
+  (is-equal (compare-voiced-chords valid-generic valid-generic) 0)
+  (is-equal (quartal-voiced-chord-equal? valid-quartal valid-quartal) true)
   (bind generic-parent (obj :tag "VoicedChord"))
   (bind inherited-generic-tag (Object:create generic-parent))
   (Reflect:set inherited-generic-tag "pitches" (array 48 55 62 69))
@@ -1946,9 +1960,18 @@
   (bind inherited-generic-pitches (Object:create generic-pitches-parent))
   (Reflect:set inherited-generic-pitches "tag" "VoicedChord")
   (assert-invalid-generic-typed inherited-generic-pitches)
-  (bind
-    valid-quartal
-    (obj :tag "QuartalVoicedChord" :pitches (array 48 55 62 69)))
+  (is-thrown
+    (voiced-chord-equal? inherited-generic-pitches valid-generic)
+    TypeError)
+  (is-thrown
+    (voiced-chord-equal? valid-generic inherited-generic-pitches)
+    TypeError)
+  (is-thrown
+    (compare-voiced-chords inherited-generic-pitches valid-generic)
+    TypeError)
+  (is-thrown
+    (compare-voiced-chords valid-generic inherited-generic-pitches)
+    TypeError)
   (bind quartal-parent (obj :tag "QuartalVoicedChord"))
   (bind inherited-quartal-tag (Object:create quartal-parent))
   (Reflect:set inherited-quartal-tag "pitches" (array 48 55 62 69))
@@ -1963,6 +1986,12 @@
   (bind inherited-quartal-pitches (Object:create quartal-pitches-parent))
   (Reflect:set inherited-quartal-pitches "tag" "QuartalVoicedChord")
   (assert-invalid-quartal-typed inherited-quartal-pitches)
+  (is-thrown
+    (quartal-voiced-chord-equal? inherited-quartal-pitches valid-quartal)
+    TypeError)
+  (is-thrown
+    (quartal-voiced-chord-equal? valid-quartal inherited-quartal-pitches)
+    TypeError)
   (bind valid-pcs (array 0 2 7 9))
   (bind pcs-parent (obj :tag "PcChord"))
   (bind inherited-pc-tag (Object:create pcs-parent))

@@ -1561,6 +1561,8 @@
       (Reflect:set q5-calls 0 (+ (get q5-calls 0) 1))
       (throw (new Error "Q5 iterator invoked"))))
   (bind q5 (value-of (make-pc-stack "Quintal" q5-pcs)))
+  (is-equal q5:tag "PcStack")
+  (is-equal q5:kind "Quintal")
   (is-equal q5:pitch-classes-in-stack-order (array 0 7 2 9))
   (is-equal (get q5-calls 0) 0)
   (is-equal
@@ -1581,6 +1583,8 @@
       (Reflect:set q4-calls 0 (+ (get q4-calls 0) 1))
       (throw (new Error "Q4 iterator invoked"))))
   (bind q4 (value-of (make-pc-stack "Quartal" q4-pcs)))
+  (is-equal q4:tag "PcStack")
+  (is-equal q4:kind "Quartal")
   (is-equal q4:pitch-classes-in-stack-order (array 0 5 10 3))
   (is-equal (get q4-calls 0) 0)
   (is-equal
@@ -1675,6 +1679,36 @@
     (array (get absolute-steps 0) (get absolute-steps 1) (get absolute-steps 2))
     (array 5 5 5))
   (is-equal (Object:isFrozen absolute-steps) false))
+
+(test
+  "byte-valid illegal absolute recipe precedes root MIDI and ignores caller hooks"
+  (bind illegal-recipe-intervals (array 19 5 5))
+  (bind illegal-recipe-calls (array 0))
+  (Reflect:set
+    illegal-recipe-intervals
+    "entries"
+    (fn
+      ()
+      (Reflect:set illegal-recipe-calls 0 (+ (get illegal-recipe-calls 0) 1))
+      (array)))
+  (Reflect:set
+    illegal-recipe-intervals
+    Symbol:iterator
+    (fn
+      ()
+      (Reflect:set illegal-recipe-calls 0 (+ (get illegal-recipe-calls 0) 1))
+      (throw (new Error "illegal recipe iterator invoked"))))
+  (is-equal
+    (error-of (from-stacked-fourths-voiced 250 illegal-recipe-intervals))
+    (obj :tag "IllegalInterval" :family "Quartal" :interval 19))
+  (is-equal (get illegal-recipe-calls 0) 0)
+  (is-equal
+    (array
+      (get illegal-recipe-intervals 0)
+      (get illegal-recipe-intervals 1)
+      (get illegal-recipe-intervals 2))
+    (array 19 5 5))
+  (is-equal (Object:isFrozen illegal-recipe-intervals) false))
 
 (test
   "raw byte tuples accept hooked wide triples and compare hooked numbers"
