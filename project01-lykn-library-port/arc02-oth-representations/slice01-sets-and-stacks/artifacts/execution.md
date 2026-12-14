@@ -164,3 +164,123 @@ The earlier raw-tuple sentence must be read with this distinction. `make-interva
 
 
 Clarification correction: the exact expected passive error record is `{tag:"IllegalStep",family:"Stack",kind:"Quintal",index:0,semitones:19}`; the kind string is exactly `"Quintal"`.
+
+
+## Phase II source/native custody grant (Root, 2026-12-13)
+
+Root's explicit handoff after CDC concordance authorizes CC `/root/lykn_arc02_cdc/oth_cc` to implement the preserved initial Slice01 prompt `61962c7bafe72de938feaf061f5c1ef54631dec8` under its exact 11-path allowlist and pinned native gates. Root verified the corrected raw-tuple/recipe readback and S baseline `release/0.1.x` `5ceec1ba4bb1adba28c16a51880af82e4f0235b2`, clean with empty index. Planning packet commit is `8b00260a6d3c0c8406a06b94f76e9353cd4d4387`, reported clean at handoff. This records the actual custody transition; it does not transfer Git/index/ref/worktree/toolchain setup ownership from Root.
+
+Authorized source paths only:
+- New `packages/music-theory/oth-intervals.lykn`, `oth-errors.lykn`, `pc-chord.lykn`, `oth-wire.lykn`.
+- Append internal helper exports only in `packages/music-theory/core-wire.lykn`; selectively add names in `packages/music-theory/mod.lykn`.
+- New `test/oth_sets_test.lykn`, `test/oth_wire_test.lykn`; append tests/imports to `test/public_consumer_test.lykn`.
+- New `examples/oth-sets-and-stacks.lykn`; append the approved teaching/example block to `README.md`, preserving all 12 baseline fence bodies.
+
+No other source/config/generated/SDK/sibling path is authorized. All native subprocesses will run with explicit cwd S (or the actual new external-consumer cwd) and `PATH=/tmp/lykn-music-theory-toolchain-99a09c7f/build/debug:/tmp/lykn-music-theory-toolchain-99a09c7f/runtime:$PATH`, `DENO_DIR=/tmp/lykn-music-theory-toolchain-99a09c7f/deno-cache`. No raw Deno/Node. The required assertion-stripped same-source/same-output restoration, fresh normal build/test, staged dist graph inspection, and isolated public-map consumer remain required. Root retains all Git/index/ref/worktree/setup operations; source candidate commit will be requested through CDC/Root with the exact allowlist before final custody release. No implementation is self-accepted; CDC performs independent review.
+
+## Phase II implementation and verification evidence (CC, 2026-12-14 America/Chicago)
+
+### Live source identity and scope
+
+At final validation, S remained at HEAD `5ceec1ba4bb1adba28c16a51880af82e4f0235b2`, the pinned `release/0.1.x` baseline. The index was empty. The working tree contained exactly the 11 authorized source paths: the four new OTH modules; internal helper exports in `core-wire.lykn`; public facade names in `mod.lykn`; two new focused tests; the appended public consumer test; the approved `examples/oth-sets-and-stacks.lykn`; and README additions. `git diff --check` returned 0. No Git/index/ref/worktree mutation was performed by CC.
+
+I initially created and ran the example at `examples/oth-representations.lykn`, which was not the exact example filename in this allowlist. Before dependent final validation I verified that file was my own newly created untracked file, moved it to the authorized `examples/oth-sets-and-stacks.lykn`, updated the README's command/link references, and confirmed the original path was absent. The initial wrong-path runs remain history and are not counted as final approved-path evidence. No source, API, or iteration scope changed.
+
+### Implemented behavior
+
+- `IntervalStructure` and `QuartalIntervalStructure` are immutable copied three-byte tuples. Their factories check tuple shape and byte-domain ingress only; family legality is a separate query. Structure conversions reverse tuple order and complement each byte modulo twelve. The verified sequence is `[255, 17, 0] -> [0, 7, 9] -> [3, 5, 0]`.
+- `PcChord` owns a sorted four-element pitch-class set. `PcStack` owns a kind and ordered four-element traversal. Quintal and quartal selectors choose independently; paired duality reverses a quintal walk and changes kind. Stack recipes validate byte-domain ingress before family step legality and modulo accumulation.
+- Passive OTH errors preserve exact family/tag payload fields; formatting and equality include family-specific numeric payloads and nested stack causes. Stack-to-quartal wrapping retains the caller's exact cause object and does not freeze that cause.
+- Canonical wire encoders/decoders cover sets, ordered stacks, both raw tuple types, StackKind and OTH errors. The public facade exports the selected API surface; core JSON helpers are exported only for internal module reuse.
+- README explicitly distinguishes modular PC step families from written interval spelling/quality: a six-semitone step alone does not establish a diminished fifth. It explains the separate set, stack, raw tuple, error and wire contracts.
+
+### Validation history and final gate results
+
+Early focused attempts exposed actual defects and were corrected before final gates: test loop/array callback placement; a PcStack duplicate-check loop that accidentally enclosed step checks and the success return; structure encoders stringifying the wrapper instead of its tuple; and wire error branches whose scoped bindings were not returned. The first focused README run also found a duplicate doctest macro import. The public consumer first reported a query-return access mismatch. Each was repaired within this initial assignment and focused gates were rerun. These failed attempts are preserved as history; only the following final results are acceptance evidence for the current bytes.
+
+All native commands used cwd S except the explicitly external consumer, with `PATH=/tmp/lykn-music-theory-toolchain-99a09c7f/build/debug:/tmp/lykn-music-theory-toolchain-99a09c7f/runtime:$PATH` and `DENO_DIR=/tmp/lykn-music-theory-toolchain-99a09c7f/deno-cache`.
+
+- `lykn build`: pass.
+- `lykn check` over all current package, test and example `.lykn/.lyk` files: 44 files pass.
+- `lykn lint packages test examples`: no findings in 44 files.
+- `lykn fmt --check` over all current package, test and example `.lykn/.lyk` files: pass.
+- `lykn test test`: 16 test files, 122 passed, 0 failed.
+- `lykn test --docs README.md`: 10 blocks, 10 passed, 0 failed.
+- Every repository example ran, including the final approved OTH example. Its output includes the set `C–C#–F#–G`, quintal `C–F#–C#–G`, independent quartal `C#–G–C–F#`, the expected tuple conversions and `illegal Quintal step at index 0: 19 semitones`.
+- Focused OTH sets suite: 6/6, including an independent walk oracle and independent renderer/fallback expectations for all 495 unordered four-PC sets; 228 legal quintal sets, 228 legal quartal sets and 13 paired-dual/independent-quartal differences; comparator opposing-order witnesses; traversal identity; ownership/frozen-query controls; tuple and validation precedence boundaries.
+- Focused OTH wire suite: 4/4, including canonical shapes, strict malformed-wire rejection, raw tuple roundtrips, StackError u64 max and nested wrapper roundtrip.
+- Public facade consumer: 8/8.
+- README's 12 pre-existing fenced blocks were compared against S HEAD byte-for-byte: 12/12 unchanged. The current README has 14 total fenced blocks because the append added one JSON illustration and one OTH doctest.
+
+### Assertion-stripped mode, explicit restoration, and import hashes
+
+For the final test bodies, each actual `packages/music-theory/*.lykn` source was compiled with `lykn compile --strip-assertions` to its normal, same-path `target/lykn/build/music-theory/<module>.js`. The full suite passed 122/122 in this mode. The post-loader SHA-256 values for all 20 package JS modules were:
+
+| Module | SHA-256 |
+|---|---|
+| chord-recognition.js | 2364f6f8fecd11a715037ffd133d7b13e95d162c3f120ac63b5cb1c1c93a5f87 |
+| chord.js | 0c192bcbc01cfd34ddeb3a00775762a57129c2373c21d886373ef4dbafb5e037 |
+| contextual-pitch.js | dc2ea5024b9d23ffde6e06de8e67188f5ac653bcca31315a964b88727eac24f5 |
+| core-wire.js | 231e90d69e12057e0b947d3af6307fa7a3c911b62dc3dec8d634c6ca74193e04 |
+| errors.js | d7b096fa6d9f301497866e160ed9f941dce2e614c4f2bf7803af53b16d31cabd |
+| interval.js | c492f87ffcce93b5e0dd9ad116d23b95297939848316c889eb0e944b924b621c |
+| json-reader.js | c00fa5e8ffccd9794f4315d0004cf7ea601eafcdb9e747e1283e0fb1d5958570 |
+| key-signature.js | 73daf510c42eff5e93825d3ceb25ec57fc20e925988ba15a516d15be07804b52 |
+| mod.js | fd203f3a3f6bdbfedad57fa74851807a6c6b72814e2cf013dab7a6ff5f330de7 |
+| note.js | 7faf063667b776bcdad531bfa65b79a0fdb639a1ea898c154d52645d50de608f |
+| notes-output.js | 855d61434aa5eab4f3081dfdfc2c1ed625809dc1a8550d9ce14367ff0211e804 |
+| oth-errors.js | 1b85cdf872db12b2ca94daf3e4a6dead9c65bd058013774c4cd4f007e3c06367 |
+| oth-intervals.js | 4d00a03437b86bd3ec33e8c667836062e6bf6e4330b0895b9033ebaf53626841 |
+| oth-wire.js | 522077f967061514683697e55740463ebf634ca406a3fcc161ef35703223eecb |
+| pc-chord.js | 5643db871a107bb84b3971f3f71f1ff8925036d2f054988c3d2de5282dee9737 |
+| pitch.js | ef2916affcc04ad4ee43f7f25fe91f5b0f0850537f3df0d164d1bba3a5399a79 |
+| result.js | 3d76067ed4ad1974186ead8a3981962543fdae97f303979cfd72c6f1bc3ea317 |
+| scale-recognition.js | 615e3e7dc52d3e9583596aa3ba2652a68610ffef528e34ace59964f2a9f52961 |
+| scale-vocabulary.js | b379b273885feeaa2c573b8527b362c1627f8abbb70af55be968eadcc30e4d2b |
+| scale.js | 0830242b22b04ebf2d0fd13b015270f3a8c7ddbff114057c6a71a9b9502cd026 |
+
+A shell EXIT restoration path then recompiled each same actual source normally to the same module path and reran the full suite: 122 passed, 0 failed. Normal post-loader hashes for the same 20 modules were:
+
+| Module | SHA-256 |
+|---|---|
+| chord-recognition.js | 579c489c3588c61cc5a59cf8534b05e8c40c898fb599f78158da43c8d6e5d3d0 |
+| chord.js | 02f350553b517cdbbed998e4948a85f57241ddeda6938df886c605bf2572eea2 |
+| contextual-pitch.js | d2a20b9b68a3a646e30127309f8dd0062c975eae9c8f82b1487e156632283662 |
+| core-wire.js | a37b70f16964c617178578f2ecfd1bc6dd1c1d71cffd42a04ab412edb85c2336 |
+| errors.js | d460f1e3df8f48f1d7ef2ffd2acf6283bf7e94f0c84e244c0fbb942c02a94ce8 |
+| interval.js | f4b6a2752d659ce9916fbdba5f4ac4a45813c911fbc5082a7cc40f23b6b652df |
+| json-reader.js | 8e9f4f319abe087d9cf8b4a8c8c176cecad5c865a4b5c103cd59bf358631fbab |
+| key-signature.js | c3b549a32402d850b7054da5dc0a84235af5039e8eb86d81f028e8f9fc5ad5a3 |
+| mod.js | fd203f3a3f6bdbfedad57fa74851807a6c6b72814e2cf013dab7a6ff5f330de7 |
+| note.js | bcba55440a7208682918cb6b33b2df4208f0ac3c1fb8cd1dbb455b5271683f3f |
+| notes-output.js | 9f7b47f19d08bb9db2a02771a0c6758295cd32a4ac4e83bb561645a92766697e |
+| oth-errors.js | 0bc5e434ebd152d76eff1493885dc94f0f2be4590a436238200f583655992024 |
+| oth-intervals.js | a031e01207738d9b8760015756f99956dc27fd6a4932bc506f943b76e1b2e7f2 |
+| oth-wire.js | 555921026d6c1d5a0350aa794c68e8677cec2918aad55d4041d4fa7bb6162e19 |
+| pc-chord.js | 5f18b0ebb6ab61de2f0fd8515d488b5d6e93dc0e6c63f9bdadc57298d9916e95 |
+| pitch.js | afbbdfbc5c39a65bee8202dc8be736c17bdad982af78cd9269fbe17cfb128185 |
+| result.js | 3d76067ed4ad1974186ead8a3981962543fdae97f303979cfd72c6f1bc3ea317 |
+| scale-recognition.js | 4a56cabac337add731ebf7981768dec1201d4b129c65a0b0c8f31811953907c9 |
+| scale-vocabulary.js | 382671f390fb8f6214f2eb68341e849387da0b8a6cf0fe6a5f6c5384cc0d600f |
+| scale.js | cd0ca55acd087d18b4c66b6b0d893eebdbbc2b3254015b8983b46617f0cc8f2b |
+
+### Distribution inspection and external consumer
+
+`lykn dist` staged `target/lykn/dist/music-theory/`. Inspection found 20 JS modules and 20 `.d.ts` files. Every staged JS import is a resolvable relative `./` path; there are zero external runtime imports and zero missing relative imports. The staged README contains the OTH section. Concrete build declarations include generated function signatures but use broad types such as `unknown`/`object`; the build has no `mod.d.ts`. Staged declarations are forwarding stubs (for example, `export * from "./mod.js"`). No TypeScript typed-facade claim is made, per inherited N01/P06 limitation.
+
+The staged npm metadata says Apache-2.0 while the staged `LICENSE` heading is MIT. This is an inherited pinned SDK distribution-writer limitation recorded as N01/P06 in the design and prompt: the SDK hardcodes npm fields, the source LICENSE is the original MIT text, and no supported source config override exists. CC did not change package metadata, LICENSE, generated output, config or SDK. Publication ownership/disposition remains with P06/Arc06; this candidate is not release-ready on that basis.
+
+A fresh `/tmp/lykn-music-theory-oth-consumer-20261214` consumer has a single `project.json` import mapping, `music-theory` to the staged public `mod.js`, and no SDK, testing or local-source overlay. From that external cwd, `lykn check main.lykn` passed and `lykn run --no-prompt main.lykn` completed the full OTH task with the expected set/stack output, tuple conversion and exact stack-step diagnostic.
+
+### Custody status
+
+Final validation is complete for the authorized initial Slice01 candidate. The candidate remains uncommitted at the pinned S HEAD with an empty index; implementation is not self-accepted. Root retains all Git/index/ref/worktree/setup operations. CC requests the exact 11-path scoped candidate commit through CDC/Root, followed by independent CDC review. No Arc03, Main integration, push, publication or release work is authorized by this return.
+
+## Candidate pin and full custody release — 2026-12-14 America/Chicago
+
+The preceding custody paragraph records the state at CC's candidate request and is retained as history. Root subsequently committed the exact11 authorized paths as `3ec20b978fef00d71e334bd72fed45668d7f3b2f` and reported S clean/index empty. CC confirms full release of S/source/native/build/test/loader custody and no running process; no source/native work followed release. The candidate is proposed-done only, pending CDC's independent review. This later pin corrects the earlier uncommitted-at-request status without rewriting that chronology.
+
+
+### Root planning-commit formatting check - 2026-12-14
+
+The first staged check rejected two trailing Markdown hard-break spaces on closing-report lines 3 and 4. Root restored only its four newly staged paths to the previously empty index, removed only those two trailing-space pairs, and retained all doer claims and the six original criterion fields. This was a planning-format correction; source candidate 3ec20b9 and native custody were unchanged.
