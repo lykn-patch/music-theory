@@ -25,3 +25,14 @@ Source allowlist and gates are exactly the binding design/current prompt. Discov
 ## Assignment history
 
 - Initial `cc-prompt.md`,2026-12-13, predecessor none: PREPARED, not yet issued. Current planned assignment;0/5 refinements. Root commits exact P open set before selected CC intake dispatch; actual issue/identity is appended when it happens. No source/native grant inferred from prompt creation.
+
+
+## Actual initial dispatch — 2026-12-13
+
+Root committed the exact10-path opening at planning61962c7bafe72de938feaf061f5c1ef54631dec8 and verified M/P/S clean, S unchanged5ceec1b. CDC dispatched actual /root/lykn_arc02_cdc/oth_cc explicitly OpenAI gpt-6-luna/high, fork-none, to the preserved initial cc-prompt.md. Assignment history initial entry is now ISSUED/PhaseI intake ACTIVE,0/5; earlier PREPARED wording is its opening cutoff. CC owns only artifacts/execution.md append; ALL source/native/build/test/loaders remain HELD. CDC/Root must reconcile actual complete manifest/readback/current clean source BEFORE a separate explicit Root handoff. No implementation/acceptance yet.
+
+## CDC PhaseI concordance — 2026-12-13, source still HELD
+
+CDC personally read complete current execution.md1–166, compared all required manifest groups/scopes against the preserved61962c7 prompt, and checked actual current sources/data. The full notes276/design448–540/native/reference/framework and required-data items are accounted as loaded-now with actual recovered ranges; historical/future bodies remain reference-only as issued. Loading receipts remain CC attestation, not cognition or independently measured historical timing. Current S is independently clean at5ceec1ba4bb1adba28c16a51880af82e4f0235b2; actual source map154/24 with all24 R hashes match; all37 recorded S hashes reconcile after the two expressly appended transcription corrections; all12 README header-through-close raw fence hashes independently match current bytes. No source/native execution is claimed from this readback.
+
+Root flagged the ambiguous tuple/recipe sentence; CC's appended clarification now explicitly permits raw byte tuple[255,17,0] with legality false and exact conversion[0,7,9]→[3,5,0], separately rejects raw recipe19 before modulo with complete Stack.IllegalStep{kind:Quintal,index:0,semitones:19}. Initial ambiguity and two copied digest errors remain visible; actual source/data did not drift. The pre-grant clarification is not an implementation correction/iteration;0/5 remains. Intake concordance is satisfied for the existing initial assignment. ALL S/native/build/test/loaders remain HELD until Root's separate explicit transfer, then CC records that actual grant before first dependent action. No new user/model scope decision is needed.

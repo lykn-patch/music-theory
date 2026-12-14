@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.0
+version: 1.1
 depends-on: [arc01-core-theory]
 ---
 
@@ -25,7 +25,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Next; not yet issued |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Initial issued61962c7; selected LunaCC PhaseI intake ONLY, source/native HELD |
 | 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks | Planned; detail after01 |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
@@ -61,3 +61,5 @@ N01 wrong generated npm Apache/upstream metadata despite exact original MIT and 
 ## Version history
 
 - 2026-12-13 v1.0 — Selected CDC opened Arc02 under explicit whole-arc authority after full notes/design/project and production reading. Three representation increments preserve all source contracts and explicit Arc04 method ownership; no source mutation, prompt dispatch or delivery acceptance yet.
+
+- 2026-12-13 v1.1 — Root committed opening61962c7; actual /root/lykn_arc02_cdc/oth_cc selected Luna6/high fork-none dispatched to01 PhaseI read-only intake only. No S/native ownership granted or delivery accepted. New design resolves passive usize before issue; all original scope/first-five fields/final fresh gate unchanged.
