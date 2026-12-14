@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.21
+version: 1.22
 depends-on: [arc01-core-theory]
 ---
 
@@ -27,7 +27,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 |---|---|---|---|
 | 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Historical303abe acceptance intact; current affected dependency revalidation independently ACCEPTED at4c590b7b; A01 DONE |
 | 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | CLOSED; all6 original rows independently ACCEPTED at4c590b7b after correction03, complete native proof and actual CDC retrospective; A02 DONE |
-| 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
+| 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | PREPARED detailed slice03 plan/ledger/binding design; exact8 product paths and13 planned functions plus passive vocabulary, fresh selected Luna6/high after committed prompt; no dispatch/source grant or acceptance |
 
 Each slice is a usable public increment with tests/docs, its owned serialization and error behavior, not an evidence-only phase. Detailed future trees/prompts are not pre-created. Sizing leaves source/review/refinement headroom; actual growth may justify tracked re-slicing without losing any obligation. Five corrective iterations per slice; preserve initial `cc-prompt.md` and numbered siblings.
 
@@ -156,3 +156,10 @@ C3 closeout handoff complete — actual four P records fully released/no process
 All six original Slice02 rows independently ACCEPTED at source4c590b7b; actual CDC retrospective supplied. The complete271-command floor reproduces189/0 in normal/stripped/restored modes,49 source static checks,11 docs0skip, exact22 same-path restoration, RAW tasks and stage/new public-only consumer. Current A01 affected dependency revalidation is DONE, preserving historical303abe acceptance. A01/A02 DONE; A03–A06 OPEN. No architecture/decomposition/resequencing change is needed. Next is authorized Slice03, then actual arc-scale composition/method reconciliation and NEW separate fresh selected Sol6.1/high final gate before formal close. All9 project rows and inherited later owners/package/host limits remain OPEN. CDC fully releases native/source/loaders/stage/consumer custody with no owned process and restored normal outputs; Root owns Git/setup.
 
 - 2026-12-14 v1.21 — Actual Slice02 independent acceptance/retro and current A01 revalidation; remaining03/composition/fresh-final/formal-close obligations preserved.
+
+
+## Slice03 opening — 2026-12-14 v1.22
+
+Accepted4c590b7b/cdd884a8 now supplies the final representation increment dependency. Detailed slice03-cyclic-scales-and-fibers open set binds canonical ChordScale, every-voice finite actions, exact four-element cycles/L1, passive FiberClass and owned wires/teaching. Exact8 product paths; provisional13 functions plus frozen vocabulary, with no classifier/graph or unchecked-public expansion. Complete current author notes/design/parent/source/guidance readiness is qualified in the own plan. A fresh selected Luna6/high fork-none context is chosen for this new useful increment after prompt commit, avoiding accumulated correction history; one writer remains. Phase I read-only existing-execution EOF intake/release precedes genuine CDC concordance/current clean source and separate Root exclusive grant; no native or dispatch at this preparation cutoff. A01/A02 DONE, A03–A06/project9 OPEN. Actual arc assembly/new fresh final gate/formal close remain mandatory.
+
+- 2026-12-14 v1.22 — Detailed final-child Slice03 opening under existing whole-Arc02 authority; no new material decision or later-arc scope.
