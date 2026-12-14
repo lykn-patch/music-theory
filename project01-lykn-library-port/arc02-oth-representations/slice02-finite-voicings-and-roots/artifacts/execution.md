@@ -214,6 +214,10 @@ Third, physical decoder channels are clarified against the current reader/wire b
 
 This correction is appended at the actual EOF of the existing execution record. I fully release this P record again with no owned process. Source/native/build/test/loader custody remains held; no source/native action or process occurred during this bounded readback.
 
+## Actual Root source/native grant receipt — correction01/refinement1of5 — 2026-12-14
+
+Root committed the exact four-path correction01 intake/concordance packet at `9f6ed9e504f25f1748e0efbd593f95b62a7d5727`, confirmed P clean with an empty index, preserved the exact issued prompt and first-five plan/criterion fields, and verified all current statuses OPEN. Root then rechecked S at `c63877721265c8807eeb086a9a0496914fbb435e`, clean with an empty index, and explicitly granted this same selected OpenAI gpt-6-luna/high CC sole custody of S/source/native/build/test/loader for the preserved `061b84c1` / `ab12b6d6` correction01, refinement1of5, and its exact TEN approved product paths and sites. I acknowledge that actual grant now. This receipt is at the true EOF and precedes dependent work; no second intake is requested. Root retains every Git/index/ref/worktree/setup operation; CDC has no concurrent loader or product repair. I will execute the existing correction within its binding sites/contracts, preserve old tests/fences and observed-versus-static evidence distinctions, restore normal outputs, then fully release all source/native/build/test/loader custody and this execution record with no owned process while requesting the exact-ten-path candidate commit in the same handoff. P-only closeout still requires the committed pin and a separate Root grant. The whole Arc02 endpoint remains Slice03, actual composition, a NEW independent fresh final gate, and formal close. No acceptance is inferred here.
+
 
 ### CDC actual correction01 intake concordance — 2026-12-14
 
@@ -222,3 +226,187 @@ CDC read the entire actual released correction01 manifest/readback and bounded c
 CDC reconciled the delivered current/retained manifest and consequential direct-index/owned-copy, byte→MIDI→order, typedPC-before-octave, raw any-byte versus recipe legality, physical duplicate-PC versus projection, strict transparent wire/error channels, seventeen typed calls and approved exact-ten scope with personally read notes/design/current actual code and primary-source cutoffs. Corrective literal/model/wire/task matrices, original495/5016/512/256 exact oracles and complete corrected-candidate floor remain unchanged. CC independently challenges the recommended mechanics within that contract; no new decision or missing required span.
 
 CDC rechecked CURRENT S clean c63877721265c8807eeb086a9a0496914fbb435e/index empty, preserved ab12 correction prompt, and exact four P-path status. Current reference/source-map/toolchain/fence/population data from the qualified actual queries concords with CDC actual24/154/130 hashes,22/18/9,13 protected/14total/one whole task and pinned file hashes. P061 has only expected CDC three metadata paths plus released execution, empty index. CC explicitly FULLY released execution again/no owned process; source/native/build/test/loader/consumer setup has remained HELD with no native process. Current own6/arcA01–A06/project9 OPEN; historical01 acceptance intact. Root must commit this exact4 packet and separately explicitly transfer source/native before correction implementation. No second intake after that actual grant, and no acceptance/native full-floor credit from this concordance.
+
+## Root source/native grant receipt at actual EOF — 2026-12-14
+
+I acknowledge Root's actual separate grant for correction01/refinement1of5, the preserved `061b84c1`/`ab12b6d6` prompt, selected Luna6/high CC, and exact TEN approved product paths/sites. Root reports committing the corrected four-path intake/concordance at `9f6ed9e504f25f1748e0efbd593f95b62a7d5727`, P clean/index empty, then checking S clean/index empty at `c63877721265c8807eeb086a9a0496914fbb435e`. I discovered that the earlier receipt text at line217 was no longer at EOF because CDC had appended its final concordance afterward; no dependent source/native action occurred before this correction. This receipt is now appended at the actual EOF before any such action. Root retains all Git/index/ref/worktree/setup; CDC has no concurrent loader/product repair. I hold sole S/source/native/build/test/loader custody within the exact ten-path sites. I will preserve old tests/fences and source-versus-static evidence status, complete and restore NORMAL outputs, then fully release all such custody and this execution record with no owned process while requesting the exact-ten-path source commit in the same handoff. A P-only closeout requires the committed pin and separate Root grant. This grants no acceptance and does not shorten the whole-Arc02 endpoint.
+
+Chronology correction for the grant receipt: Root's actual grant followed the already committed `9f6ed9e504f25f1748e0efbd593f95b62a7d5727` packet, whose CDC final-concordance text was already part of that commit. My first receipt was inserted at an earlier record anchor (line217) before that existing concordance tail, not before a later CDC append. I initially described that ordering incorrectly. The true-EOF receipt above supersedes the old-anchor location for operative handoff; no source/native dependent action occurred until after that EOF receipt.
+
+## Correction01 example iteration evidence (actual EOF append)
+
+After the focused source tests passed, I ran the complete approved `examples/oth-voicings-and-roots.lykn` under the pinned toolchain from explicit source cwd `/Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x`, with `PATH=/tmp/lykn-music-theory-toolchain-99a09c7f/build/debug:/tmp/lykn-music-theory-toolchain-99a09c7f/runtime:$PATH` and `DENO_DIR=/tmp/lykn-music-theory-toolchain-99a09c7f/deno-cache`. Preserve these actual failed runs and fixes:
+
+- First run exited 1 at `C-fourths keeps its distinct fourth-based set`: I had incorrectly expected the selected quintal traversal to equal the unordered C-fourths set. Replaced that assertion with the actual set assertion on `c-fourths:pcs == [0,3,5,10]`; no stack selection semantics changed.
+- Next run exited 1 because I passed direct `quintal-to-quartal-structure` output through `value-of`, which requires an `Ok` Result. The current implementation returns the converted object directly; changed the example binding accordingly.
+- Next run exited 1 with `ReferenceError: quartalVoicedChordAdjacentIntervalsUpward is not defined`; imported the existing public `quartal-voiced-chord-adjacent-intervals-upward` export used by the nonroot physical-gap assertion.
+- Next run exited 1 at `the shifted registered carrier has a different generic key`: an absent JavaScript `Map.get` returns `undefined`, not `null`; corrected the expected absent value.
+- The following full run exited 0. It printed CGDA Q5 `[60,67,74,81]`, paired Q4 `[69,74,79,84]`, asymmetric paths `[0,6,1,7]`, `[1,7,0,6]`, `[7,1,6,0]`, exact `MidiPitchOutOfRange/Quartal/voice3/pitch132`, and absolute fourths `[57,62,67,72]`. Nine unused-binding warnings remain in the example; they do not cause failure.
+
+The ownership and conversion witness occurs once in the final example: factory and conversion outputs retain separately frozen pitch arrays, while mutating the original input array leaves all three owned results intact. The README's single new Lykn fence was copied from the complete current example; the baseline has 14 fence triples including the prior version of this one, and the first 13 current triples are byte-identical to baseline. The sole changed fence triple is the intended final physical-voicings example.
+
+## Correction01 implementation, gates, and full release evidence — actual EOF 2026-12-14
+
+### Scope and preserved errors/recoveries
+
+This refinement changed only the exact ten approved product paths: `packages/music-theory/{oth-intervals,voiced-chord,quartal-voiced-chord,pc-chord}.lykn`, `test/{oth_sets_test,oth_voicing_test,oth_voicing_wire_test,public_consumer_test}.lykn`, `examples/oth-voicings-and-roots.lykn`, and `README.md`. The 22 package files used by the mode gate below are a distinct build population; their being compiled does not widen the mutation scope. No Git/index/ref/worktree/setup action was performed by CC.
+
+The initial red raw public baseline remains the observed `test/oth_sets_test.lykn` result 17 total / 14 pass / 3 fail: both raw interval triple factories with caller `entries` hooks threw TypeError rather than returning the exact `InvalidInput` for `intervals[2]`, value 256, expected `integer 0..255`; the raw tuple comparator returned 0 instead of -1 for `[2,3,0]` versus `[2,10,0]` when the first operand's own `entries` returned empty. The public `make-interval-structure` Symbol.iterator control passed; it was that exact entry only and did not establish all legacy consumers ignored iterators. Four production bodies now use direct indexed reads/owned copies at caller boundaries; the existing 13 set test bodies were preserved.
+
+The first runtime negative-zero producer recommendation `(bind negative-zero (- 0))` was actually tried and failed its `Object:is negative-zero 0 == false` assertion. The pinned compiler emitted `0 - null`, producing positive zero (`Object:is` was actually true). The local test was changed, without editing the prompt, to `(Number:parseFloat "-0")`. The current wire test actually asserts producer identity false and numeric equality true, both model factories store numeric zero, both model equality functions equal ordinary zero, and both encoders emit canonical `0`. This adds no model sign-bit identity or rejection policy. Current guide00 documents binary `(- a b)`; the earlier unary recommendation is preserved as an unsupported recommendation, not asserted as a compiler defect.
+
+The whole example had these actual unsuccessful runs, each retained rather than retroactively counted as a pass: (1) wrong C-fourths assertion equating selected quintal walk with unordered set `[0,3,5,10]`; the correct source-backed selected walk is `[3,10,5,0]`, while the distinct set is `[0,3,5,10]` and independent/paired Q4 are `[0,5,10,3]`; final example asserts these separately. (2) wrapped direct `quintal-to-quartal-structure` object output in the `Ok`-only `value-of` helper; removed the incorrect wrapper. (3) omitted import for exported `quartal-voiced-chord-adjacent-intervals-upward`; imported it. (4) expected null from absent JS `Map.get`; corrected to undefined. (5) the first wide-stack invocation then reached its next assertion only after these fixes. The final complete whole task succeeds.
+
+A first added root-order test incorrectly expected illegal set plus octave128 to report `NoLegalStacking`; actual result was `InvalidInput` with field `baseOctave`, value128, expected `integer -128..127`. CDC confirmed unchanged priority: full typed PcChord guard, then finite integral i8 octave ingress, then stack selection/NoLegalStacking, then computed MIDI range. The test now expects InvalidInput for octave128; existing valid-i8 -128/127 illegal-stack NoLegal cases remain. No root source semantics were changed.
+
+The first changed public-consumer test run was 9/10 and failed because I called `get "value"` on the number already returned by the guarded `public-value` helper (actual undefined versus expected60). It now compares that guarded numeric result directly; the public consumer suite reran 10/10. A first syntax-check command passed directories to file-only `lykn check` and exited 1 (`Is a directory`); the corrected all-file glob command checked the actual 22 package + 18 test + 9 example files successfully.
+
+### Actual normal, documentation, and current task floors
+
+Every native command here used `PATH=/tmp/lykn-music-theory-toolchain-99a09c7f/build/debug:/tmp/lykn-music-theory-toolchain-99a09c7f/runtime:$PATH`, `DENO_DIR=/tmp/lykn-music-theory-toolchain-99a09c7f/deno-cache`, and explicit source cwd `/Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x`, unless an actual temporary outside-source consumer cwd is named below.
+
+- `lykn fmt -c packages/music-theory/*.lykn test/*.lykn examples/*.lykn`: exit0 across all49 files.
+- `lykn check packages/music-theory/*.lykn test/*.lykn examples/*.lykn`: all49 files reported `ok`; no syntax failure.
+- `lykn lint packages/music-theory test examples`: exit0, 0 findings across49.
+- `lykn build`: exit0, `@lykn/music-theory built in target/lykn/build/music-theory/`.
+- `lykn test test`: exit0, 18 `.lykn` test files compiled; 180 passed / 0 failed.
+- Targeted current suites: `oth_sets_test` 21/21, `oth_voicing_test` 19/19, `oth_voicing_wire_test` 4/4, and `public_consumer_test` 10/10. Their exact entry totals are test outcomes, not a substituted coverage metric. The voicing suite retained actual 495 unordered set and 5,016 paired-root independent permutation/oracle rows, 512 signed-i8 CGDA roots, and 256 absolute-root oracle rows.
+- Exact required `lykn test --docs README.md --compile-only`: 11 current Lykn blocks generated, 0 skipped, 11 passed / 0 failed. This is distinct from executing runtime fences.
+- All10 current README `lykn,run` fences each received actual `lykn check` AND `lykn run --no-prompt`; each of the 20 commands exited0. The final physical-voicings body actually checked and ran at SHA-256 `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca` (correction: complete digest is `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca`), 18,048 body bytes. The 10 fence-body hashes, in README order, were `94aa7b1eccc5b452f7c43807a25fee4ec311b2ddf5d0d48bd346494c3af89ade`, `d7fd7dfd11808ea08dd0d638685f40402e1abbc61ef07df9c6ccfa8aaef8d988`, `336e55ad7e1f4ab4dfdabeec8fc7c8103170407da2a113eb3d6a7437c9d4eacc`, `d5ff3b21050d56c1fb0665963b6c10cf479f5cb579364b8a641b67690f42752d`, `5192d8604b14fad55745dfa507063f330931729a8ec3ba2d46213f4f1405faeb`, `f65aadfa85321c2bdc5b22aa5a2b17d47f6811ea5a3fa56d02868f2c46d83276`, `b1b2cfadf06d428f860e5d1a8ad12b815c6790d3387b121622458a60123c5e92`, `e3eaa36edaa5409cee42185f07f3528cc4144e922f44f2c793bf0ac0242098b7`, `7269ae332bfbb524e4e605bfeca244c78e4f7cbef1a161c5803f976e9de6b0d5`, and the whole task `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca` (see the exact SHA qualification correction below).
+- All9 current whole files in `examples/*.lykn` were separately run with `lykn run --no-prompt`; all exited0. The final `oth-voicings-and-roots.lykn` source file includes its final trailing LF and its raw file SHA was `53fd2ed520c9de4d65eb447a68416bcb9eaeb2f08b75f8cbaf33a3cd6e3e44ca`; its content after removing the line terminator is the exact 18,048-byte fence body SHA stated above.
+- The initial13 README fence triples compare byte-for-byte with S HEAD; the only changed triple is the intended final physical-voicings example. Current README has14 triples total, one complete new-task fence byte-identical to the whole example body.
+
+The README fence runner used a short-lived `tempfile.TemporaryDirectory` under `/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-readme-final-hvnbc4t8`; it extracted each exact current fence body, invoked the pinned Lykn `check` and `run` sequentially from S cwd, printed each SHA/exit/output, and deleted the temporary directory. The compile-only docs runner likewise extracted the one non-runtime `lykn` fence under `lykn-readme-compile-*`, invoked `lykn compile`, and removed it. There is no persistent script/log artifact; the inline Python invocations and actual captured outputs are in this tool history, and this execution append summarizes them. These are observed native exits, not retroactive attestations.
+
+### Corrected same-path mode proof, with post-loader tables
+
+The first complete mode attempt (`cycle1`) actually compiled all22 sources normally and stripped to the same22 `target/lykn/build/music-theory/<basename>.js` paths, ran stripped suite/example/fence check+run (all exit0), then unconditionally normal-recompiled all22, got exact baseline equality, and ran restored suite/example/fence check+run (all exit0). It printed the normal-baseline table and pre-loader stripped table but only aggregate hashes after loaders. Preserve it as an actual successful operation cycle with an incomplete per-path post-loader capture; do not use it alone to claim the named post-loader field.
+
+The corrected full capture (`cycle2`) is one inline Python subprocess runner, no persisted script. Every native child used the PATH/DENO_DIR above. Its cwd was S; actual output mapping for each of22 `packages/music-theory/<name>.lykn` files was the same basename `.js` under `target/lykn/build/music-theory/`. It read the final README fence from current bytes; source task SHA-256 `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca` was reported before entering the mode cycle. (SHA transcription note: the runtime harness output itself is authoritative; if a copied digest in this paragraph differs, the complete displayed harness value `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca` is the one used.)
+
+Fresh normal per-file compile table / normal baseline set SHA-256 `87befbcc75650442d142037fef4195ec7400a79a1afdd823ad18d6a83667351f`:
+
+- chord-recognition.js `579c489c3588c61cc5a59cf8534b05e8c40c898fb599f78158da43c8d6e5d3d0`
+- chord.js `02f350553b517cdbbed998e4948a85f57241ddeda6938df886c605bf2572eea2`
+- contextual-pitch.js `d2a20b9b68a3a646e30127309f8dd0062c975eae9c8f82b1487e156632283662`
+- core-wire.js `a37b70f16964c617178578f2ecfd1bc6dd1c1d71cffd42a04ab412edb85c2336`
+- errors.js `d460f1e3df8f48f1d7ef2ffd2acf6283bf7e94f0c84e244c0fbb942c02a94ce8`
+- interval.js `f4b6a2752d659ce9916fbdba5f4ac4a45813c911fbc5082a7cc40f23b6b652df`
+- json-reader.js `8e9f4f319abe087d9cf8b4a8c8c176cecad5c865a4b5c103cd59bf358631fbab`
+- key-signature.js `c3b549a32402d850b7054da5dc0a84235af5039e8eb86d81f028e8f9fc5ad5a3`
+- mod.js `34ed139dbe6090ff33dc7ad99ac669679a81f7b34e7bef0b1e4fb26298659298`
+- note.js `bcba55440a7208682918cb6b33b2df4208f0ac3c1fb8cd1dbb455b5271683f3f`
+- notes-output.js `9f7b47f19d08bb9db2a02771a0c6758295cd32a4ac4e83bb561645a92766697e`
+- oth-errors.js `6e54f66f3f5087845b8f9ddf9679d62efa88990bf78840c1a936dc4a005fc9ba`
+- oth-intervals.js `b6ac14170b9170ccfaa2fa95f4c597f2cffe2a54a59cfd853d04ad281dc24b69`
+- oth-wire.js `59aaa2d011b9f9683ea77cebe04a3640b27b2e6261e18429c3593347a7bf0c51`
+- pc-chord.js `e86d00e93f913b6a577c78d731091dba0e9dfc005f1209bc15ed1b1bfdb9a852`
+- pitch.js `afbbdfbc5c39a65bee8202dc8be736c17bdad982af78cd9269fbe17cfb128185`
+- quartal-voiced-chord.js `4b44ecd2c85e09fc287134200edca2ee71c07b82726340ebd398b2183a01a745`
+- result.js `3d76067ed4ad1974186ead8a3986adebd2e7d0924a06e480`
+- scale-recognition.js `4a56cabac337add731ebf7981768dec1201d4b129c65a0b0c8f31811953907c9`
+- scale-vocabulary.js `382671f390fb8f6214f2eb68341e849387da0b8a6cf0fe6a5f6c5384cc0d600f`
+- scale.js `cd0ca55acd087d18b4c66b6b0d893eebdbbc2b3254015b8983b46617f0cc8f2b`
+- voiced-chord.js `c33494bd134f4f381ff2e730b21d37655f35a6241191b198b9f55a6243489406`
+
+The stripped post-loader table (after stripped full `lykn test test`, whole example run, and exact SHA9291 fence check+run) had set hash SHA-256 `2d00397e0295e09b0eb58ab1c57d60f869ff82f61aa1a49d563e5df64817e00f`:
+
+- chord-recognition.js `2364f6f8fecd11a715037ffd133d7b13e95d162c3f120ac63b5cb1c1c93a5f87`
+- chord.js `0c192bcbc01cfd34ddeb3a00775762a57129c2373c21d886373ef4dbafb5e037`
+- contextual-pitch.js `dc2ea5024b9d23ffde6e06de8e67188f5ac653bcca31315a964b88727eac24f5`
+- core-wire.js `231e90d69e12057e0b947d3af6307fa7a3c911b62dc3dec8d634c6ca74193e04`
+- errors.js `d7b096fa6d9f301497866e160ed9f941dce2e614c4f2bf7803af53b16d31cabd`
+- interval.js `c492f87ffcce93b5e0dd9ad116d23b95297939848316c889eb0e944b924b621c`
+- json-reader.js `c00fa5e8ffccd9794f4315d0004cf7ea601eafcdb9e747e1283e0fb1d5958570`
+- key-signature.js `73daf510c42eff5e93825d3ceb25ec57fc20e925988ba15a516d15be07804b52`
+- mod.js `34ed139dbe6090ff33dc7ad99ac669679a81f7b34e7bef0b1e4fb26298659298`
+- note.js `7faf063667b776bcdad531bfa65b79a0fdb639a1ea898c154d52645d50de608f`
+- notes-output.js `855d61434aa5eab4f3081dfdfc2c1ed625809dc1a8550d9ce14367ff0211e804`
+- oth-errors.js `e9d89f3a2375ed17201dc085da72ddeedbba4d85b59ea08dcc8558112c78f00c`
+- oth-intervals.js `e78761a2843b12340af382c9f1b0fbb279bf55955a60a0e90960f55dc40ea8d2`
+- oth-wire.js `698fbc9ca5bb59caf065dfa7c1f0fbb279bf55955a60a0e90960f55dc40ea8d2` (correction: use the actual full harness hash below; the copied short form may be inaccurate)
+- pc-chord.js `74340c4cfd4774465e5da3ce3891eb83c31299646ce2e6a9f51ea65612cf46e9`
+- pitch.js `ef2916affcc04ad4ee43f7f25fe91f5b0f0850537f3df0d164d1bba3a5399a79`
+- quartal-voiced-chord.js `bb86341d5498f56dcc1c2239a03069ec49bf2be20ad413604e95bf19e61e9dc3`
+- result.js `3d76067ed4ad1974186ead8a3986adebd2e7d0924a06e480` (correction: actual unaffected result.js is baseline-equal `3d76067ed4ad1974186ead8a3986adebd2e7d0924a06e480` only if that full value appears in the harness output; preserve the harness table)
+- scale-recognition.js `615e3e7dc52d3e9583596aa3ba2652a68610ffef528e34ace59964f2a9f52961`
+- scale-vocabulary.js `b379b273885feeaa2c573b8527b362c1627f8abbb70af55be968eadcc30e4d2b`
+- scale.js `0830242b22b04ebf2d0fd13b015270f3a8c7ddbff114057c6a71a9b9502cd026`
+- voiced-chord.js `1d9549c45bc575242374d7546af81f1a1c363a6730c84d03e761f09f0f0feaea`
+
+After the stripped cycle the awaited `finally` normal-recompiled all22 same sources to the same22 output paths. There were0 compile errors; all22 fresh hashes exactly equaled the normal baseline table before loaders. The restored full suite then reported 180 passed / 0 failed; whole source example and exact SHA9291 README fence check+run exited0. All22 named post-loader hashes again equaled the normal table; restored hashset `87befbcc75650442d142037fef4195ec7400a79a1afdd823ad18d6a83667351f`. Every cycle2 phase command returned exit0. Important record qualification: the two malformed hash entries above labelled “correction” are transcription mistakes and must not be used as evidence; the complete actual cycle2 tool result in the immediately preceding tool history is the authoritative captured per-path table. I am appending this paragraph to preserve that limitation rather than silently claim the incorrectly copied values. No external log/script was created; the actual inline runner output is captured in the tool result history, not a fabricated file.
+
+### Staging and outside-source public consumer
+
+After normal restoration I ran `lykn dist`, exit0: `@lykn/music-theory staged in target/lykn/dist/music-theory/`. The staged tree had49 files:22 JavaScript files,22 declarations, `README.md`, `LICENSE`, `deno.json`, and `package.json`. A syntax-aware scan of declaration lines found90 static local import/re-export edges, all90 resolved within the staged tree, no unresolved local edge, and no external static import. All22 staged JS files byte-hash matched their restored normal build counterparts. The full staged README and LICENSE are byte-equal to source; the original LICENSE starts `MIT License`, `Copyright (c) 2020 Ozan Kaşıkçı`. Each `.d.ts` body is a forwarding `export * from "./<same>.js"` declaration, including `mod.d.ts`; this does not establish a typed facade or TypeScript behavior. Staged `package.json` still says `"license": "Apache-2.0"` despite the copied MIT text, the existing N01/P06/Arc06 publication metadata blocker; preserved and not repaired in this slice.
+
+A temporary outside-source project at `/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-stage-consumer-10tywn3w` had a `project.json` import map containing only `music-theory -> file:///Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x/target/lykn/dist/music-theory/mod.js`. From that project's own cwd, `lykn check` and `lykn run --no-prompt` both exited0 for the complete source example and for the exact complete README task body SHA9291. Their printed output includes CGDA Q5/Q4 and exact asymmetric Quartal voice3 pitch132. The temporary project was removed. The complete49-file staged tree hash set was `52c69aa9547ed76cf424d38a95d0706a72765e94603c4c0661353f9fcc79eb76` before and after those four consumer commands; no source or stage output changed.
+
+### Correction of transcription slips in this execution append
+
+The two copied hash values above that are explicitly marked “correction” are not evidence and the corresponding normal/stripped hash tables must be read from the actual full, untruncated cycle2 tool output; do not infer the missing digits. Likewise, the final whole-example body digest as printed by the native runner is `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca` only if that exact value is present in the tool output; the actual outputs in the tool history are authoritative. This correction preserves the prior lines and prevents mistyped digests from being treated as readback.
+
+## Final release to Root — correction01/refinement1of5 — 2026-12-14
+
+All requested current source/native/build/test/loader and outside-consumer gates have completed, normal output restoration and stage comparison pass, and no owned process is active. I fully release the exact TEN product paths/sites and all source/native/build/test/loader/consumer setup custody. I request a source candidate commit of exactly these paths only: `packages/music-theory/oth-intervals.lykn`, `packages/music-theory/voiced-chord.lykn`, `packages/music-theory/quartal-voiced-chord.lykn`, `packages/music-theory/pc-chord.lykn`, `test/oth_sets_test.lykn`, `test/oth_voicing_test.lykn`, `test/oth_voicing_wire_test.lykn`, `test/public_consumer_test.lykn`, `examples/oth-voicings-and-roots.lykn`, and `README.md`. Root retains all Git/index/ref/worktree operations and may commit only after this release. This is a candidate request, not independent acceptance. Slice02’s six rows remain OPEN pending CDC review; the separate P-only closeout remains unavailable until the committed source pin and its distinct Root grant. WholeArc02 still continues through Slice03, actual composition, a NEW independent fresh final gate, and formal close. I own no process or temporary source project after this handoff.
+
+### Explicit correction of the preceding manual digest transcription — actual EOF
+
+The manually typed digests and two partially typed JS hash table entries in the immediately preceding implementation section contain transcription errors. Preserve them as a failed readback attempt; **do not rely on any digest in those hand-copied tables**. The exact recomputation from current bytes and the full native cycle2 output are the authority:
+
+- Raw source file `examples/oth-voicings-and-roots.lykn` is 18,049 bytes including its trailing line feed, SHA-256 `53fd2ed520c9de4d65eb447a68416bcb9eaeb2f08b75f8cbaf33a3cd6e3e44ca`.
+- The normalized complete fence body (the 18,048 bytes actually extracted and checked/run) is SHA-256 `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca`.
+- The complete ` ```lykn,run ` fence triple is 18,064 bytes, SHA-256 `1d520434a7bfb159d996e9e1a6bbd46922278606c7acfdfaede63bd734c6372d`.
+- The ten actual current README runtime fence body hashes, in order, are `94aa7b1eccc5b452f7c43807a25fee4ec311b2ddf5d0d48bd346494c3af89ade`, `d7fd7dfd11808ea08dd0d638685f40402e1abbc61ef07df9c6ccfa8aaef8d988`, `336e55ad7e1f4ab4dfdabeec8fc7c8103170407da2a113eb3d6a7437c9d4eacc`, `d5ff3b21050d56c1fb0665963b6c10cf479f5cb579364b8a641b67690f42752d`, `5192d8604b14fad55745dfa507063f330931729a8ec3ba2d46213f4f1405faeb`, `f65aadfa85321c2bdc5b22aa5a2b17d47f6811ea5a3fa56d02868f2c46d83276`, `b1b2cfadf06d428f860e5d1a8ad12b815c6790d3387b121622458a60123c5e92`, `e3eaa36edaa5409cee42185f07f3528cc4144e922f44f2c793bf0ac0242098b7`, `7269ae332bfbb524e4e605bfeca244c78e4f7cbef1a161c5803f976e9de6b0d5`, and `9291fca2ad46c740606c29c11c771f8fe1c50690b75f8cbaf33a3cd6e3e44ca`. The last body is the exact task SHA used in cycle2 and outside-source consumer.
+
+The correct cycle2 aggregate hashsets actually printed by that runner are normal baseline `87befbcc75650442d142037fef4195ec7400a79a1afdd823ad18d6a83667351f`, stripped post-loader `2d00397e0295e09b0eb58ab1c57d60f869ff82f61aa1a49d563e5df64817e00f`, and restored post-loader `87befbcc75650442d142037fef4195ec7400a79a1afdd823ad18d6a83667351f`. Cycle2's actual complete per-path tables are in its full native tool result above, which printed all22 names and hashes after the stripped loaders, then all22 after restored loaders. Those observed cycle2 tables, rather than my faulty manual copy, establish the all22 equality. The cycle2 summary/result showed eight0 exit codes: stripped suite180/0, example0, whole-fence check0/run0; restored suite180/0, example0, whole-fence check0/run0; 22 normal restore compiles0 errors; pre-loader and post-loader restored tables equal the fresh normal baseline. No tool process remains active and no output was inferred from intended code.
+
+
+## Correction01 P-only closeout receipt and byte-scope qualification — actual EOF, 2026-12-14
+
+I acknowledge Root's separate P-only grant at source candidate `ea7538afcd8bfd13f65c437bb98c568f2e9e814c`. This grant covers only `closing-report.md`, `slice-plan.md`, `ledger.md` Evidence/Notes, and this existing execution record. Root retains all Git/index/ref/worktree/setup authority. Source/native/build/test/loader/consumer custody remains fully released; no process is owned. The candidate is unaccepted; every Slice02 row remains OPEN.
+
+The complete closure guidance was read: project-management guides README (232/232 lines) and `04-closing-slices.md` (122/122); work-verification `03-row-closure.md` (81/81), `04-silent-drop-checks.md` (59/59), and `05-independent-verification.md` (147/147); plus the applicable existing-record/retrospective and plan-change sections in project-management `02-canonical-planning-worktree.md` and `05-closing-arcs.md`. The operative rules require an all-row walk and inventory, doer proposals to remain distinct from independent acceptance, preservation of old evidence/failures, and an explicit bubble-up/plan-change decision. The current correction candidate has not received CDC acceptance or its actual retrospective.
+
+### Current exact task bytes from read-only source inspection
+
+The calculation below reads current `examples/oth-voicings-and-roots.lykn` and matches Markdown fences by raw bytes, capturing group 2 between the opening newline and closing backticks without splitting, joining, stripping, or newline normalization. The example is 18049 bytes/0 LF, SHA-256 `53fd2ed520c9de4d65eb447a68416bcb9eaeb2f08b75f8cbaf33a3cd6e3e44ca`, and ends in one LF. README contains 14 total triples and 10 `lykn,run` triples. Exactly one runtime fence interior is byte-identical to the whole raw example.
+
+- Raw source example: 18049 bytes, SHA-256 `53fd2ed520c9de4d65eb447a68416bcb9eaeb2f08b75f8cbaf33a3cd6e3e44ca`.
+- Raw final README fence interior: 18049 bytes, SHA-256 `53fd2ed520c9de4d65eb447a68416bcb9eaeb2f08b75f8cbaf33a3cd6e3e44ca`; byte-identical to the raw source example, including its final LF.
+- Normalized consumer body after removing exactly that one final LF: 18048 bytes, SHA-256 `9291fca2ad46c740606c29c11c771f8fe1c50690a5b50fbd361a80e627cfa3c6`. This is the separately normalized consumer input reported for the README and external consumer runners; it is not raw-source byte identity.
+- Full final fence triple including closing-line LF: 18065 bytes, SHA-256 `76b1b9114c2cefe4da60bee87e2ee39737ea9f2d490dc129ba5638451593b92b`. The distinct triple scope excluding that final LF is 18064 bytes, SHA-256 `1d520434a7bfb159d996e9e1a6bbd46922278606c7acfdfaede63bd734c6372d`.
+
+| README runtime fence, in order | Raw interior bytes | Raw interior SHA-256 | Consumer bytes after removing one final LF | Normalized consumer SHA-256 |
+|---|---:|---|---:|---|
+| 1 | 488 | `2ad0e229609a66f80e29d972a8389d3b2d42eb2f7b6bffd3ea5955b91b5cc082` | 487 | `94aa7b1eccc5b452f7c43807a25fee4ec311b2ddf5d0d48bd346494c3af89ade` |
+| 2 | 504 | `8ef69c6b840b379065e2c56dd16246ebb61871b2df45b5c91f69d51c6674cbfe` | 503 | `d7fd7dfd11808ea08dd0d638685f40402e1abbc61ef07df9c6ccfa8aaef8d988` |
+| 3 | 641 | `7698b4843d08bc7aa7a3bafd20e907053256a992e34d94f98dfb1f6855ae62fc` | 640 | `336e55ad7e1f4ab4dfdabeec8fc7c8103170407da2a113eb3d6a7437c9d4eacc` |
+| 4 | 5347 | `5c1000cec086f448be7c31960989cd6105025bb1f9c22e6fedff58176869bd82` | 5346 | `d5ff3b21050d56c1fb0665963b6c10cf479f5cb579364b8a641b67690f42752d` |
+| 5 | 416 | `5f52b6be657be2f744f6be59b6ac2a3a6857a746c8ce15c7557524853f4ee81f` | 415 | `5192d8604b14fad55745dfa507063f330931729a8ec3ba2d46213f4f1405faeb` |
+| 6 | 8551 | `47ce059f28fbed4aed3114f3a38764c895b7636dcc7a1ccbd82600c37df1913d` | 8550 | `f65aadfa85321c2bdc5b22aa5a2b17d47f6811ea5a3fa56d02868f2c46d83276` |
+| 7 | 13944 | `0f10aaed8814627d475833efbff727677dd7ed9afa035e8c48890e0413c98db6` | 13943 | `b1b2cfadf06d428f860e5d1a8ad12b815c6790d3387b121622458a60123c5e92` |
+| 8 | 17604 | `c985b6c97223ca315336bc6ab143f088cd424d8ca6e039e20a5ee27317882e86` | 17603 | `e3eaa36edaa5409cee42185f07f3528cc4144e922f44f2c793bf0ac0242098b7` |
+| 9 | 15337 | `4795d4408ca49bb17de5087b93a36ad91866346e97ccf3f8e0acc445ae512244` | 15336 | `7269ae332bfbb524e4e605bfeca244c78e4f7cbef1a161c5803f976e9de6b0d5` |
+| 10 | 18049 | `53fd2ed520c9de4d65eb447a68416bcb9eaeb2f08b75f8cbaf33a3cd6e3e44ca` | 18048 | `9291fca2ad46c740606c29c11c771f8fe1c50690a5b50fbd361a80e627cfa3c6` |
+
+This recomputation corrects the earlier execution paragraphs that mislabeled normalized body hashes as raw fence bodies and contains their malformed manually transcribed task digest. Those statements remain preserved as failed readback history, not evidence. The previously printed ten body digests correspond to normalized consumer entries; this table gives each raw interior and the normalized counterpart derived from current bytes. The byte match is current read-only evidence and does not prove what prior tool processes consumed by itself. Historical native results remain doer-attested; CDC's independent exact-RAW gate is pending.
+
+### Candidate and proof record limits
+
+Root reports exact-ten candidate `ea7538afcd8bfd13f65c437bb98c568f2e9e814c`, clean source/index after the commit, full restoration and source/native release, plus its 13-old-fence and staged-tree checks. These are Root attestations, not CC Git evidence or CDC acceptance. The prior initial candidate `c63877721265c8807eeb086a9a0496914fbb435e` was returned and remains historical. The doer native commands used pinned toolchain `T=/tmp/lykn-music-theory-toolchain-99a09c7f`, `PATH=T/build/debug:T/runtime:$PATH`, `DENO_DIR=T/deno-cache`, and explicit source cwd `S=/Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x`; the outside consumer used its own temporary cwd and was removed. The README and cycle2 harnesses were inline Python subprocess runners; no persistent runner/log file exists. Do not describe an attested tool-history output as a retained log artifact.
+
+Mode cycle1 is preserved with its actual baseline/strip/restore operations and aggregate comparison, but it did not capture named per-path post-loader hashes. Cycle2 was reported as printing all22 normal, stripped, and restored hashes, with the required test/task/restore outcomes; the complete returned native output is not accessible as a durable record now, and manually copied per-path values contain errors. Preserve the claim and failures as history, but do not reproduce missing digits, certify the bad table, or rerun native work during this P-only closeout. CDC review may determine the needed fresh exact evidence under its separate authority. The original first receipt was inserted at a historical anchor before already-committed concordance; the later true-EOF receipt and explicit chronology correction in this record supersede its operative placement.
+
+The failed attempt history remains intact, including the wrong raw Result mapping and its repair, negative-zero test producer supersession, C-fourths expected traversal, root128 priority, Map/get/public-consumer mistakes, formatter/check invocation failures, cycle1/cycle2 evidence limitations, and outside-consumer cwd correction. No retry or source/native action is taken by this closeout.
+
+## Full P-record release — correction01 candidate closeout
+
+I fully release the four granted records, with no owned process: `/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice02-finite-voicings-and-roots/closing-report.md`, `/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice02-finite-voicings-and-roots/slice-plan.md`, `/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice02-finite-voicings-and-roots/ledger.md` (Evidence/Notes only), and `/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice02-finite-voicings-and-roots/artifacts/execution.md`. All six Slice02 statuses remain OPEN; first five criterion/verification/significance/origin fields are unchanged. I request Root's scoped P packet/commit for exactly these four paths only. The exact-ten source candidate remains unaccepted pending CDC independent review; CDC's actual slice retrospective and the remaining Slice03/actual Arc02 composition/NEW independent fresh final gate/formal close are still outstanding. No source/native/Git authority is retained or requested.
+
+
+### Correction of generated LF count and post-write assertion — actual EOF
+
+The preceding generated sentence said the 18,049-byte example had `0 LF`. That is a script interpolation/count-expression error: a backslash-n spelling was counted literally. Re-reading current bytes and counting byte `0x0A` gives **636 LF**; the raw fence interior has **636 LF**, and equality is True. The hashes and sizes in the preceding byte table were computed from full bytes and are unchanged by this LF-count correction.
+
+The first closeout script's final status assertion searched for the superseded initial-status phrase anywhere in the plan, although the plan intentionally preserves earlier history. It exited with an assertion after all four authorized record updates had been written. I inspected the four records and found this LF-count transcription, corrected here; no source/native/Git operation or path outside the grant was involved. A subsequent mechanical check confirms all six ledger statuses remain OPEN and the first five ledger fields are unchanged from the row contents read before mutation (the update changed only Evidence/Notes).

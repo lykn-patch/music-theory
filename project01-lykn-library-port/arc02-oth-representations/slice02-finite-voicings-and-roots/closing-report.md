@@ -40,3 +40,37 @@ Specified versus delivered: the nine approved source paths are the exact candida
 ## Additive-edit provenance qualification
 
 Root's actual comparison qualifies this report's earlier “append-only” wording: execution preserved all70 committed lines from2e47c9e9, inserted the4-line source-grant receipt at oldline57 before the prior Intake result/CDC concordance, and added96 lines at EOF. It was historical-text-preserving additive insertion, not strict EOF-only appending. Original text/receipt placement remain unchanged; see the factual qualification at execution EOF. CDC's separately authorized current-status maintenance followed full doer record release and is not attributed to the CC's closeout edit.
+
+
+## Correction01/refinement1of5 candidate closeout update — 2026-12-14
+
+This additive update preserves the preceding initial0/5 proposed report as history; it does not retroactively apply that report's candidate pin to the corrected source. The current source review target is Root-reported exact-ten candidate `ea7538afcd8bfd13f65c437bb98c568f2e9e814c`. Root reports that source/native/build/test/loader/consumer custody was fully released after restoration and before commit. Root then separately granted this CC P-only custody of these four existing records. No source/native/build/test/loader/consumer command has run in this closeout phase, no native process is owned, and no Git operation is performed here. Candidate `ea7538...` is **unaccepted**; all six ledger rows remain OPEN pending assigned independent review.
+
+The preserved correction prompt is `cc-prompt-iteration01.md`, SHA-256 `ab12b6d6c77e0034e375027aad4a821b042bf17655ab81b185805ea089896a9c` (117 LF, 31,430 bytes). Its correction scope is exactly these ten Root-reported product paths: `packages/music-theory/oth-intervals.lykn`, `packages/music-theory/voiced-chord.lykn`, `packages/music-theory/quartal-voiced-chord.lykn`, `packages/music-theory/pc-chord.lykn`, `test/oth_sets_test.lykn`, `test/oth_voicing_test.lykn`, `test/oth_voicing_wire_test.lykn`, `test/public_consumer_test.lykn`, `examples/oth-voicings-and-roots.lykn`, `README.md`. The initial candidate `c63877721265c8807eeb086a9a0496914fbb435e` and CDC's initial RETURN remain historical.
+
+### Current original-row walk
+
+These are doer dispositions for the corrected candidate, not final ledger statuses.
+
+| Row | Current doer disposition | Evidence and limitation |
+|---|---|---|
+| S01 | Propose done | Corrected candidate contains the generic and quartal carriers and the indexed caller-boundary repairs. Execution records constructors, views, projection behavior, equality/order/Map controls, guard rules and focused tests. CDC must inspect and reproduce the current candidate. |
+| S02 | Propose done | Execution records independent set/root arithmetic, exact first-error cases, signed-i8 and absolute-root sweeps, and complete task results. Current bytes establish source example and raw fence equality; they do not replace independent runtime reproduction. |
+| S03 | Propose done | Execution records all nine generic typed calls, six quartal calls, two encoders, own-field and ascending-MIDI guard behavior, mutable valid callers, checking both operands, and strict physical wire/error channels. CDC must review the candidate's actual code and matrices. |
+| S04 | Propose done | Root reports the exact-ten candidate and protection of all 13 prior README fence triples. The current new README fence interior is byte-identical to the 18,049-byte example. Runtime consumers were recorded against a normalized one-final-LF-removed body; no claim is made that those consumers received raw file bytes. CDC review remains pending. |
+| S05 | Open / doer proof reported, but do not propose final done yet | The execution record attests normal gates, docs/runtime entries, same-path mode cycle, staging, and outside consumer. Cycle1 lacks named post-loader hashes; cycle2's complete per-path output is not durably available here and prior manual tables contain transcription errors. Those tables are not exact-hash evidence. CDC must independently review/reproduce or otherwise resolve the missing exact per-path record; the current ledger status remains OPEN. |
+| S06 | Open / closeout proposed, acceptance not proposed | This updated report, current ledger Evidence/Notes, slice-plan status and execution record account for the correction candidate. CDC's corrected-candidate review and actual retrospective remain pending. |
+
+### Preserved failure and recovery history
+
+The earlier report's correction01 examples and recovered cases remain in execution: raw-factory/comparator hook failures; the exact public `make-interval-structure` Symbol.iterator control only; the unsupported unary-minus producer recommendation and actual `Number:parseFloat "-0"` producer; wrong C-fourths expectation and corrected distinct set/Q5/Q4 traversal; direct conversion returning an object rather than Result; absent `Map.get` yielding `undefined`; root128 entering the i8 guard before NoLegal; the public-consumer wrong field; formatting/check invocation errors; first-mode hash helper failure, cycle1 post-loader detail gap, and cycle2 transcription/unavailable-output limitation; and the initial outside-consumer cwd correction. None is erased or retrospectively converted into a passing attempt.
+
+### Artifact inventory and bubble-up
+
+The durable Slice02 closeout set remains the existing `closing-report.md`, `slice-plan.md`, `ledger.md`, and `artifacts/execution.md`; no new supporting artifact was created. Existing `cc-prompt.md`, `cc-prompt-iteration01.md`, and `cdc-verification.md` remain first-class historical/independent records. Temporary README and external consumer directories were removed as recorded. Mode/build outputs under S `target/` were validation outputs, not additional P artifacts.
+
+Against the current Arc02 plan, the candidate addresses Slice02's assigned physical-voicing, scientific-root, codec, public wiring and teaching increment within the exact-ten correction. The correction arose from the prior CDC RETURN's indexed caller-array and boundary/witness findings; these were repaired within the existing contract, not a new musical algorithm or feature. No additional architecture, decomposition, or sequencing change is proposed by this closeout. The current Arc plan already records affected A01 revalidation. Scope specified versus delivered is the exact-ten candidate; the 22-source package population is a validation/build population, not mutation scope. No sibling language-guide, compiler, SDK, host, generated-package metadata, publication, or release change is claimed. N01/P06/Arc06 metadata and unproved typed-facade limits remain deferred; Arc04/05 methods remain later owners. Slice03, actual Arc02 composition, a NEW separate fresh final gate, formal close, independent candidate acceptance, and CDC's actual retrospective remain pending.
+
+### Current closeout status
+
+Doer proposes S01–S04 as done subject to independent reproduction. S05 is left open at the doer level because exact post-loader per-path output is not recoverable from the durable record and the manually copied table is unreliable. S06's closeout record is supplied but acceptance and retrospective are pending. The live ledger statuses for all six rows remain `open`. Root retains Git and will determine the exact P packet/commit after full record release; CDC retains independent source review and retrospective.
