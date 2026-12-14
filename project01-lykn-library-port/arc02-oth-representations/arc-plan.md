@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.19
+version: 1.20
 depends-on: [arc01-core-theory]
 ---
 
@@ -26,7 +26,7 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
 | 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Historical source303abe3d independent ACCEPT/all6 original rows DONE/actual retrospective preserved; CURRENT affected A01 ownership/error/guard revalidation OPEN within02 correction01 |
-| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial/correction01 candidates independently RETURNED; ea7538 static review complete, exact-six correction02/refinement2of5 ISSUED391bd15c; correction02 exactSIX candidate152b0fbe committed UNACCEPTED after FULLsource/native release. P-only own4 closeout COMPLETE/FULLYreleased/no process; CDC staticRETURN four test-proof gaps, no independent native floor. Root approved exactTWOtest correction03 scope; author readiness/not issued/not granted. All acceptance/retro OPEN |
+| 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | Initial/correction01 candidates independently RETURNED; ea7538 static review complete, exact-six correction02/refinement2of5 ISSUED391bd15c; correction02 exactSIX candidate152b0fbe committed UNACCEPTED after FULLsource/native release. P-only own4 closeout COMPLETE/FULLYreleased/no process; CDC staticRETURN four test-proof gaps, no independent native floor. Root approved exact TWO-test correction03/refinement3of5; current author readiness complete, precise packet PREPARED/not issued/not granted. All acceptance/retro OPEN |
 | 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | Planned; detail after02 |
 
 Each slice is a usable public increment with tests/docs, its owned serialization and error behavior, not an evidence-only phase. Detailed future trees/prompts are not pre-created. Sizing leaves source/review/refinement headroom; actual growth may justify tracked re-slicing without losing any obligation. Five corrective iterations per slice; preserve initial `cc-prompt.md` and numbered siblings.
@@ -131,3 +131,6 @@ Correction02 committed proposed candidate152b0fbe9bf6e659f66abd7f57d85eb4e9a6ad2
 
 
 Correction02 proposed-close complete/currentRETURN — CC own4 records FULLYreleased/no process, actual changes read and currentstatus normalized. CDC complete committed static review at152b0fbe finds source/valueforms/wires/teaching correct but four explicit test-proof omissions; complete RETURN in verification, nativeacceptancefloor OPEN/unrun. Root approves ONLY physicaltest and post1313setstest correction03, preserving every production/wire/doc/task/oracle and historical303 acceptance. Exact7 close/RETURN packet then separate required-author-ready correction03 assignment packet; no source/native grant or architecture/criterion change. WholeArc02 endpoint unchanged.
+
+
+- 2026-12-14 v1.20 — Qualified C2 close/complete staticRETURN committeda81ed6a after full record release. Required current/retained author reads now support precise correction03/refinement3of5, ONLY physical test and post1313 sets controls for four explicit proof cells; all production/wire/docs/tasks/oracles protected. No architecture/criterion/model change, source/native grant or independent failed-candidate floor. Packet PREPARED; after committed prompt/coherent held intake proceed through existing transfer sequence without extra record-only cycles. Whole remaining Slice03/composition/NEW fresh final/formal Arc02 close persists.
