@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.22
+version: 1.23
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -39,7 +39,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
 | 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | CLOSED; all seven children accepted, source1c1b410; actual composition/map/retro and NEW fresh final gate ACCEPTde5de881, formal close complete |
-| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | ACTIVE; Arc02 authorized2026-12-13, three representation increments planned; no implementation accepted |
+| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | ACTIVE; Slice01 independently accepted at303abe3d; remaining02/03, actual arc composition and NEW separate fresh final gate OPEN |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
 | 05 assignment-and-harmonization | Exact generic voice assignment, finite ranked OTH melody progressions and functional views, figured bass and bounded counterpoint | Arc01 symbolic notes; Arc02 physical voices; bounded Arc04 graph/orbit/region inputs for harmonization | Roadmap only |
@@ -326,3 +326,5 @@ Source303abe3d966a34cba159dd6113d36df71c8a7c2e and doer-closefbd08fb6 received a
 Slice01 all6 rows DONE; Arc02 A01 DONE, A02–A06 OPEN. Close-time bubble-up finds no new architecture/decomposition/resequencing need. Next authorized Slice02 delivers finite registered MIDI carriers/quartal marker/scientific selected roots, Slice03 canonical cyclic scales/bidirectional finite fibers; actual arc composition and NEW separate fresh selected Sol6.1/high final gate remain mandatory. All NINE project rows stay OPEN. Inherited N01/P06/Arc06 metadata/publication and no-proved-typed-facade/Bitwig limits, Arc04 graph/neighbor/orbit methods and Arc05 assignment remain explicit. Root retains Git/setup; all contributor native custody released with restored normal outputs and clean release source. No Arc03/Main/remote/publication/release authority follows.
 
 - 2026-12-14 v1.22 — Independent Arc02 Slice01 acceptance/actual retrospective and project bubble-up; current useful increment recorded without closing remaining arc/project gates or changing original first-five fields.
+
+- 2026-12-14 v1.23 — After actual ten-path acceptance/retro commit54473f6, corrected the current roadmap Arc02 State cell that still said no implementation accepted. The appendedv1.22 acceptance already recorded the correct result; this one-file concordance follow-up changes no criterion, source, scope or accepted history. Remaining02/03/composition/fresh gate and all9 project rows remain OPEN.
