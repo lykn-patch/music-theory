@@ -162,3 +162,277 @@ This same-intake append is complete at the actual EOF. I hold no process. CDC co
 
 
 Path spelling correction for the immediately preceding Group1 bullet: the exact files are `/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/AGENTS.md` and `/Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x/AGENTS.md`. The shorthand `P/.worktrees/planning/AGENTS.md` and `S/.worktrees/release-0.1.x/AGENTS.md` was malformed; no file at that doubled path was read. The actual paths above were byte-compared as recorded in the machine audit. This is the final EOF release for this append: no process remains; source/native authority remains held pending CDC concordance and separate Root transfer.
+
+
+## Actual source/native grant receipt — initial refinement0/5
+
+Root committed the exact four intake/concordance records at P `b81cbcd9e233a91a970252c266d67393b5e60032`, checked S clean at accepted source `4c590b7b7cb3ede0c6bcddd82cf0cd00972d88e6` with empty index, and explicitly transferred sole S/source/native/build/test/loader/staging/outside-consumer/execution custody to this same selected `oth_fiber_cc` gpt-6-luna/high contributor for preserved initial refinement0/5 prompt SHA `654f2fb73dc8e077d452b7391ebd3b9193a3ca588b9d2de9ccd8cfadd5ef3af0`. This receipt is appended at the actual EOF before any dependent product operation. Root retains every Git/index/ref/worktree/setup action. The implementation scope is exactly the eight approved product paths in the committed prompt. No second intake is required.
+
+
+## Actual source/value-context review — before final-byte pipeline
+
+This review is appended after the earlier proof2 run and after the latest focused corrections; it does not backdate the source review ahead of proof2. At this cutoff the pinned normal runtime outputs from proof2 had been restored at the 23/23 same source-to-normal-path mappings with exact pre-strip/restored hash equality and passed restored loaders. Those are the generated build outputs only; the approved eight product source paths remain edited in S. Proof2’s normal build/check/fmt/lint/test/docs/example/raw-entry work and strip/restore loader cycle are preserved losslessly under `/tmp/lykn-oth-s03-luna-initial0-proof2/`; its one lint failure was the new model test’s `out:sort` without a numeric comparator. The comparator was added, then the expanded boundary oracle and controls were edited, so proof2 is not evidence for these latest bytes. The down-cycle oracle initially continued after its first expected error; that was corrected to stop at the expected move. The high seed’s independent expected PCs now come from the actual pitches modulo 12 and numeric sorting, not the unshifted seed PCs. The isolated fixture `[116,117,118,119]` derives `[8,9,10,11]`, has `t1` error `MidiPitchOutOfRange(Quintal, voice 3, pitch 128)`, and `t-minus1` pitches `[107,116,117,118]`.
+
+### Current production value contexts
+
+- `packages/music-theory/oth-fiber.lykn:42–193`: byte predicate is Number/finite/integer/0..255; shape validation uses own tag/fields, exact arrays/own indices, strictly increasing PCs, positive gap bytes and all four indexed gap equations. `make-chord-scale` checks Array/length4 first, then visits original slots by fixed index and returns exact `InvalidInput(pcs[i], value, "integer 0..255")` before calling `make-pc-chord`; source range/duplicate errors are returned unchanged; canonical PCs are copied into exact cyclic gaps and frozen values. The existing `make-pc-chord` remains the variable-cardinality `PcChord` adapter. Exact literals exercised include `[12,0,0,256]` → Input `pcs[3]` / `256`, `[12,0,0,1]` → full Quintal `PitchClassOutOfRange(12)`, `[0,0,7,9]` → full Quintal `DuplicatePitchClasses`, and `[9,0,7,2]` → PCs `[0,2,7,9]` / steps `[2,5,2,3]`.
+- `oth-fiber.lykn:195–224,235–332`: equality validates both complete operands before indexed PC comparison. Physical projection validates the complete generic carrier, copies it, propagates the existing projection error, and constructs the same four-PC set. `move-voiced` derives the scale from that copy, finds each original voice’s PC rank, uses the indexed next gap or previous cyclic gap, checks signed MIDI range on each original voice before sorting, and sorts only its newly allocated result. The unused fourth action is not part of the three-move cycle. Cycles copy the root then return immediately on the first of the three required Result errors; no partial cycle escapes. Direct L1 validates both whole operands before copying and sums corresponding ranks with no pitch-class projection. Thus repeated-PC `[0,12,24,36]` has direct L1 self-distance `0`, distance `48` against `[12,24,36,48]`, while projection-dependent scale/action/cycle paths return full `DuplicatePitchClasses`.
+- `oth-fiber.lykn:334–417`: quartal entrypoints validate the own marker and carrier, copy into the generic physical value, reverse direction only at the shared action call, and convert only genuine Quintal family errors. Quartal cycle stops after three required downward moves. `quartal-l1-distances` reads its four-member closed cycle, measures ranks edge by edge including last→original root, and freezes the costs.
+- `packages/music-theory/oth-wire.lykn:115–168`: decoder requires exactly `pcs` and `steps`, fixed four-entry arrays, integer wire tokens, canonical factory reconstruction and exact comparison of all eight raw cached members; every valid noncanonical/order/cache/schema/domain case becomes `InvalidWire(target="ChordScale")`. Decode input type and raw non-scalar UTF-16 retain their full `InvalidInput` channels. Encoder validates and copies the complete own-field model before constructing canonical JSON, so user `toJSON` is never invoked. Vocabulary decode checks kind before touching text, keeps StackKind behavior, and accepts only FiberClass strings or one-entry null maps.
+- `packages/music-theory/mod.lykn:243–257` names only the approved public fiber exports; `README.md:3505–3527` documents the fixed factory, root-plus-THREE cycle, direct-rank L1, quartal opposite motion, closure cost, strict map/sequence and passive FiberClass. New example `examples/oth-cyclic-fibers.lykn:1–23,25–53,63–193,195–237` imports only `music-theory`; each Result read passes through an own-tag/own-payload guard, and each selected nullable stack is checked before use. It shows both wire forms, error-vs-success unused-fourth boundaries, repeated-PC L1 versus projection, the non-OTH action, quartal closure and both class forms. README’s complete new final runtime block remains byte-copied from that whole example; the earlier 14 fence identities are retained in the intake and machine comparisons.
+
+### A–I cell evidence and actual expected outcomes
+
+| Cell | Inspected actual sites, public entry and discriminator |
+|---|---|
+| A | Independent periodic `oracle-step` and stop-on-first-error `oracle-cycle` are `test/oth_fiber_test.lykn:160–272`; four nested index loops and assertions are `:513–582`. Exactly 495 sorted distinct sets are counted. The oracle scans numeric candidates modulo 12 and never calls production gap/action selectors. Safe `[48,55,62,69]` literals assert complete U `[[48,55,62,69],[50,57,67,72],[55,60,69,74],[57,62,72,79]]` and D `[[48,55,62,69],[45,50,60,67],[43,48,57,62],[38,45,55,60]]`. For every set, safe root plus three, near-low root `pcs`, and near-high root `116+pcs` are checked up/down; high oracle PCs are sorted from the actual high seed modulo 12. Expected errors stop at the first actual voice/move and match full family/voice/signed pitch. Separate safe-action calls establish the fourth action at ±12 without including it in the member cycle. Count assertion is exactly495. |
+| B | Independent minimum Q5 walk enumerates all four distinct indices in `root-selection` (`:336–367`), checks legal gaps/lexicographic tie-break, then `root-pitches` uses scientific register arithmetic (`:369–381`); `cost-oracle` is direct corresponding-rank L1 (`:383–394`). The test `:993–1085` visits every sorted set, obtains the selected root and paired reversed Q4 root, independently computes both registered roots, compares all four members of Q5-up and Q4-down cycles to the periodic oracle, compares all four closing costs, pairwise checks the eight full tuples are distinct and asserts 228 legal sets. CGDA selection is `[0,7,2,9]`; the physical all-voice oracle uses the set as PC membership, not production root/action helpers. |
+| C | Public factory matrix `:583–681` and canonical factory/equality fixtures `:397–454` exercise non-array, lengths3/5, all four original slots crossed with null/boolean/string/object/BigInt/fraction/−1/256/NaN/±Infinity, hole, original error value identity, and error field. Exact priority examples above are asserted as complete error records. `Number:parseFloat("-0")` is proven `Object:is`-negative-zero and numerically zero before accepted use; Infinity is proven non-finite before use. The unsorted input returns frozen exact canonical record/arrays and caller-owned arrays stay mutable/unchanged. |
+| D | `invoke-physical-entry` and `invoke-l1-entry` use `:any` inputs (`:61–147`); actual-entry matrix is `:778–875`. Every generic public entry (`voiced-chord-to-chord-scale`, `t1`, `t-minus1`, `inversion-cycle`) and quartal entry (`t-quartal`, reverse, cycle, costs) has a valid mutable own-field baseline, then wrong tag, inherited tag, inherited required pitches, wrong pitches type, widths3/5, holes, unsorted, out-of-range and nonnumeric last-slot controls. L1 runs each generic malformed carrier in both first and second operand positions. `invoke-scale-entry`/`assert-scale-type-error` are `test/oth_fiber_wire_test.lykn:55–95`; the mutable ChordScale matrix at `:122–201` sends the same wrong-tag/inherited/missing/array/hole/width/order/range/numeric/last-cache/same-sum forged cases through equality first operand, equality second operand and encoder. Tests constrain programmer failures to TypeError name/constructor channel only; they do not promise TypeError message text. Result/Wire error objects remain fully asserted. |
+| E | Hook/ownership model is `test/oth_fiber_test.lykn:877–990`; ChordScale hook test is `test/oth_fiber_wire_test.lykn:203–233`. Valid PC, step, generic physical and quartal marker arrays have own throwing counted `entries`, `map`, `sort`, `join`, `Symbol.iterator`, and `toJSON` controls where applicable. Operations complete with callback count0, indexed inputs unchanged, and foreign arrays unfrozen. Mutable ChordScale arrays and record also carry an extra field/toJSON hook through equality/encode. Generic/quartal cycles are distinct copied roots; caller mutation after return leaves the root tuple intact; all four returned carrier records/arrays and outer cycle lists are frozen. Quartal cost array is frozen and equals `[12,12,12,36]`.
+| F | Coupled literal assertions are `test/oth_fiber_test.lykn:455–512,707–752` plus public facade composition at `test/public_consumer_test.lykn:596–622`. These include both full U/D tuples and costs, non-OTH `[48,49,50,51]` → up `[49,50,51,60]` / down `[39,48,49,50]`, repeated-PC L1 self0/pair48 with projection/action duplicate errors, exact low down voice0/−3 and high up voice3/132, L1 max496, quartal forward/down and reverse/up, Q4 seed cycle `[11,15,17,19]→[7,11,15,17]→[5,7,11,15]→[3,5,7,11]` then separate down fourth error voice0/−1, and Q5 seed `[108,110,113,116]→[110,113,116,120]→[113,116,120,122]→[116,120,122,125]` then separate up fourth error voice3/128. Actual high-shift seed is separately literal: t1 voice3/128 and down `[107,116,117,118]`.
+| G | Exact valid map and sequence, frozen own ChordScale, equality and canonical map key behavior are `test/oth_fiber_wire_test.lykn:98–120`. Programmatic unsorted factory output is positive while the same raw unsorted PCs reject. The 495-set wire oracle `:336–385` independently forms every canonical gap vector and tests exact map encode plus map and sequence decode/equality for every set. The fresh equal model retrieves a canonical Map entry; a different set key does not. |
+| H | Full Wire target helper checks Err tag, exact target and the complete two-own-key error shape (`:27–38`). Negative body is `:236–333`: missing pcs and steps separately, unknown and literal/escaped duplicate valid fields, malformed JSON/scalars, outer and inner 0/1/3/5 shapes, unsorted/duplicate/out-of-range PCs, each of four changed cache members plus same-sum `[3,4,2,3]`, byte/primitive/fraction/negative/overflow cases for both vectors, escaped scalar-invalid keys and values, and raw whole-string unpaired UTF-16 with exact Input value/expected channel. Isolated canonical `[0,1,2,3]` / `[1,1,1,9]` specimens reject `pcs[1]` and `steps[0]` lexemes `1.0`/`1e0` and `pcs[0] -0` without changing the other cache meaning. Current loose-decoder/partial parse cannot pass the raw duplicate specimens. Encoder positive ignores caller object/array `toJSON`; malformed cached model throws TypeError.
+| I | FiberClass positive and negative vocabulary matrix is `test/oth_fiber_wire_test.lykn:388–472`. Both `ClassA` and `ClassB` run as canonical quoted strings and singleton-null forms, round-trip to primitive values, and encode canonically. Wrong case, non-null/extra singleton, escaped invalid scalar key/value, wrong primitive text, raw unpaired UTF-16, cross-kind ClassA-under-StackKind and StackKind-under-FiberClass, invalid kind precedence over text, and preserved lower-wire/upper-runtime StackKind are asserted. Each primitive itself works as a native Map/Set key; its quoted wire spelling is a distinct key. No classifier is added.
+
+Focused current-byte verification immediately before this append: pinned Lykn formatter wrote only the two owned tests; `lykn test test/oth_fiber_test.lykn test/oth_fiber_wire_test.lykn` passed 18/18 (12 model, 6 wire). The new public consumer and whole example have not been rerun after these latest D/E/H/I test edits. No broad final-byte pipeline has run since them. No process is active. The required next step is a new proof directory and a fresh complete pipeline on these exact bytes; proof2 remains historical evidence only.
+
+## Actual final-byte proof, stage correction, and full source/native release
+
+Fresh proof directory: /tmp/lykn-oth-s03-luna-initial0-proof3
+event log with argv/cwd/UTC-relative timing/exit and full stdout+stderr base64: /tmp/lykn-oth-s03-luna-initial0-proof3/events.jsonl
+proof summary: /tmp/lykn-oth-s03-luna-initial0-proof3/summary.json
+
+normal inventories: sources=23; tests=20; examples=10; runnable README fences=11; individual source/test/example checks=53; failures=0
+normal build, all individual check/fmt-check/lint, full tests, README docs compile-only, all runnable README fence checks+runs, all example checks+runs, and both exact whole raw task checks+runs completed with exit0.
+same-path mode mappings: baseline normal=23; stripped post-loader=23; finally-normal restored=23; restored post-loader=23; exact fresh-baseline equality=True (23/23)
+lossless all-source tables: /tmp/lykn-oth-s03-luna-initial0-proof3/baseline-normal-23-hashes.json, /tmp/lykn-oth-s03-luna-initial0-proof3/baseline-normal-23-hashes.tsv, /tmp/lykn-oth-s03-luna-initial0-proof3/post-strip-loaders-23-hashes.json, /tmp/lykn-oth-s03-luna-initial0-proof3/post-strip-loaders-23-hashes.tsv, /tmp/lykn-oth-s03-luna-initial0-proof3/fresh-normal-restored-before-load-23-hashes.json, /tmp/lykn-oth-s03-luna-initial0-proof3/fresh-normal-restored-before-load-23-hashes.tsv, /tmp/lykn-oth-s03-luna-initial0-proof3/post-restoration-loaders-23-hashes.json, /tmp/lykn-oth-s03-luna-initial0-proof3/post-restoration-loaders-23-hashes.tsv
+source-map-json=/tmp/lykn-oth-s03-luna-initial0-proof3/post-restoration-loaders-23-hashes.json
+source-map-tsv=/tmp/lykn-oth-s03-luna-initial0-proof3/post-restoration-loaders-23-hashes.tsv
+baseline-source-map-json=/tmp/lykn-oth-s03-luna-initial0-proof3/baseline-normal-23-hashes.json
+strip-post-loader-source-map-json=/tmp/lykn-oth-s03-luna-initial0-proof3/post-strip-loaders-23-hashes.json
+restored-before-loader-source-map-json=/tmp/lykn-oth-s03-luna-initial0-proof3/fresh-normal-restored-before-load-23-hashes.json
+raw_entry=example bytes=6420 LF=263 final_LF=True sha256=2a5520f568d374c2bdc4fd146e1abe628a749f75a4c47673d3dc89e3d7b794f7 matches_whole_example=True
+raw_entry=final-readme-fence bytes=6420 LF=263 final_LF=True sha256=2a5520f568d374c2bdc4fd146e1abe628a749f75a4c47673d3dc89e3d7b794f7 matches_whole_example=True
+
+dist/stage command log: /tmp/lykn-oth-s03-luna-initial0-proof3/outside-events.jsonl; exact staged JS/edge/declaration inventory: /tmp/lykn-oth-s03-luna-initial0-proof3/stage-report.json, /tmp/lykn-oth-s03-luna-initial0-proof3/stage-graph.json, /tmp/lykn-oth-s03-luna-initial0-proof3/stage-declarations-full.txt
+stage results: modules=23; declarations=23; files=51; relative import edges=97; all resolve inside stage=True; restored-normal JS hash matches=23; staged README exact source match=True; staged LICENSE exact source match=True.
+The first stage runner exited1 only because its declaration predicate used Path.stem on a `.d.ts` name (retaining `.d` and expecting the wrong `.d.js` basename). Preserve that failure at `outside-summary.json`; it did not indicate a staged body mismatch. A fresh complete-body byte/text comparison removes the full `.d.ts` suffix and reports:
+corrected declaration comparison=/tmp/lykn-oth-s03-luna-initial0-proof3/stage-declarations-corrected.json exact_forwarders=23/23 all_exact=True.
+Fresh outside project and only-package import map: /tmp/lykn-oth-s03-luna-initial0-consumer3/project.json; both separately preserved whole task bytes and outside logs: /tmp/lykn-oth-s03-luna-initial0-consumer3/example.lykn, /tmp/lykn-oth-s03-luna-initial0-consumer3/readme-fence.lykn, /tmp/lykn-oth-s03-luna-initial0-proof3/outside-events.jsonl.
+outside checks+runs: failures=0; source/build/stage/task identities unchanged=True; stage JS equals restored normal=23/23; all declarations exact after correction=True.
+
+No source, README, staged output, build output, test, loader, or outside-consumer change followed proof3. The finally-normal outputs at all 23 normal paths equal the fresh normal baseline exactly; dist used those restored outputs. All owned source/native/build/test/loader/staging/outside-consumer/execution work is now FULLY RELEASED; there is NO owned process. Root retains Git/index/ref/worktree/setup ownership. The current candidate consists of exactly these eight authorized S paths:
+- `README.md`
+- `packages/music-theory/mod.lykn`
+- `packages/music-theory/oth-wire.lykn`
+- `test/public_consumer_test.lykn`
+- `examples/oth-cyclic-fibers.lykn`
+- `packages/music-theory/oth-fiber.lykn`
+- `test/oth_fiber_test.lykn`
+- `test/oth_fiber_wire_test.lykn`
+
+Root: please make the exact eight-path candidate commit from the released S worktree. Do not include generated target outputs or other paths. No P-only record-close grant was issued; slice/arc status cells remain open for independent review.
+
+
+## Actual P-only closeout append — after committed source pin 25b70d82c33dce34647b019bffc8c5bcf79153c0
+
+This append follows the actual source/native release and Root's exact-eight-path commit; it does not backdate the late A–I audit or proof chronology above. At the P-only grant, this contributor had no source/native/build/test/loader/staging/outside process and did not resume those operations. The four authorized records now contain a doer closeout proposal only. All six row statuses remain OPEN and the first five criterion fields remain unchanged.
+
+The proof3 counts and identities below were generated directly from current raw files and machine-produced proof JSON, not transcribed from memory. Doer proof: 53 source/test/example checks, 0 failures; source/test/example inventories 23/20/10, runnable README fences11; all four same-path mode counts23 and fresh normal restoration hash equality23/23. Root/CDC separately reported `208/0 per mode` and `docs12/0`; those are explicitly doer evidence, not independent acceptance. Exact raw whole example and README fence each match at 6420 bytes,263 LF, final LF, SHA256 `2a5520f568d374c2bdc4fd146e1abe628a749f75a4c47673d3dc89e3d7b794f7`.
+
+Stage has modules23, declarations23, files51, internal import edges97, all resolved; restored-normal JS matches23/23. Preserve the initial stage declaration predicate failure in `outside-summary.json` as verification-tool failure: `Path.stem` retained `.d` from `.d.ts`. The separately generated corrected complete-body result `stage-declarations-corrected.json` strips the complete `.d.ts` suffix and yields exact forwarders23/23. The fresh outside consumer log/summary reports failures0, source/build/stage/task identities unchanged and staged JS equality23/23. Proof2's earlier lint failure, parser-closure failure/recovery, subsequent focused run and late audit remain in their true earlier/later ordering; proof2 is not relabeled as final-byte proof.
+
+Pending independent review: CDC identified the returned `if` selector in `encode-oth-vocabulary` as a source-conformance point. It has not been changed or accepted here. Rows S01–S06 remain OPEN for independent committed-source review, silent-drop/method-owner reconciliation, actual CDC retrospective and bubble-up. Slice closure does not complete Arc02 composition or its separate fresh final gate.
+
+Machine-generated current raw identities follow. For `execution-before-this-append`, the pre-append byte identity is included because a file cannot contain its own post-append digest without a circular definition; the final post-append identity was computed and returned immediately after the append operation.
+
+```json
+{
+  "closeout_records_and_durable_proof": {
+    "baseline-map": {
+      "bytes": 5224,
+      "final_lf": true,
+      "lf": 140,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/baseline-normal-23-hashes.json",
+      "sha256": "566c4843fae74b2f62d498e7dc23f3329ffc8f219fdfb0d8ebfd2c446da7c507"
+    },
+    "closing-report": {
+      "bytes": 5252,
+      "final_lf": true,
+      "lf": 32,
+      "path": "/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice03-cyclic-scales-and-fibers/closing-report.md",
+      "sha256": "378f430096123d7d0dff6277c10edbae1a2e47ec91d78fd73c16b537bae45b91"
+    },
+    "corrected-declarations": {
+      "bytes": 7987,
+      "final_lf": true,
+      "lf": 215,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/stage-declarations-corrected.json",
+      "sha256": "d42a6c965ffb74a12aa5f8a233b21dbefa206c4572352b7f6136dce04c75ef76"
+    },
+    "events": {
+      "bytes": 1002256,
+      "final_lf": true,
+      "lf": 287,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/events.jsonl",
+      "sha256": "36417368e53d9f7b4ce03981d2fd44f586201deb57c1e07d0966beea871e037f"
+    },
+    "execution-before-this-append": {
+      "bytes": 48457,
+      "final_lf": true,
+      "lf": 235,
+      "path": "/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice03-cyclic-scales-and-fibers/artifacts/execution.md",
+      "sha256": "aaf85a9bacf666dd64ff52fbb0a00f6b6a0885a9390a842a4928c1cda351dcd8"
+    },
+    "initial-declaration-predicate": {
+      "bytes": 800,
+      "final_lf": true,
+      "lf": 21,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/outside-summary.json",
+      "sha256": "98a0d91a86f4e02a0eb148552006b5867eeb4be559bb13e40ed2a279908f0417"
+    },
+    "ledger": {
+      "bytes": 4356,
+      "final_lf": true,
+      "lf": 12,
+      "path": "/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice03-cyclic-scales-and-fibers/ledger.md",
+      "sha256": "85414c14be136aa7a43e6a9071297c0d7b80da0eca7cfeaa4c8ca955ae8d3a4c"
+    },
+    "outside-events": {
+      "bytes": 16364,
+      "final_lf": true,
+      "lf": 5,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/outside-events.jsonl",
+      "sha256": "d763857d699828d6ddd51edb3cb207b1465e0308b8b48f4f254af1c2231331e9"
+    },
+    "outside-project": {
+      "bytes": 152,
+      "final_lf": true,
+      "lf": 5,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-consumer3/project.json",
+      "sha256": "7211e8ea1c59d2aa19885d43f98352b487f6fdb49f8188effd4586e0247aaf7c"
+    },
+    "post-loader-map": {
+      "bytes": 5224,
+      "final_lf": true,
+      "lf": 140,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/post-restoration-loaders-23-hashes.json",
+      "sha256": "566c4843fae74b2f62d498e7dc23f3329ffc8f219fdfb0d8ebfd2c446da7c507"
+    },
+    "raw-example": {
+      "bytes": 6420,
+      "final_lf": true,
+      "lf": 263,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-consumer3/example.lykn",
+      "sha256": "2a5520f568d374c2bdc4fd146e1abe628a749f75a4c47673d3dc89e3d7b794f7"
+    },
+    "raw-fence": {
+      "bytes": 6420,
+      "final_lf": true,
+      "lf": 263,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-consumer3/readme-fence.lykn",
+      "sha256": "2a5520f568d374c2bdc4fd146e1abe628a749f75a4c47673d3dc89e3d7b794f7"
+    },
+    "restored-map": {
+      "bytes": 5224,
+      "final_lf": true,
+      "lf": 140,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/fresh-normal-restored-before-load-23-hashes.json",
+      "sha256": "566c4843fae74b2f62d498e7dc23f3329ffc8f219fdfb0d8ebfd2c446da7c507"
+    },
+    "slice-plan": {
+      "bytes": 23990,
+      "final_lf": true,
+      "lf": 103,
+      "path": "/Users/oubiwann/lab/lykn/music-theory/.worktrees/planning/project01-lykn-library-port/arc02-oth-representations/slice03-cyclic-scales-and-fibers/slice-plan.md",
+      "sha256": "ff2566688f629670a471e466da57f1c2c6a7aa11eab804008ed881fcb35f9042"
+    },
+    "stage-graph": {
+      "bytes": 14018,
+      "final_lf": true,
+      "lf": 632,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/stage-graph.json",
+      "sha256": "d5162614eaab965822d1feee45617a9437d7808404cd4949761edd64842c1721"
+    },
+    "stage-report": {
+      "bytes": 16972,
+      "final_lf": true,
+      "lf": 517,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/stage-report.json",
+      "sha256": "3c246ebab9ee37ddc2163bdee7bfcebc5cd78fc2d1066ef8f6b6bea1fef5d81c"
+    },
+    "strip-map": {
+      "bytes": 5214,
+      "final_lf": true,
+      "lf": 140,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/post-strip-loaders-23-hashes.json",
+      "sha256": "e5c67ccf161e3df29a0095c1c7675d357ad16df0fb352a1ac1f4300ef048dc5a"
+    },
+    "summary": {
+      "bytes": 815,
+      "final_lf": true,
+      "lf": 33,
+      "path": "/tmp/lykn-oth-s03-luna-initial0-proof3/summary.json",
+      "sha256": "88d74d2490944d717edc4397733bf2e16f3fe3c99843dfad8d595333284f2697"
+    }
+  },
+  "proof_facts": {
+    "corrected_declarations": {
+      "all_exact": true,
+      "declarations": 23,
+      "exact_forwarders": 23,
+      "prior_checker_bug": "Path.stem on *.d.ts retained the .d suffix; corrected target uses filename minus .d.ts"
+    },
+    "ledger_statuses": {
+      "S01": "open",
+      "S02": "open",
+      "S03": "open",
+      "S04": "open",
+      "S05": "open",
+      "S06": "open"
+    },
+    "proof3_counts": {
+      "example_count": 10,
+      "failures": [],
+      "normal_check_count": 53,
+      "runtime_readme_fences": 11,
+      "source_count": 23,
+      "test_count": 20
+    },
+    "raw_entries": [
+      {
+        "bytes": 6420,
+        "entry": "example",
+        "final_lf": true,
+        "lf": 263,
+        "matches_example": true,
+        "sha256": "2a5520f568d374c2bdc4fd146e1abe628a749f75a4c47673d3dc89e3d7b794f7"
+      },
+      {
+        "bytes": 6420,
+        "entry": "final-readme-fence",
+        "final_lf": true,
+        "lf": 263,
+        "matches_example": true,
+        "sha256": "2a5520f568d374c2bdc4fd146e1abe628a749f75a4c47673d3dc89e3d7b794f7"
+      }
+    ],
+    "restoration": {
+      "baseline": 23,
+      "equal": true,
+      "fresh_normal": 23,
+      "restored_post_loader": 23,
+      "strip_post_loader": 23
+    }
+  }
+}
+```
+
+
+## CDC initial committed static RETURN and correction preparation
+
+After actual CC full P-only release/no process, CDC read complete released close deltas/report and execution236–430 (through235 already read), plus all committed changed source/test/task/teaching bodies at25b70d82. cdc-verification.md records consolidated R01–R03; independent native floor deliberately OPEN/unrun, no CDC native process/consumer and no product repair. Earlier claims of source/value/A–I completeness and removal of exact TypeError messages remain history; actual current wire-test92–94 still checks that message. Fresh current notes285 read contiguously before drafting the correction; initial aborted1–30 supplied no credit, actual rerun completed it. Unchanged complete parent/design/guidance/source cutoffs and actual identity comparisons are qualified in own plan. Root approved exact6 minimal correction01; no criterion/model/architecture change or source/native grant. Initial prompt preserved, all6 own statuses OPEN/A01A02 DONE/A03–A06 and project9 OPEN. Combined P packet is prepared for Root exact commit, then actual same-CC held intake/concordance/separate explicit transfer. Whole Arc02 endpoint remains.
+
+
+Final unissued correction01 readback: CDC read the complete74-line prompt in1–37/38–74 after narrowing its UNISSUED reading wording to the full new module/tests/whole task, full changed wire functions/helpers/delta and complete new README section with genuinely retained unchanged dependencies; no unrelated full-README history reconstruction is required. No contract/proof cell was removed. Final raw prompt22802B SHA b3d4d9a403cbc3158e2dfe98a7cdbb70425d2bb4861d956b32319c59afadecf2. A first read-only Python guard had an unmatched parenthesis and failed before data checks; its corrected run actually verified all9/6/6 row keys and immutable firstSIX fields (including existing statuses), initial prompt bytes, strict committed execution/design prefixes, clean source25b70d82 and exact nine dirty P paths. Working-tree diff whitespace check passed. No native or product action. The nine-path combined packet is stable for Root commit; only then actual same-CC Phase I dispatch, not source grant.
