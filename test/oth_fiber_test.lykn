@@ -1004,6 +1004,12 @@
       (get physical-pitches 2)
       (get physical-pitches 3))
     (array 48 55 62 69))
+  (is-equal (Object:hasOwn physical "tag") true)
+  (is-equal (Object:hasOwn physical "pitches") true)
+  (is-equal (Object:hasOwn physical "extra") true)
+  (is-equal (Object:is physical:pitches physical-pitches) true)
+  (is-equal (get physical "tag") "VoicedChord")
+  (is-equal (get physical "extra") "caller")
   (Reflect:set physical-pitches 0 0)
   (is-equal (pitches (get physical-cycle 0)) (array 48 55 62 69))
   (is-equal (Object:isFrozen physical) false)
@@ -1035,8 +1041,27 @@
   (Reflect:set model-steps "entries" touched)
   (Reflect:set model-steps Symbol:iterator touched)
   (Reflect:set model-steps "toJSON" touched)
-  (bind mutable-model (obj :tag "ChordScale" :pcs model-pcs :steps model-steps))
+  (bind
+    mutable-model
+    (obj
+      :tag
+      "ChordScale"
+      :pcs
+      model-pcs
+      :steps
+      model-steps
+      :extra
+      "model-caller"))
   (is-equal (chord-scale-equal? mutable-model mutable-model) true)
+  (is-equal (Object:isFrozen mutable-model) false)
+  (is-equal (Object:hasOwn mutable-model "tag") true)
+  (is-equal (Object:hasOwn mutable-model "pcs") true)
+  (is-equal (Object:hasOwn mutable-model "steps") true)
+  (is-equal (Object:hasOwn mutable-model "extra") true)
+  (is-equal (get mutable-model "tag") "ChordScale")
+  (is-equal (Object:is mutable-model:pcs model-pcs) true)
+  (is-equal (Object:is mutable-model:steps model-steps) true)
+  (is-equal (get mutable-model "extra") "model-caller")
   (is-equal
     (array
       (get model-pcs 0)
@@ -1061,7 +1086,15 @@
   (Reflect:set quartal-pitches "entries" touched)
   (Reflect:set quartal-pitches Symbol:iterator touched)
   (Reflect:set quartal-pitches "toJSON" touched)
-  (bind quartal (obj :tag "QuartalVoicedChord" :pitches quartal-pitches))
+  (bind
+    quartal
+    (obj
+      :tag
+      "QuartalVoicedChord"
+      :pitches
+      quartal-pitches
+      :extra
+      "quartal-caller"))
   (is-equal
     (array
       (get quartal-pitches 0)
@@ -1088,6 +1121,21 @@
     (is-equal (get (get quartal-cycle index) "tag") "QuartalVoicedChord")
     (is-equal (Object:isFrozen (get quartal-cycle index)) true)
     (is-equal (Object:isFrozen (pitches (get quartal-cycle index))) true))
+  (is-equal (Object:isFrozen quartal) false)
+  (is-equal (Object:isFrozen quartal-pitches) false)
+  (is-equal (Object:hasOwn quartal "tag") true)
+  (is-equal (Object:hasOwn quartal "pitches") true)
+  (is-equal (Object:hasOwn quartal "extra") true)
+  (is-equal (get quartal "tag") "QuartalVoicedChord")
+  (is-equal (Object:is quartal:pitches quartal-pitches) true)
+  (is-equal (get quartal "extra") "quartal-caller")
+  (is-equal
+    (array
+      (get quartal-pitches 0)
+      (get quartal-pitches 1)
+      (get quartal-pitches 2)
+      (get quartal-pitches 3))
+    (array 48 55 62 69))
   (Reflect:set quartal-pitches 0 0)
   (is-equal (pitches (get quartal-cycle 0)) (array 48 55 62 69))
   (is-equal (Object:isFrozen quartal) false)
