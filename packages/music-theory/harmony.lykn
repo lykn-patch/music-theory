@@ -34,7 +34,8 @@
   compatible-scales
   make-diatonic-chord
   diatonic-chord-equal?
-  copy-diatonic-chord-or-null)
+  copy-diatonic-chord-or-null
+  snapshot-chord)
 
 (type
   DiatonicChord

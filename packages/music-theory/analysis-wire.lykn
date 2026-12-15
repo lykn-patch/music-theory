@@ -1,0 +1,250 @@
+(import "./result.js" (Ok Err))
+
+(import "./chord.js" (CHORD-QUALITIES CHORD-NUMBERS))
+
+(import "./harmony.js" (make-diatonic-chord))
+
+(import
+  "./analysis.js"
+  (make-roman-numeral
+    make-secondary-dominant
+    make-pivot-chord
+    copy-roman-or-null
+    copy-secondary-or-null
+    copy-pivot-or-null))
+
+(import
+  "./core-wire.js"
+  (wire-prepare
+    wire-fields
+    wire-integer
+    wire-string-value
+    wire-invalid
+    wire-pitch-node
+    wire-chord-node
+    encode-pitch
+    encode-chord))
+
+(import "./harmony-wire.js" (encode-diatonic-chord))
+
+(exports
+  encode-roman-numeral
+  decode-roman-numeral
+  encode-secondary-dominant
+  decode-secondary-dominant
+  encode-pivot-chord
+  decode-pivot-chord)
+
+(func
+  scalar-label
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (? (and (= node:kind "string") node:scalar?) node:value null))
+
+(func
+  roman-node
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (bind
+    fields
+    (wire-fields
+      node
+      (array "degree" "label" "quality" "number")
+      false
+      (array false false false false)))
+  (if (not fields:valid?) (return null))
+  (bind degree (wire-integer (get fields:values 0) 0 255))
+  (bind label (scalar-label (get fields:values 1)))
+  (bind quality (wire-string-value (get fields:values 2) CHORD-QUALITIES false))
+  (bind number (wire-string-value (get fields:values 3) CHORD-NUMBERS false))
+  (if
+    (or (= degree null) (= label null) (not quality:valid?) (not number:valid?))
+    (return null))
+  (bind
+    report
+    (make-roman-numeral
+      (obj
+        :degree
+        degree
+        :label
+        label
+        :quality
+        quality:value
+        :number
+        number:value)))
+  (? (= report:tag "Ok") report:value null))
+
+(func
+  diatonic-node
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (bind
+    fields
+    (wire-fields
+      node
+      (array "degree" "root" "quality" "number" "chord")
+      false
+      (array false false false false false)))
+  (if (not fields:valid?) (return null))
+  (bind degree (wire-integer (get fields:values 0) 0 255))
+  (bind root (wire-pitch-node (get fields:values 1)))
+  (bind quality (wire-string-value (get fields:values 2) CHORD-QUALITIES false))
+  (bind number (wire-string-value (get fields:values 3) CHORD-NUMBERS false))
+  (bind chord (wire-chord-node (get fields:values 4)))
+  (if
+    (or
+      (= degree null)
+      (= root null)
+      (not quality:valid?)
+      (not number:valid?)
+      (= chord null))
+    (return null))
+  (bind
+    report
+    (make-diatonic-chord
+      (obj
+        :degree
+        degree
+        :root
+        root
+        :quality
+        quality:value
+        :number
+        number:value
+        :chord
+        chord)))
+  (? (= report:tag "Ok") report:value null))
+
+(func
+  encode-roman-numeral
+  :args
+  (:object report)
+  :returns
+  :string
+  :body
+  (bind r (copy-roman-or-null report))
+  (if (= r null) (throw (new TypeError "Expected a valid RomanNumeral value")))
+  (template
+    "{\"degree\":"
+    r:degree
+    ",\"label\":"
+    (JSON:stringify r:label)
+    ",\"quality\":"
+    (JSON:stringify r:quality)
+    ",\"number\":"
+    (JSON:stringify r:number)
+    "}"))
+
+(func
+  decode-roman-numeral
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind prepared (wire-prepare text "RomanNumeral"))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind r (roman-node prepared:value))
+  (? (= r null) (Err (wire-invalid "RomanNumeral")) (Ok r)))
+
+(func
+  encode-secondary-dominant
+  :args
+  (:object report)
+  :returns
+  :string
+  :body
+  (bind r (copy-secondary-or-null report))
+  (if
+    (= r null)
+    (throw (new TypeError "Expected a valid SecondaryDominant value")))
+  (template
+    "{\"label\":"
+    (JSON:stringify r:label)
+    ",\"target_degree\":"
+    r:target-degree
+    ",\"target_chord\":"
+    (encode-diatonic-chord r:target-chord)
+    "}"))
+
+(func
+  decode-secondary-dominant
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind prepared (wire-prepare text "SecondaryDominant"))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind
+    fields
+    (wire-fields
+      prepared:value
+      (array "label" "target_degree" "target_chord")
+      false
+      (array false false false)))
+  (if (not fields:valid?) (return (Err (wire-invalid "SecondaryDominant"))))
+  (bind label (scalar-label (get fields:values 0)))
+  (bind degree (wire-integer (get fields:values 1) 0 255))
+  (bind target (diatonic-node (get fields:values 2)))
+  (if
+    (or (= label null) (= degree null) (= target null))
+    (return (Err (wire-invalid "SecondaryDominant"))))
+  (bind
+    r
+    (make-secondary-dominant
+      (obj :label label :target-degree degree :target-chord target)))
+  (? (= r:tag "Ok") r (Err (wire-invalid "SecondaryDominant"))))
+
+(func
+  encode-pivot-chord
+  :args
+  (:object report)
+  :returns
+  :string
+  :body
+  (bind r (copy-pivot-or-null report))
+  (if (= r null) (throw (new TypeError "Expected a valid PivotChord value")))
+  (template
+    "{\"chord\":"
+    (encode-chord r:chord)
+    ",\"roman_in_a\":"
+    (encode-roman-numeral r:roman-in-a)
+    ",\"roman_in_b\":"
+    (encode-roman-numeral r:roman-in-b)
+    "}"))
+
+(func
+  decode-pivot-chord
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind prepared (wire-prepare text "PivotChord"))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind
+    fields
+    (wire-fields
+      prepared:value
+      (array "chord" "roman_in_a" "roman_in_b")
+      false
+      (array false false false)))
+  (if (not fields:valid?) (return (Err (wire-invalid "PivotChord"))))
+  (bind chord (wire-chord-node (get fields:values 0)))
+  (bind a (roman-node (get fields:values 1)))
+  (bind b (roman-node (get fields:values 2)))
+  (if
+    (or (= chord null) (= a null) (= b null))
+    (return (Err (wire-invalid "PivotChord"))))
+  (bind r (make-pivot-chord (obj :chord chord :roman-in-a a :roman-in-b b)))
+  (? (= r:tag "Ok") r (Err (wire-invalid "PivotChord"))))

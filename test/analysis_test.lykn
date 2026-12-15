@@ -1,0 +1,596 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pitch
+    pitch-from-u8
+    pitch-class
+    make-chord
+    chord-pitch-classes
+    CHORD-QUALITIES
+    CHORD-NUMBERS
+    MODES
+    diatonic-triads
+    roman-numeral
+    secondary-dominant
+    pivot-chords
+    make-roman-numeral
+    make-secondary-dominant
+    make-pivot-chord
+    roman-numeral-equal?
+    secondary-dominant-equal?
+    pivot-chord-equal?
+    encode-roman-numeral
+    encode-secondary-dominant
+    encode-pivot-chord
+    make-diatonic-chord))
+
+(func
+  analysis-ok
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "Expected Ok with own value")))
+  result:value)
+
+(func
+  analysis-pitch
+  :args
+  (:number pc)
+  :returns
+  :object
+  :body
+  (analysis-ok (pitch-from-u8 pc)))
+
+(func
+  analysis-chord
+  :args
+  (:object root :string quality :string number)
+  :returns
+  :object
+  :body
+  (analysis-ok (make-chord (obj :root root :quality quality :number number))))
+
+(bind
+  ANALYSIS-OFFSETS
+  (array
+    (array 0 2 4 5 7 9 11)
+    (array 0 2 3 5 7 9 10)
+    (array 0 1 3 5 7 8 10)
+    (array 0 2 4 6 7 9 11)
+    (array 0 2 4 5 7 9 10)
+    (array 0 2 3 5 7 8 10)
+    (array 0 1 3 5 6 8 10)))
+
+(bind
+  ANALYSIS-UPPER
+  (array
+    (array true false false true true false false)
+    (array false false true true false false true)
+    (array false true true false false true false)
+    (array true true false false true false false)
+    (array true false false true false false true)
+    (array false false true false false true true)
+    (array false true false false true true false)))
+
+(bind ANALYSIS-ROMAN (array "I" "II" "III" "IV" "V" "VI" "VII"))
+
+(bind ANALYSIS-LOWER (array "i" "ii" "iii" "iv" "v" "vi" "vii"))
+
+(bind
+  ANALYSIS-MATRIX
+  (array
+    (array "I" "I7" "IΔ7" "I9" "I11" "I13")
+    (array "i" "i7" "iΔ7" "i9" "i11" "i13")
+    (array "i°" "i°7" "iΔ7" "i9" "i11" "i13")
+    (array "I+" "I+7" "IΔ7" "I9" "I11" "I13")
+    (array "i" "iø7" "iΔ7" "i9" "i11" "i13")
+    (array "I" "I7" "IΔ7" "I9" "I11" "I13")
+    (array "I" "I7" "IΔ7" "I9" "I11" "I13")
+    (array "I" "I7" "IΔ7" "I9" "I11" "I13")))
+
+(test
+  "all supplied Roman kinds retain the supplied kind and source suffix precedence"
+  (bind c (analysis-pitch 0))
+  (for-of
+    (array qi quality)
+    (CHORD-QUALITIES:entries)
+    (for-of
+      (array ni number)
+      (CHORD-NUMBERS:entries)
+      (bind chord (analysis-chord c quality number))
+      (bind r (roman-numeral c "Ionian" chord))
+      (is-equal r:tag "RomanNumeral")
+      (is-equal r:degree 1)
+      (is-equal r:label (get (get ANALYSIS-MATRIX qi) ni))
+      (is-equal r:quality quality)
+      (is-equal r:number number)
+      (is-equal (Object:isFrozen r) true)))
+  (bind minor (analysis-chord c "Minor" "Triad"))
+  (bind minor-roman (roman-numeral c "Ionian" minor))
+  (is-equal minor-roman:label "i")
+  (is-equal
+    (roman-numeral c "Ionian" (analysis-chord (analysis-pitch 1) "Major" "Triad"))
+    null))
+
+(test
+  "all diatonic modes and tonic classes label every degree and secondary target"
+  (bind checked (cell 0))
+  (for-of
+    (array mi offsets)
+    (ANALYSIS-OFFSETS:entries)
+    (bind mode (get MODES mi))
+    (for-of
+      tonic-pc
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (bind tonic (analysis-pitch tonic-pc))
+      (bind triads (diatonic-triads tonic mode))
+      (for-of
+        (array i offset)
+        (offsets:entries)
+        (reset! checked (+ (express checked) 1))
+        (bind pc (% (+ tonic-pc offset) 12))
+        (bind supplied (analysis-chord (analysis-pitch pc) "Major" "Triad"))
+        (bind r (roman-numeral tonic mode supplied))
+        (is-equal r:degree (+ i 1))
+        (is-equal r:label (get ANALYSIS-ROMAN i))
+        (is-equal r:quality "Major")
+        (is-equal r:number "Triad")
+        (bind
+          dominant
+          (analysis-chord (analysis-pitch (% (+ pc 7) 12)) "Dominant" "Ninth"))
+        (bind secondary (secondary-dominant tonic mode dominant))
+        (if
+          (= i 0)
+          (is-equal secondary null)
+          (do
+            (bind upper? (get (get ANALYSIS-UPPER mi) i))
+            (bind base (get (? upper? ANALYSIS-ROMAN ANALYSIS-LOWER) i))
+            (is-equal secondary:label (template "V9/" base))
+            (is-equal secondary:target-degree (+ i 1))
+            (is-equal secondary:target-chord (get triads i))
+            (is-equal (pitch-class secondary:target-chord:root) pc)
+            (is-equal
+              (Object:isFrozen secondary:target-chord:chord:intervals)
+              true))))))
+  (is-equal (express checked) 588))
+
+(test
+  "secondary eligibility and suffixes use supplied kind and exclude tonic"
+  (bind c (analysis-pitch 0))
+  (bind d (analysis-pitch 2))
+  (for-of
+    quality
+    CHORD-QUALITIES
+    (for-of
+      (array i number)
+      (CHORD-NUMBERS:entries)
+      (bind r (secondary-dominant c "Ionian" (analysis-chord d quality number)))
+      (if
+        (or (= quality "Major") (= quality "Dominant"))
+        (do
+          (is-equal r:label (get (array "V/V" "V7/V" "V/V" "V9/V" "V/V" "V/V") i))
+          (is-equal r:target-degree 5)
+          (is-equal r:target-chord (get (diatonic-triads c "Ionian") 4)))
+        (is-equal r null))))
+  (is-equal
+    (secondary-dominant
+      c
+      "Ionian"
+      (analysis-chord (analysis-pitch 7) "Major" "Triad"))
+    null)
+  (bind
+    tritone
+    (secondary-dominant
+      c
+      "Ionian"
+      (analysis-chord (analysis-pitch 6) "Major" "Triad")))
+  (is-equal tritone:label "V/vii"))
+
+(test
+  "pivots preserve nested loop order, A spelling and B analysis"
+  (bind c (analysis-pitch 0))
+  (bind g (analysis-pitch 7))
+  (bind pivots (pivot-chords c "Ionian" g "Ionian"))
+  (is-equal pivots:length 4)
+  (is-equal
+    (pivots:map (fn (:object p) (array p:roman-in-a:label p:roman-in-b:label)))
+    (array (array "I" "IV") (array "iii" "vi") (array "V" "I") (array "vi" "ii")))
+  (is-equal
+    (pivots:map (fn (:object p) (pitch-class p:chord:root)))
+    (array 0 4 7 9))
+  (bind minor (pivot-chords c "Ionian" (analysis-pitch 9) "Aeolian"))
+  (is-equal
+    (minor:map (fn (:object p) (array p:roman-in-a:label p:roman-in-b:label)))
+    (array
+      (array "I" "III")
+      (array "ii" "iv")
+      (array "iii" "v")
+      (array "IV" "VI")
+      (array "V" "VII")
+      (array "vi" "i")
+      (array "vii°" "ii°")))
+  (bind cs (analysis-ok (make-pitch "C" 1)))
+  (bind db (analysis-ok (make-pitch "D" -1)))
+  (bind sharp-pivots (pivot-chords cs "Ionian" db "Ionian"))
+  (bind flat-pivots (pivot-chords db "Ionian" cs "Ionian"))
+  (is-equal
+    (sharp-pivots:map
+      (fn (:object p) (array p:chord:root:letter p:chord:root:accidental)))
+    (array
+      (array "C" 1)
+      (array "D" 1)
+      (array "E" 1)
+      (array "F" 1)
+      (array "G" 1)
+      (array "A" 1)
+      (array "B" 1)))
+  (is-equal
+    (flat-pivots:map
+      (fn (:object p) (array p:chord:root:letter p:chord:root:accidental)))
+    (array
+      (array "D" -1)
+      (array "E" -1)
+      (array "F" 0)
+      (array "G" -1)
+      (array "A" -1)
+      (array "B" -1)
+      (array "C" 0)))
+  (for-of
+    mode
+    (array "Ionian" "Dorian" "Phrygian" "Lydian" "Mixolydian" "Aeolian" "Locrian")
+    (for-of
+      pc
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (bind tonic (analysis-pitch pc))
+      (bind expected-triads (diatonic-triads tonic mode))
+      (bind same (pivot-chords tonic mode tonic mode))
+      (is-equal same:length 7)
+      (is-equal (Object:isFrozen same) true)
+      (for-of
+        (array i p)
+        (same:entries)
+        (is-equal p:roman-in-a:degree (+ i 1))
+        (is-equal p:roman-in-b:degree (+ i 1))
+        (is-equal (roman-numeral-equal? p:roman-in-a p:roman-in-b) true)
+        (bind expected (get expected-triads i))
+        (is-equal p:chord expected:chord)
+        (is-equal (Object:isFrozen p:chord:intervals) true)))))
+
+(test
+  "all arguments are validated before absent analysis and equality exits"
+  (bind c (analysis-pitch 0))
+  (bind minor (analysis-chord c "Minor" "Triad"))
+  (is-equal (roman-numeral c "Chromatic" minor) null)
+  (is-equal (secondary-dominant c "Chromatic" minor) null)
+  (is-equal (pivot-chords c "Chromatic" c "Ionian") (array))
+  (is-thrown (roman-numeral c "Chromatic" null) TypeError)
+  (is-thrown (secondary-dominant c "Chromatic" null) TypeError)
+  (is-thrown
+    (secondary-dominant c "Ionian" (obj :tag "Chord" :quality "Minor"))
+    TypeError)
+  (is-thrown (pivot-chords c "Chromatic" null "Ionian") TypeError)
+  (is-thrown (pivot-chords c "Chromatic" c "unknown") TypeError)
+  (bind r (roman-numeral c "Ionian" minor))
+  (is-thrown (roman-numeral-equal? r null) TypeError)
+  (is-thrown (roman-numeral-equal? null r) TypeError)
+  (is-thrown (encode-roman-numeral (Object:create r)) TypeError))
+
+(test
+  "snapshot ignores foreign array hooks and keeps caller state mutable"
+  (bind c (obj :tag "Pitch" :letter "C" :accidental 0 :extra "keep"))
+  (bind original (analysis-chord c "Major" "Triad"))
+  (bind intervals (array))
+  (for-of i original:intervals (intervals:push (Object:assign (obj) i)))
+  (bind
+    chord
+    (obj
+      :tag
+      "Chord"
+      :root
+      c
+      :octave
+      4
+      :intervals
+      intervals
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :inversion
+      0
+      :extra
+      "keep"))
+  (bind hits (array 0))
+  (bind
+    blocked
+    (fn
+      ()
+      (Reflect:set hits 0 (+ (get hits 0) 1))
+      (throw (new Error "foreign hook"))))
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON" Symbol:iterator)
+    (Reflect:set intervals key blocked))
+  (bind first (get intervals 0))
+  (bind p (get (pivot-chords c "Ionian" c "Ionian") 0))
+  (bind
+    made
+    (analysis-ok
+      (make-pivot-chord
+        (obj :chord chord :roman-in-a p:roman-in-a :roman-in-b p:roman-in-b))))
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:is (get intervals 0) first) true)
+  (is-equal (Object:is chord:root c) true)
+  (is-equal (Object:is chord:intervals intervals) true)
+  (is-equal chord:extra "keep")
+  (is-equal c:extra "keep")
+  (is-equal (Object:isFrozen c) false)
+  (is-equal (Object:isFrozen chord) false)
+  (is-equal (Object:isFrozen intervals) false)
+  (is-equal (Object:isFrozen first) false)
+  (is-equal (Reflect:set c "accidental" 1) true)
+  (is-equal c:accidental 1)
+  (is-equal (Reflect:set first "semitoneCount" 99) true)
+  (is-equal first:semitone-count 99)
+  (is-equal made:chord:root:accidental 0)
+  (bind made-first (get made:chord:intervals 0))
+  (is-equal made-first:semitone-count 4)
+  (is-equal (Object:isFrozen (get made:chord:intervals 0)) true)
+  (is-equal (Object:isFrozen made:chord:intervals) true))
+
+(test
+  "source Roman matrix applies at every C Ionian degree with the supplied kind"
+  (bind c (analysis-pitch 0))
+  (bind pcs (array 0 2 4 5 7 9 11))
+  (for-of
+    (array i pc)
+    (pcs:entries)
+    (for-of
+      (array qi quality)
+      (CHORD-QUALITIES:entries)
+      (for-of
+        (array ni number)
+        (CHORD-NUMBERS:entries)
+        (bind chord (analysis-chord (analysis-pitch pc) quality number))
+        (bind r (roman-numeral c "Ionian" chord))
+        (bind first-label (get (get ANALYSIS-MATRIX qi) ni))
+        (bind
+          upper?
+          (or
+            (= quality "Major")
+            (= quality "Dominant")
+            (= quality "Augmented")
+            (= quality "Suspended2")
+            (= quality "Suspended4")))
+        (bind expected-base (get (? upper? ANALYSIS-ROMAN ANALYSIS-LOWER) i))
+        (bind expected (template expected-base (first-label:substring 1)))
+        (is-equal r:label expected)
+        (is-equal r:degree (+ i 1))
+        (is-equal r:quality quality)
+        (is-equal r:number number))))
+  (bind g (analysis-pitch 7))
+  (bind fs (analysis-ok (make-pitch "F" 1)))
+  (bind g-in-c (roman-numeral c "Ionian" (analysis-chord g "Dominant" "Seventh")))
+  (bind c-in-g (roman-numeral g "Ionian" (analysis-chord c "Major" "Triad")))
+  (is-equal (array g-in-c:degree g-in-c:label) (array 5 "V7"))
+  (is-equal (array c-in-g:degree c-in-g:label) (array 4 "IV"))
+  (is-equal (roman-numeral c "Ionian" (analysis-chord fs "Major" "Triad")) null)
+  (bind close (pivot-chords c "Ionian" g "Ionian"))
+  (bind distant (pivot-chords c "Ionian" fs "Ionian"))
+  (is-equal (> close:length distant:length) true)
+  (is-equal close:length 4)
+  (is-equal (pivot-chord-equal? (get close 0) (get close 0)) true))
+
+(test
+  "every absent pitch class and all named nondiatonic modes yield absent analysis"
+  (bind count (cell 0))
+  (for-of
+    (array mi offsets)
+    (ANALYSIS-OFFSETS:entries)
+    (bind mode (get MODES mi))
+    (for-of
+      tonic-pc
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (bind tonic (analysis-pitch tonic-pc))
+      (for-of
+        pc
+        (array 0 1 2 3 4 5 6 7 8 9 10 11)
+        (bind offset (% (- (+ pc 12) tonic-pc) 12))
+        (if
+          (not (offsets:includes offset))
+          (do
+            (bind chord (analysis-chord (analysis-pitch pc) "Major" "Triad"))
+            (is-equal (roman-numeral tonic mode chord) null)
+            (bind secondary (secondary-dominant tonic mode chord))
+            (bind target-offset (% (+ offset 5) 12))
+            (bind target-index (offsets:indexOf target-offset))
+            (if
+              (> target-index 0)
+              (do
+                (bind upper? (get (get ANALYSIS-UPPER mi) target-index))
+                (bind
+                  base
+                  (get (? upper? ANALYSIS-ROMAN ANALYSIS-LOWER) target-index))
+                (is-equal secondary:label (template "V/" base))
+                (is-equal secondary:target-degree (+ target-index 1)))
+              (is-equal secondary null))
+            (reset! count (+ (express count) 1)))))))
+  (is-equal (express count) 420)
+  (bind c (analysis-pitch 0))
+  (bind chord (analysis-chord c "Major" "Triad"))
+  (for-of
+    mode
+    (MODES:slice 7)
+    (is-equal (roman-numeral c mode chord) null)
+    (is-equal (secondary-dominant c mode chord) null)
+    (bind pivots (pivot-chords c "Ionian" c mode))
+    (is-equal pivots (array))
+    (is-equal (Object:isFrozen pivots) true))
+  (is-equal (pivot-chords c "Chromatic" c "Chromatic") (array)))
+
+(test
+  "all model and analysis entries snapshot foreign chord slots without invoking caller hooks"
+  (bind tonic (analysis-pitch 0))
+  (bind root (obj :tag "Pitch" :letter "D" :accidental 0 :extra "root"))
+  (bind original (analysis-chord root "Major" "Triad"))
+  (bind slots (array))
+  (for-of
+    interval
+    original:intervals
+    (slots:push (Object:assign (obj :extra "interval") interval)))
+  (bind first (get slots 0))
+  (bind second (get slots 1))
+  (bind
+    chord
+    (obj
+      :tag
+      "Chord"
+      :root
+      root
+      :octave
+      4
+      :intervals
+      slots
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :inversion
+      0
+      :extra
+      "chord"))
+  (bind hits (array 0))
+  (bind
+    blocked
+    (fn
+      ()
+      (Reflect:set hits 0 (+ (get hits 0) 1))
+      (throw (new Error "foreign hook"))))
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON" Symbol:iterator)
+    (Reflect:set slots key blocked))
+  (bind
+    raw-target
+    (obj
+      :tag
+      "DiatonicChord"
+      :degree
+      5
+      :root
+      root
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :chord
+      chord
+      :extra
+      "target"))
+  (bind
+    raw-r
+    (obj
+      :tag
+      "RomanNumeral"
+      :degree
+      2
+      :label
+      "ii"
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :extra
+      "roman"))
+  (bind
+    raw-s
+    (obj
+      :tag
+      "SecondaryDominant"
+      :label
+      "passive"
+      :target-degree
+      0
+      :target-chord
+      raw-target))
+  (bind
+    raw-p
+    (obj :tag "PivotChord" :chord chord :roman-in-a raw-r :roman-in-b raw-r))
+  (bind r (roman-numeral tonic "Ionian" chord))
+  (bind s (secondary-dominant tonic "Ionian" chord))
+  (bind made-s (analysis-ok (make-secondary-dominant raw-s)))
+  (bind made-p (analysis-ok (make-pivot-chord raw-p)))
+  (is-equal (secondary-dominant-equal? raw-s made-s) true)
+  (is-equal (secondary-dominant-equal? made-s raw-s) true)
+  (is-equal (pivot-chord-equal? raw-p made-p) true)
+  (is-equal (pivot-chord-equal? made-p raw-p) true)
+  (bind sw (encode-secondary-dominant raw-s))
+  (bind pw (encode-pivot-chord raw-p))
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:is chord:root root) true)
+  (is-equal (Object:is chord:intervals slots) true)
+  (is-equal (Object:is (get slots 0) first) true)
+  (is-equal (Object:is (get slots 1) second) true)
+  (is-equal
+    (array root:tag root:letter root:accidental root:extra)
+    (array "Pitch" "D" 0 "root"))
+  (is-equal
+    (array
+      chord:tag
+      chord:octave
+      chord:quality
+      chord:number
+      chord:inversion
+      chord:extra)
+    (array "Chord" 4 "Major" "Triad" 0 "chord"))
+  (is-equal
+    (array
+      first:tag
+      first:semitone-count
+      first:quality
+      first:number
+      first:step
+      first:extra)
+    (array "Interval" 4 "Major" "Third" null "interval"))
+  (is-equal
+    (array
+      second:tag
+      second:semitone-count
+      second:quality
+      second:number
+      second:step
+      second:extra)
+    (array "Interval" 3 "Minor" "Third" null "interval"))
+  (is-equal raw-target:extra "target")
+  (is-equal raw-r:extra "roman")
+  (is-equal (Object:is (get slots "toJSON") blocked) true)
+  (for-of
+    value
+    (array root chord slots first second raw-target raw-r raw-s raw-p)
+    (is-equal (Object:isFrozen value) false))
+  (is-equal (Reflect:set root "accidental" 1) true)
+  (is-equal root:accidental 1)
+  (is-equal (Reflect:set first "semitoneCount" 99) true)
+  (is-equal first:semitone-count 99)
+  (is-equal (Reflect:set raw-r "label" "changed") true)
+  (is-equal raw-r:label "changed")
+  (is-equal r:label "II")
+  (is-equal s:label "V/V")
+  (is-equal made-s:target-chord:root:accidental 0)
+  (is-equal made-p:roman-in-a:label "ii")
+  (is-equal made-p:chord:root:accidental 0)
+  (bind saved-first (get made-p:chord:intervals 0))
+  (is-equal saved-first:semitone-count 4)
+  (is-equal (Object:isFrozen saved-first) true)
+  (is-equal (Object:isFrozen made-s:target-chord:chord:intervals) true)
+  (is-equal (Object:isFrozen made-p:roman-in-a) true)
+  (is-equal (encode-secondary-dominant made-s) sw)
+  (is-equal (encode-pivot-chord made-p) pw))

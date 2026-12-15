@@ -312,3 +312,26 @@
     diatonic-chord-equal?))
 
 (export "./harmony-wire.js" (names encode-diatonic-chord decode-diatonic-chord))
+
+(export
+  "./analysis.js"
+  (names
+    roman-numeral
+    secondary-dominant
+    pivot-chords
+    make-roman-numeral
+    make-secondary-dominant
+    make-pivot-chord
+    roman-numeral-equal?
+    secondary-dominant-equal?
+    pivot-chord-equal?))
+
+(export
+  "./analysis-wire.js"
+  (names
+    encode-roman-numeral
+    decode-roman-numeral
+    encode-secondary-dominant
+    decode-secondary-dominant
+    encode-pivot-chord
+    decode-pivot-chord))

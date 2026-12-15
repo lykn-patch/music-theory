@@ -700,3 +700,77 @@
   (is-equal decoded:degree 255)
   (is-equal decoded:root cb)
   (is-equal decoded:chord:quality "Major"))
+
+(import
+  "music-theory"
+  (roman-numeral
+    secondary-dominant
+    pivot-chords
+    make-roman-numeral
+    make-secondary-dominant
+    make-pivot-chord
+    roman-numeral-equal?
+    secondary-dominant-equal?
+    pivot-chord-equal?
+    encode-roman-numeral
+    decode-roman-numeral
+    encode-secondary-dominant
+    decode-secondary-dominant
+    encode-pivot-chord
+    decode-pivot-chord))
+
+(test
+  "public harmonic reports compose with spelling, passive constructors and canonical wires"
+  (bind c (public-value (make-pitch "C" 0)))
+  (bind d (public-value (make-pitch "D" 0)))
+  (bind g (public-value (make-pitch "G" 0)))
+  (bind
+    minor
+    (public-value (make-chord (obj :root c :quality "Minor" :number "Triad"))))
+  (bind
+    dominant
+    (public-value (make-chord (obj :root d :quality "Dominant" :number "Ninth"))))
+  (bind r (roman-numeral c "Ionian" minor))
+  (bind s (secondary-dominant c "Ionian" dominant))
+  (bind ps (pivot-chords c "Ionian" g "Ionian"))
+  (bind p (get ps 0))
+  (is-equal
+    (array r:degree r:label r:quality r:number)
+    (array 1 "i" "Minor" "Triad"))
+  (is-equal
+    (array s:label s:target-degree s:target-chord:root:letter)
+    (array "V9/V" 5 "G"))
+  (is-equal (array p:roman-in-a:label p:roman-in-b:label) (array "I" "IV"))
+  (bind
+    passive-r
+    (public-value
+      (make-roman-numeral
+        (obj :degree 255 :label "" :quality "Minor" :number "Triad"))))
+  (bind
+    passive-s
+    (public-value
+      (make-secondary-dominant
+        (obj :label "independent" :target-degree 0 :target-chord s:target-chord))))
+  (bind
+    passive-p
+    (public-value
+      (make-pivot-chord (obj :chord p:chord :roman-in-a passive-r :roman-in-b r))))
+  (is-equal
+    (roman-numeral-equal?
+      passive-r
+      (public-value (decode-roman-numeral (encode-roman-numeral passive-r))))
+    true)
+  (is-equal
+    (secondary-dominant-equal?
+      passive-s
+      (public-value
+        (decode-secondary-dominant (encode-secondary-dominant passive-s))))
+    true)
+  (is-equal
+    (pivot-chord-equal?
+      passive-p
+      (public-value (decode-pivot-chord (encode-pivot-chord passive-p))))
+    true)
+  (is-equal passive-s:target-degree 0)
+  (is-equal passive-p:roman-in-a:degree 255)
+  (is-equal (Object:isFrozen passive-p:chord:intervals) true))

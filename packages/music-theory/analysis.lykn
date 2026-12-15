@@ -1,0 +1,497 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (pitch-shape? copy-validated-pitch pitch-class unicode-scalar-string?))
+
+(import
+  "./chord.js"
+  (CHORD-QUALITIES CHORD-NUMBERS chord-pitch-classes chord-equal?))
+
+(import "./scale-vocabulary.js" (MODES))
+
+(import
+  "./harmony.js"
+  (diatonic-triads
+    snapshot-chord
+    copy-diatonic-chord-or-null
+    diatonic-chord-equal?))
+
+(import "./core-wire.js" (wire-invalid-input))
+
+(exports
+  roman-numeral
+  secondary-dominant
+  pivot-chords
+  make-roman-numeral
+  make-secondary-dominant
+  make-pivot-chord
+  roman-numeral-equal?
+  secondary-dominant-equal?
+  pivot-chord-equal?
+  copy-roman-or-null
+  copy-secondary-or-null
+  copy-pivot-or-null)
+
+(type
+  RomanNumeral
+  (RomanNumeral :number degree :string label :string quality :string number))
+
+(type
+  SecondaryDominant
+  (SecondaryDominant :string label :number target-degree :object target-chord))
+
+(type PivotChord (PivotChord :object chord :object roman-in-a :object roman-in-b))
+
+(bind UPPER (Object:freeze (array "I" "II" "III" "IV" "V" "VI" "VII")))
+
+(bind LOWER (Object:freeze (array "i" "ii" "iii" "iv" "v" "vi" "vii")))
+
+(func
+  record?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  byte?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  own
+  :args
+  (:object value :string field)
+  :returns
+  :any
+  :body
+  (? (Object:hasOwn value field) (get value field) undefined))
+
+(func
+  copy-roman-or-null
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if (not (record? value)) (return null))
+  (for-of
+    field
+    (array "tag" "degree" "label" "quality" "number")
+    (if (not (Object:hasOwn value field)) (return null)))
+  (if
+    (or
+      (!= value:tag "RomanNumeral")
+      (not (byte? value:degree))
+      (not (unicode-scalar-string? value:label))
+      (not (CHORD-QUALITIES:includes value:quality))
+      (not (CHORD-NUMBERS:includes value:number)))
+    (return null))
+  (Object:freeze
+    (RomanNumeral value:degree value:label value:quality value:number)))
+
+(func
+  copy-secondary-or-null
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if (not (record? value)) (return null))
+  (for-of
+    field
+    (array "tag" "label" "targetDegree" "targetChord")
+    (if (not (Object:hasOwn value field)) (return null)))
+  (if
+    (or
+      (!= value:tag "SecondaryDominant")
+      (not (unicode-scalar-string? value:label))
+      (not (byte? value:target-degree)))
+    (return null))
+  (bind target (copy-diatonic-chord-or-null value:target-chord))
+  (if (= target null) (return null))
+  (Object:freeze (SecondaryDominant value:label value:target-degree target)))
+
+(func
+  copy-pivot-or-null
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if (not (record? value)) (return null))
+  (for-of
+    field
+    (array "tag" "chord" "romanInA" "romanInB")
+    (if (not (Object:hasOwn value field)) (return null)))
+  (if (!= value:tag "PivotChord") (return null))
+  (bind chord (snapshot-chord value:chord))
+  (bind a (copy-roman-or-null value:roman-in-a))
+  (bind b (copy-roman-or-null value:roman-in-b))
+  (if (or (= chord null) (= a null) (= b null)) (return null))
+  (Object:freeze (PivotChord chord a b)))
+
+(func
+  label-error
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (wire-invalid-input
+    "label"
+    value
+    (? (= (js:typeof value) "string") "Unicode scalar string" "string")))
+
+(func
+  make-roman-numeral
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (record? options))
+    (return (Err (wire-invalid-input "options" options "object"))))
+  (bind degree (own options "degree"))
+  (if
+    (not (byte? degree))
+    (return (Err (wire-invalid-input "degree" degree "integer 0..255"))))
+  (bind label (own options "label"))
+  (if (not (unicode-scalar-string? label)) (return (Err (label-error label))))
+  (bind quality (own options "quality"))
+  (if
+    (not (CHORD-QUALITIES:includes quality))
+    (return (Err (wire-invalid-input "quality" quality "ChordQuality"))))
+  (bind number (own options "number"))
+  (if
+    (not (CHORD-NUMBERS:includes number))
+    (return (Err (wire-invalid-input "number" number "ChordNumber"))))
+  (Ok (Object:freeze (RomanNumeral degree label quality number))))
+
+(func
+  make-secondary-dominant
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (record? options))
+    (return (Err (wire-invalid-input "options" options "object"))))
+  (bind label (own options "label"))
+  (if (not (unicode-scalar-string? label)) (return (Err (label-error label))))
+  (bind degree (own options "targetDegree"))
+  (if
+    (not (byte? degree))
+    (return (Err (wire-invalid-input "targetDegree" degree "integer 0..255"))))
+  (bind raw (own options "targetChord"))
+  (bind target (copy-diatonic-chord-or-null raw))
+  (if
+    (= target null)
+    (return (Err (wire-invalid-input "targetChord" raw "DiatonicChord"))))
+  (Ok (Object:freeze (SecondaryDominant label degree target))))
+
+(func
+  make-pivot-chord
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (record? options))
+    (return (Err (wire-invalid-input "options" options "object"))))
+  (bind raw (own options "chord"))
+  (bind chord (snapshot-chord raw))
+  (if (= chord null) (return (Err (wire-invalid-input "chord" raw "Chord"))))
+  (bind raw-a (own options "romanInA"))
+  (bind a (copy-roman-or-null raw-a))
+  (if
+    (= a null)
+    (return (Err (wire-invalid-input "romanInA" raw-a "RomanNumeral"))))
+  (bind raw-b (own options "romanInB"))
+  (bind b (copy-roman-or-null raw-b))
+  (if
+    (= b null)
+    (return (Err (wire-invalid-input "romanInB" raw-b "RomanNumeral"))))
+  (Ok (Object:freeze (PivotChord chord a b))))
+
+(func
+  require-roman
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (bind copied (copy-roman-or-null value))
+  (if
+    (= copied null)
+    (throw (new TypeError "Expected a valid RomanNumeral value")))
+  copied)
+
+(func
+  require-secondary
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (bind copied (copy-secondary-or-null value))
+  (if
+    (= copied null)
+    (throw (new TypeError "Expected a valid SecondaryDominant value")))
+  copied)
+
+(func
+  require-pivot
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (bind copied (copy-pivot-or-null value))
+  (if (= copied null) (throw (new TypeError "Expected a valid PivotChord value")))
+  copied)
+
+(func
+  roman-numeral-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (bind left (require-roman a))
+  (bind right (require-roman b))
+  (and
+    (= left:degree right:degree)
+    (= left:label right:label)
+    (= left:quality right:quality)
+    (= left:number right:number)))
+
+(func
+  secondary-dominant-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (bind left (require-secondary a))
+  (bind right (require-secondary b))
+  (and
+    (= left:label right:label)
+    (= left:target-degree right:target-degree)
+    (diatonic-chord-equal? left:target-chord right:target-chord)))
+
+(func
+  pivot-chord-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (bind left (require-pivot a))
+  (bind right (require-pivot b))
+  (and
+    (chord-equal? left:chord right:chord)
+    (roman-numeral-equal? left:roman-in-a right:roman-in-a)
+    (roman-numeral-equal? left:roman-in-b right:roman-in-b)))
+
+(func
+  context-inputs
+  :args
+  (:any tonic :any mode)
+  :returns
+  :object
+  :body
+  (if
+    (not (pitch-shape? tonic))
+    (throw (new TypeError "Expected a valid Pitch value")))
+  (if
+    (not (MODES:includes mode))
+    (throw (new TypeError "Expected a valid Mode value")))
+  (copy-validated-pitch tonic))
+
+(func
+  chord-input
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (bind chord (snapshot-chord value))
+  (if (= chord null) (throw (new TypeError "Expected a valid Chord value")))
+  chord)
+
+(func
+  roman-base
+  :args
+  (:number degree :boolean upper?)
+  :returns
+  :string
+  :body
+  (? upper? (get UPPER (- degree 1)) (get LOWER (- degree 1))))
+
+(func
+  roman-suffix
+  :args
+  (:string quality :string number)
+  :returns
+  :string
+  :body
+  (cond
+    ((and (= quality "Diminished") (= number "Triad")) "°")
+    ((and (= quality "Diminished") (= number "Seventh")) "°7")
+    ((and (= quality "HalfDiminished") (= number "Seventh")) "ø7")
+    ((and (= quality "Augmented") (= number "Triad")) "+")
+    ((and (= quality "Augmented") (= number "Seventh")) "+7")
+    ((= number "Seventh") "7")
+    ((= number "MajorSeventh") "Δ7")
+    ((= number "Ninth") "9")
+    ((= number "Eleventh") "11")
+    ((= number "Thirteenth") "13")
+    (:else "")))
+
+(func
+  roman-for
+  :args
+  (:array triads :object chord)
+  :returns
+  :any
+  :body
+  (bind found (cell null))
+  (for-of
+    dc
+    triads
+    (if
+      (and
+        (= (express found) null)
+        (= (pitch-class dc:root) (pitch-class chord:root)))
+      (reset! found dc)))
+  (if (= (express found) null) (return null))
+  (bind matched (express found))
+  (bind degree matched:degree)
+  (bind
+    upper?
+    (or
+      (= chord:quality "Major")
+      (= chord:quality "Dominant")
+      (= chord:quality "Augmented")
+      (= chord:quality "Suspended2")
+      (= chord:quality "Suspended4")))
+  (Object:freeze
+    (RomanNumeral
+      degree
+      (template
+        (roman-base degree upper?)
+        (roman-suffix chord:quality chord:number))
+      chord:quality
+      chord:number)))
+
+(func
+  roman-numeral
+  :args
+  (:object key-tonic :string key-mode :object chord)
+  :returns
+  :any
+  :body
+  (bind tonic (context-inputs key-tonic key-mode))
+  (bind copied (chord-input chord))
+  (roman-for (diatonic-triads tonic key-mode) copied))
+
+(func
+  secondary-dominant
+  :args
+  (:object key-tonic :string key-mode :object chord)
+  :returns
+  :any
+  :body
+  (bind tonic (context-inputs key-tonic key-mode))
+  (bind copied (chord-input chord))
+  (if
+    (not (or (= copied:quality "Major") (= copied:quality "Dominant")))
+    (return null))
+  (bind triads (diatonic-triads tonic key-mode))
+  (bind found (cell null))
+  (for-of
+    dc
+    triads
+    (if
+      (and
+        (= (express found) null)
+        (!= dc:degree 1)
+        (= (pitch-class copied:root) (% (+ (pitch-class dc:root) 7) 12)))
+      (reset! found dc)))
+  (if (= (express found) null) (return null))
+  (bind target (express found))
+  (bind
+    suffix
+    (? (= copied:number "Seventh") "7" (? (= copied:number "Ninth") "9" "")))
+  (bind
+    upper?
+    (or
+      (= target:quality "Major")
+      (= target:quality "Dominant")
+      (= target:quality "Augmented")))
+  (Object:freeze
+    (SecondaryDominant
+      (template "V" suffix "/" (roman-base target:degree upper?))
+      target:degree
+      target)))
+
+(func
+  same-pcs?
+  :args
+  (:object first :object second)
+  :returns
+  :boolean
+  :body
+  (if (!= first:size second:size) (return false))
+  (bind equal? (cell true))
+  (for-of pc first (if (not (second:has pc)) (reset! equal? false)))
+  (express equal?))
+
+(func
+  pivot-chords
+  :args
+  (:object tonic-a :string mode-a :object tonic-b :string mode-b)
+  :returns
+  :array
+  :body
+  (bind a (context-inputs tonic-a mode-a))
+  (bind b (context-inputs tonic-b mode-b))
+  (bind triads-a (diatonic-triads a mode-a))
+  (bind triads-b (diatonic-triads b mode-b))
+  (bind
+    sets-a
+    (triads-a:map (fn (:object dc) (new Set (chord-pitch-classes dc:chord)))))
+  (bind
+    sets-b
+    (triads-b:map (fn (:object dc) (new Set (chord-pitch-classes dc:chord)))))
+  (bind result (array))
+  (for-of
+    (array i dc-a)
+    (triads-a:entries)
+    (for-of
+      (array j dc-b)
+      (triads-b:entries)
+      (if
+        (same-pcs? (get sets-a i) (get sets-b j))
+        (do
+          (bind ra (roman-for triads-a dc-a:chord))
+          (bind rb (roman-for triads-b dc-b:chord))
+          (if
+            (and (!= ra null) (!= rb null))
+            (result:push (Object:freeze (PivotChord dc-a:chord ra rb))))))))
+  (Object:freeze result))

@@ -4760,3 +4760,676 @@ general set analysis and an OTH pitch-class chord.
 
 (console:log "Diatonic context completed")
 ```
+
+
+## Harmonic labels and pivots
+
+`roman-numeral(tonic, mode, chord)` returns a RomanNumeral or null. It finds the first matching root pitch class and labels the supplied chord quality and number. A C minor triad in C Ionian is therefore `i` even though E flat is outside the key. Diminished triads and sevenths use ° and °7, half-diminished sevenths use ø7, and augmented triads and sevenths use + and +7. Other numbers use 7, Δ7, 9, 11, 13 or no suffix.
+
+`secondary-dominant(tonic, mode, chord)` returns a SecondaryDominant or null. Only Major and Dominant qualities qualify. The root must be seven semitones above a diatonic target other than degree 1. Only Seventh and Ninth add a suffix. D major seventh in C is `V/V`, and F sharp with Major quality and number Seventh is `V7/vii`. The target retains its complete diatonic chord. No subsequent resolution is implied.
+
+`pivot-chords(tonicA, modeA, tonicB, modeB)` returns a frozen array of PivotChord reports. It compares unordered pitch-class sets in A-then-B source order, retaining the A chord spelling and computing each Roman from its own key's chord. C and G Ionian share the ordered pairs I/IV, iii/vi, V/I and vi/ii. Reversing enharmonic C sharp and D flat keys changes the stored spelling. Valid nondiatonic modes yield null for the first two functions and an empty array for pivots. All arguments are validated even when analysis is absent.
+
+The supplied number MajorSeventh has no secondary suffix, so D with Major quality and number MajorSeventh gives `V/V`. The strict unregistered four-class PcChord in the task illustrates a separate pitch-class contract. It carries no octave or MIDI voice order.
+
+The checked constructors `make-roman-numeral(options)`, `make-secondary-dominant(options)` and `make-pivot-chord(options)` return Results. RomanNumeral has degree, label, quality and number. SecondaryDominant has label, targetDegree and targetChord. PivotChord has chord, romanInA and romanInB. Each report requires its own tag and fields when supplied as a model. Constructor options require their own data fields. Each degree independently accepts an integer from 0 through 255. Labels accept any Unicode scalar string, including empty strings and controls, with no normalization. Passive fields may disagree with each other and with the nested chord. The constructors preserve those claims.
+
+`roman-numeral-equal?(a, b)`, `secondary-dominant-equal?(a, b)` and `pivot-chord-equal?(a, b)` compare every field, including nested values. The matching `encode-roman-numeral(report)`, `encode-secondary-dominant(report)` and `encode-pivot-chord(report)` return compact canonical JSON strings suitable as keys within their respective models. Roman wire fields are degree, label, quality and number. Secondary uses label, target_degree and target_chord. Pivot uses chord, roman_in_a and roman_in_b. Runtime tags are omitted.
+
+`decode-roman-numeral(text)`, `decode-secondary-dominant(text)` and `decode-pivot-chord(text)` accept required-field maps or exact-length sequences in that order, including nested representations. Unknown map fields are ignored, and duplicate known fields are rejected. Labels must be scalar strings. Enum fields also accept singleton-null objects. Invalid primitive input or a raw unpaired surrogate yields InvalidInput with the original value. Malformed or invalid wire data yields InvalidWire for the requested outer model. Invalid typed arguments throw TypeError, including in equality and encoding.
+
+Factories validate options in source field order. InvalidInput carries the field, the original offending value and the expected string. The options expectation is `object`. Degrees expect `integer 0..255`. A non-string label expects `string` and an unpaired surrogate expects `Unicode scalar string`. Quality and number expect `ChordQuality` and `ChordNumber`. Nested fields expect `DiatonicChord`, `Chord` or `RomanNumeral` as appropriate. Missing or inherited-only options fields yield undefined. Errors leave offending objects untouched. Typed guards remain active when assertions are stripped.
+
+The source models derive Debug, Clone, PartialEq, Serialize and Deserialize. They provide no source Eq, Hash, Ord, Display or Default contract. Canonical strings serve as keys within each model.
+
+Wire degree lexemes must be integers from 0 through 255. Negative zero, decimal and exponent forms are rejected. Escaped duplicate known keys are rejected after decoding the key. Typed keys and labels require Unicode scalars, while ignored values may contain escaped unpaired surrogates. Invalid JSON escapes still fail. Nested Chord fields retain strict cache, inversion and key validation. Passive report fields remain independent. Text input errors use field `text` with expectation `string` or `Unicode scalar string` and retain the original input.
+
+Results own deeply frozen copies of known fields. Caller objects remain mutable. Core pitches, chords and intervals retain their accepted inherited-field behavior, while reports require own fields. Chord caches and inversions are validated. A label describes the source predicate and supplied kind, without certifying full scale containment or voice leading.
+
+The complete task below exercises the public functions and both wire forms.
+
+```lykn,run
+(import
+  "music-theory"
+  (make-pitch
+    make-chord
+    pitch-class
+    chord-pitch-classes
+    make-pitch-class-set
+    pitch-class-set-contains?
+    pitch-class-set-forte-number
+    pc-chord-legal?
+    make-pc-chord
+    diatonic-triads
+    make-diatonic-chord
+    encode-diatonic-chord
+    encode-chord
+    roman-numeral
+    secondary-dominant
+    pivot-chords
+    make-roman-numeral
+    make-secondary-dominant
+    make-pivot-chord
+    roman-numeral-equal?
+    secondary-dominant-equal?
+    pivot-chord-equal?
+    encode-roman-numeral
+    decode-roman-numeral
+    encode-secondary-dominant
+    decode-secondary-dominant
+    encode-pivot-chord
+    decode-pivot-chord))
+
+(func
+  take-ok
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (template label " expected Ok with own value"))))
+  result:value)
+
+(func
+  take-error
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error (template label " expected Err with own error"))))
+  result:error)
+
+(func
+  present
+  :args
+  (:any value :string label)
+  :returns
+  :object
+  :body
+  (if (= value null) (throw (new Error (template label " expected a report"))))
+  value)
+
+(func
+  expect
+  :args
+  (:any actual :any expected :string label)
+  :returns
+  :void
+  :body
+  (if
+    (!= (JSON:stringify actual) (JSON:stringify expected))
+    (throw (new Error (template label " did not match"))))
+  null)
+
+(func
+  describe-chord
+  :args
+  (:object chord)
+  :returns
+  :array
+  :body
+  (bind intervals (array))
+  (for-of
+    interval
+    chord:intervals
+    (intervals:push
+      (array
+        interval:tag
+        interval:semitone-count
+        interval:quality
+        interval:number
+        interval:step)))
+  (array
+    chord:tag
+    chord:root:tag
+    chord:root:letter
+    chord:root:accidental
+    chord:octave
+    chord:quality
+    chord:number
+    chord:inversion
+    intervals))
+
+(func
+  describe-roman
+  :args
+  (:object r)
+  :returns
+  :array
+  :body
+  (array r:tag r:degree r:label r:quality r:number))
+
+(func
+  describe-target
+  :args
+  (:object target)
+  :returns
+  :array
+  :body
+  (array
+    target:tag
+    target:degree
+    target:root:tag
+    target:root:letter
+    target:root:accidental
+    target:quality
+    target:number
+    (describe-chord target:chord)))
+
+(func
+  describe-secondary
+  :args
+  (:object secondary)
+  :returns
+  :array
+  :body
+  (array
+    secondary:tag
+    secondary:label
+    secondary:target-degree
+    (describe-target secondary:target-chord)))
+
+(func
+  describe-pivot
+  :args
+  (:object pivot)
+  :returns
+  :array
+  :body
+  (array
+    pivot:tag
+    (describe-chord pivot:chord)
+    (describe-roman pivot:roman-in-a)
+    (describe-roman pivot:roman-in-b)))
+
+(func
+  literal-triad
+  :args
+  (:string letter :string quality)
+  :returns
+  :array
+  :body
+  (bind
+    major-intervals
+    (array
+      (array "Interval" 4 "Major" "Third" null)
+      (array "Interval" 3 "Minor" "Third" null)))
+  (bind
+    minor-intervals
+    (array
+      (array "Interval" 3 "Minor" "Third" null)
+      (array "Interval" 4 "Major" "Third" null)))
+  (array
+    "Chord"
+    "Pitch"
+    letter
+    0
+    4
+    quality
+    "Triad"
+    0
+    (? (= quality "Major") major-intervals minor-intervals)))
+
+(func
+  literal-roman
+  :args
+  (:number degree :string label :string quality)
+  :returns
+  :array
+  :body
+  (array "RomanNumeral" degree label quality "Triad"))
+
+(bind c (take-ok (make-pitch "C" 0) "C"))
+
+(expect (pitch-class c) 0 "C pitch class")
+
+(bind g (take-ok (make-pitch "G" 0) "G"))
+
+(bind d (take-ok (make-pitch "D" 0) "D"))
+
+(bind cs (take-ok (make-pitch "C" 1) "C sharp"))
+
+(bind db (take-ok (make-pitch "D" -1) "D flat"))
+
+(bind
+  c-minor
+  (take-ok (make-chord (obj :root c :quality "Minor" :number "Triad")) "C minor"))
+
+(bind
+  d-major
+  (take-ok
+    (make-chord (obj :root d :quality "Major" :number "MajorSeventh"))
+    "D major seventh"))
+
+(bind r (present (roman-numeral c "Ionian" c-minor) "Roman"))
+
+(expect
+  (describe-roman r)
+  (array "RomanNumeral" 1 "i" "Minor" "Triad")
+  "supplied minor")
+
+(bind
+  pcs
+  (take-ok (make-pitch-class-set (chord-pitch-classes c-minor)) "minor set"))
+
+(expect pcs:pcs (array 0 3 7) "minor pitch classes")
+
+(expect (pitch-class-set-forte-number pcs) "3-11" "minor set class")
+
+(bind
+  c-minor-seventh
+  (take-ok
+    (make-chord (obj :root c :quality "Minor" :number "Seventh"))
+    "C minor seventh"))
+
+(bind
+  pc-set-chord
+  (take-ok
+    (make-pc-chord (chord-pitch-classes c-minor-seventh))
+    "four-class chord"))
+
+(expect (pc-chord-legal? pc-set-chord) true "four-class legality")
+
+(expect pc-set-chord:pcs (array 0 3 7 10) "unregistered four-class chord")
+
+(bind
+  key-set
+  (take-ok (make-pitch-class-set (array 0 2 4 5 7 9 11)) "C Ionian set"))
+
+(expect (pitch-class-set-contains? key-set 3) false "E flat is outside C Ionian")
+
+(expect
+  (roman-numeral
+    c
+    "Ionian"
+    (take-ok
+      (make-chord
+        (obj
+          :root
+          (take-ok (make-pitch "F" 1) "F sharp")
+          :quality
+          "Major"
+          :number
+          "Triad"))
+      "F sharp chord"))
+  null
+  "absent root")
+
+(expect (roman-numeral c "Chromatic" c-minor) null "nondiatonic context")
+
+(bind secondary (present (secondary-dominant c "Ionian" d-major) "secondary"))
+
+(expect secondary:tag "SecondaryDominant" "secondary tag")
+
+(expect secondary:label "V/V" "major seventh has no secondary suffix")
+
+(expect secondary:target-degree 5 "target degree")
+
+(expect
+  (describe-secondary secondary)
+  (array
+    "SecondaryDominant"
+    "V/V"
+    5
+    (array
+      "DiatonicChord"
+      5
+      "Pitch"
+      "G"
+      0
+      "Major"
+      "Triad"
+      (literal-triad "G" "Major")))
+  "complete literal secondary")
+
+(bind target (get (diatonic-triads c "Ionian") 4))
+
+(expect secondary:target-chord target "full target")
+
+(expect
+  (describe-chord secondary:target-chord:chord)
+  (describe-chord target:chord)
+  "target chord")
+
+(bind fs (take-ok (make-pitch "F" 1) "F sharp"))
+
+(bind
+  fs-major
+  (take-ok
+    (make-chord (obj :root fs :quality "Major" :number "Seventh"))
+    "F sharp seventh"))
+
+(bind
+  diminished-target
+  (present (secondary-dominant c "Ionian" fs-major) "leading target"))
+
+(expect diminished-target:label "V7/vii" "target has no diminished sign")
+
+(expect diminished-target:target-chord:quality "Diminished" "target quality")
+
+(expect diminished-target:label "V7/vii" "Major quality and Seventh number")
+
+(bind
+  fs-major-seventh
+  (take-ok
+    (make-chord (obj :root fs :quality "Major" :number "MajorSeventh"))
+    "F sharp major seventh"))
+
+(bind
+  fs-other
+  (present
+    (secondary-dominant c "Ionian" fs-major-seventh)
+    "leading target with major seventh"))
+
+(expect fs-other:label "V/vii" "MajorSeventh number has no secondary suffix")
+
+(bind pivots (pivot-chords c "Ionian" g "Ionian"))
+
+(bind pairs (array))
+
+(for-of p pivots (pairs:push (array p:roman-in-a:label p:roman-in-b:label)))
+
+(expect
+  pairs
+  (array (array "I" "IV") (array "iii" "vi") (array "V" "I") (array "vi" "ii"))
+  "ordered pivots")
+
+(bind actual-pivots (pivots:map (fn (:object p) (describe-pivot p))))
+
+(bind
+  expected-pivots
+  (array
+    (array
+      "PivotChord"
+      (literal-triad "C" "Major")
+      (literal-roman 1 "I" "Major")
+      (literal-roman 4 "IV" "Major"))
+    (array
+      "PivotChord"
+      (literal-triad "E" "Minor")
+      (literal-roman 3 "iii" "Minor")
+      (literal-roman 6 "vi" "Minor"))
+    (array
+      "PivotChord"
+      (literal-triad "G" "Major")
+      (literal-roman 5 "V" "Major")
+      (literal-roman 1 "I" "Major"))
+    (array
+      "PivotChord"
+      (literal-triad "A" "Minor")
+      (literal-roman 6 "vi" "Minor")
+      (literal-roman 2 "ii" "Minor"))))
+
+(expect actual-pivots expected-pivots "complete literal ordered pivots")
+
+(bind first (get pivots 0))
+
+(bind c-triad (get (diatonic-triads c "Ionian") 0))
+
+(expect
+  (describe-chord first:chord)
+  (describe-chord c-triad:chord)
+  "stored A chord")
+
+(expect first:roman-in-a:degree 1 "A degree")
+
+(expect first:roman-in-b:degree 4 "B degree")
+
+(for-of
+  pivot
+  pivots
+  (bind
+    restored
+    (take-ok (decode-pivot-chord (encode-pivot-chord pivot)) "produced pivot"))
+  (expect
+    (describe-pivot restored)
+    (describe-pivot pivot)
+    "complete produced pivot"))
+
+(expect
+  (describe-secondary
+    (take-ok
+      (decode-secondary-dominant (encode-secondary-dominant secondary))
+      "produced secondary"))
+  (describe-secondary secondary)
+  "complete produced secondary")
+
+(expect
+  (describe-roman
+    (take-ok (decode-roman-numeral (encode-roman-numeral r)) "produced Roman"))
+  (describe-roman r)
+  "complete produced Roman")
+
+(bind sharp-pivots (pivot-chords cs "Ionian" db "Ionian"))
+
+(bind flat-pivots (pivot-chords db "Ionian" cs "Ionian"))
+
+(bind sharp-first (get sharp-pivots 0))
+
+(bind flat-first (get flat-pivots 0))
+
+(expect
+  (array sharp-first:chord:root:letter sharp-first:chord:root:accidental)
+  (array "C" 1)
+  "A sharp spelling")
+
+(expect
+  (array flat-first:chord:root:letter flat-first:chord:root:accidental)
+  (array "D" -1)
+  "A flat spelling")
+
+(expect sharp-first:roman-in-b:label "I" "B analysis")
+
+(bind caller-root (obj :tag "Pitch" :letter "C" :accidental 1 :extra "caller"))
+
+(bind
+  passive-target
+  (take-ok
+    (make-diatonic-chord
+      (obj
+        :degree
+        255
+        :root
+        caller-root
+        :quality
+        "Suspended4"
+        :number
+        "Thirteenth"
+        :chord
+        c-triad:chord))
+    "passive target"))
+
+(bind
+  a
+  (take-ok
+    (make-roman-numeral
+      (obj :degree 0 :label "" :quality "Minor" :number "Ninth"))
+    "passive A"))
+
+(bind
+  b
+  (take-ok
+    (make-roman-numeral
+      (obj :degree 255 :label "é𝄪" :quality "Major" :number "Triad"))
+    "passive B"))
+
+(bind
+  passive-secondary
+  (take-ok
+    (make-secondary-dominant
+      (obj
+        :label
+        "arbitrary\nlabel"
+        :target-degree
+        0
+        :target-chord
+        passive-target))
+    "passive secondary"))
+
+(bind
+  passive-pivot
+  (take-ok
+    (make-pivot-chord (obj :chord c-triad:chord :roman-in-a a :roman-in-b b))
+    "passive pivot"))
+
+(bind r-text (encode-roman-numeral a))
+
+(bind s-text (encode-secondary-dominant passive-secondary))
+
+(bind p-text (encode-pivot-chord passive-pivot))
+
+(bind r-map (take-ok (decode-roman-numeral r-text) "Roman map"))
+
+(bind s-map (take-ok (decode-secondary-dominant s-text) "secondary map"))
+
+(bind p-map (take-ok (decode-pivot-chord p-text) "pivot map"))
+
+(bind r-seq-text (template "[0,\"\",\"Minor\",\"Ninth\"]"))
+
+(bind
+  s-seq-text
+  (template
+    "[\"arbitrary\\nlabel\",0,"
+    (encode-diatonic-chord passive-target)
+    "]"))
+
+(bind b-seq (template "[255," (JSON:stringify b:label) ",\"Major\",\"Triad\"]"))
+
+(bind
+  p-seq-text
+  (template "[" (encode-chord c-triad:chord) "," r-seq-text "," b-seq "]"))
+
+(bind r-seq (take-ok (decode-roman-numeral r-seq-text) "Roman sequence"))
+
+(bind s-seq (take-ok (decode-secondary-dominant s-seq-text) "secondary sequence"))
+
+(bind p-seq (take-ok (decode-pivot-chord p-seq-text) "pivot sequence"))
+
+(expect
+  (describe-roman r-map)
+  (array "RomanNumeral" 0 "" "Minor" "Ninth")
+  "passive Roman fields")
+
+(expect
+  (array
+    s-map:tag
+    s-map:label
+    s-map:target-degree
+    s-map:target-chord:degree
+    s-map:target-chord:root:letter
+    s-map:target-chord:root:accidental
+    s-map:target-chord:quality
+    s-map:target-chord:number)
+  (array
+    "SecondaryDominant"
+    "arbitrary\nlabel"
+    0
+    255
+    "C"
+    1
+    "Suspended4"
+    "Thirteenth")
+  "passive secondary fields")
+
+(expect
+  (describe-chord s-map:target-chord:chord)
+  (describe-chord c-triad:chord)
+  "independent nested chord")
+
+(expect (describe-chord p-map:chord) (describe-chord c-triad:chord) "pivot chord")
+
+(expect (describe-roman p-map:roman-in-a) (describe-roman a) "pivot A")
+
+(expect (describe-roman p-map:roman-in-b) (describe-roman b) "pivot B")
+
+(expect
+  (describe-secondary s-map)
+  (describe-secondary passive-secondary)
+  "complete passive secondary")
+
+(expect
+  (describe-pivot p-map)
+  (describe-pivot passive-pivot)
+  "complete passive pivot")
+
+(expect (roman-numeral-equal? a r-map) true "Roman map equality")
+
+(expect (roman-numeral-equal? a r-seq) true "Roman sequence equality")
+
+(expect
+  (secondary-dominant-equal? passive-secondary s-map)
+  true
+  "secondary map equality")
+
+(expect
+  (secondary-dominant-equal? passive-secondary s-seq)
+  true
+  "secondary sequence equality")
+
+(expect (pivot-chord-equal? passive-pivot p-map) true "pivot map equality")
+
+(expect (pivot-chord-equal? passive-pivot p-seq) true "pivot sequence equality")
+
+(bind index (new Map))
+
+(index:set p-text "same pivot")
+
+(expect (index:get (encode-pivot-chord p-seq)) "same pivot" "canonical key")
+
+(expect (encode-roman-numeral r-seq) r-text "Roman canonical")
+
+(expect (encode-secondary-dominant s-seq) s-text "secondary canonical")
+
+(expect (encode-pivot-chord p-seq) p-text "pivot canonical")
+
+(bind
+  invalid
+  (take-error
+    (decode-roman-numeral "[0,{\"V/V\":null},\"Major\",\"Triad\"]")
+    "enum label"))
+
+(expect invalid (obj :tag "InvalidWire" :target "RomanNumeral") "invalid wire")
+
+(bind bad-label (String:fromCharCode 55296))
+
+(bind
+  invalid-input
+  (take-error
+    (make-roman-numeral
+      (obj :degree 0 :label bad-label :quality "Major" :number "Triad"))
+    "unpaired surrogate"))
+
+(expect
+  (array invalid-input:tag invalid-input:field invalid-input:expected)
+  (array "InvalidInput" "label" "Unicode scalar string")
+  "invalid input")
+
+(expect (Object:is invalid-input:value bad-label) true "original input")
+
+(expect (Object:isFrozen caller-root) false "caller remains mutable")
+
+(expect caller-root:accidental 1 "caller before")
+
+(expect (Reflect:set caller-root "accidental" 2) true "caller write")
+
+(expect caller-root:accidental 2 "caller after")
+
+(expect passive-target:root:accidental 1 "detached root")
+
+(expect (Object:isFrozen passive-target:root) true "frozen root")
+
+(expect (encode-secondary-dominant passive-secondary) s-text "detached canonical")
+
+(console:log "Harmonic labels and pivots completed")
+```
