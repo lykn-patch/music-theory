@@ -5842,3 +5842,1408 @@ pitch-class chord, not a registered MIDI voicing.
 
 (console:log "Triad transformations completed")
 ```
+
+## Set and harmonic analysis
+
+The public task starts with C-flat 4 and B 3. Both sound at MIDI 59, while their written notes remain distinct. It builds C Ionian triads and sevenths, checks their complete chord caches, and carries the generated tonic into a parallel transformation. C major and C minor have different pitch-class sets but share prime form `[0,3,7]` and the implemented Forte label `3-11`. The normal order retains the original PCs. Prime form compares zero-based forms across transpositions and inversions. The interval vector counts unordered pairs. The Forte lookup covers the source's 12 trichord and 29 tetrachord entries. A missing label can accompany a valid set.
+
+General sets accept byte values modulo 12 and discard repetition and order. Their wire decoder requires PCs below 12, accepts repeated PCs and ignores unknown fields. The strict OTH `PcChord` instead requires four distinct in-range PCs. A named `PcStack` keeps traversal order and a voiced chord keeps finite ascending MIDI pitches. The task derives `[0,2,6,10]` from spelled pitches, then compares the selected quintal walk, independently selected quartal walk and paired quartal dual. Their orders differ. The steps `[6,8,8]` are legal altered quintal steps, and PC distances alone do not establish written fifth qualities. The root factories use scientific octave 4 and the selected bottom PC. Their finite pitches carry a different contract from the unordered set and its four cyclic gaps.
+
+Common tones retain the first input's spelling, order and repetitions. Compatible scales return ordered tonic/mode pairs by PC containment. Roman analysis identifies the supplied root's degree and labels the supplied chord kind, even when some tones lie outside the key. A secondary dominant identifies a non-tonic target without proving a later resolution. Pivot matching compares diatonic PC sets, stores the A-context chord and computes the B-context Roman from B's own chord. The task follows the G target through a pivot and a leading-tone transformation.
+
+Each real P/R/L step constructs an all-sharp canonical root at octave 4 and inversion 0. The initial chain element preserves the complete original chord. A canonical default triad returns to its full value after the same operation twice. A custom spelling, register or inversion can be lost on the first step. An empty chain retains even a valid non-major/minor-triad chord. A nonempty transformation of that chord returns the fixed `NRError` message. The error factory also accepts arbitrary Unicode scalar strings, and its display preserves the message with a null cause.
+
+Diatonic, Roman, secondary and pivot factories also accept independently supplied passive fields. Their values own frozen snapshots. Their explicit equality functions compare complete values. The map and positional-sequence decoders validate their respective shapes and nested chord caches, and encoding returns the canonical map form. Known labels require Unicode scalar strings. Untyped primitive or Unicode-scalar input failures retain the offending value in `InvalidInput`. Scalar-valid malformed wire data yields the corresponding `InvalidWire`. Malformed typed values raise a persistent `TypeError`, while valid but musically ineligible operations use their documented error results. The operation codec accepts a string or a single null-valued variant and rejects extra fields. Use canonical encodings as keys within the relevant model's own index. A general set and a strict PC chord can produce identical JSON text while retaining different contracts.
+
+The Rust source has 19 public callables across these four modules. The Lykn facade exposes 44 names for the adapted constructors, operations, equality, wires and operation vocabulary. Private Forte lookup and source-derived traits have separate responsibilities. The runnable task below uses public interfaces and literal expected results. Run it with `lykn run examples/set-and-harmonic-analysis.lykn`. Use `lykn test test` for the full suite and `lykn build --dist` to stage the package. A successful task prints its completion message. These development checks do not establish Bitwig host compatibility.
+
+```lykn,run
+(import
+  "music-theory"
+  (make-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    midi-pitch
+    pitch-class
+    make-chord
+    chord-pitch-classes
+    chord-equal?
+    encode-chord
+    make-pc-chord
+    pc-chord-legal?
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    pc-chord-interval-structure
+    pc-chord-quartal-intervals
+    pc-stack-upward-intervals
+    pc-stack-to-pc-chord
+    quintal-root
+    quartal-root
+    voiced-chord-to-pc-chord
+    quartal-voiced-chord-to-pc-chord
+    encode-pc-chord
+    decode-pc-chord
+    pc-chord-equal?
+    voiced-chord-to-chord-scale
+    chord-scale-equal?
+    make-pitch-class-set
+    pitch-class-set-equal?
+    pitch-class-set-size
+    pitch-class-set-empty?
+    pitch-class-set-contains?
+    transpose-pitch-class-set
+    invert-pitch-class-set
+    pitch-class-set-normal-form
+    pitch-class-set-prime-form
+    pitch-class-set-interval-vector
+    pitch-class-set-forte-number
+    encode-pitch-class-set
+    decode-pitch-class-set
+    common-tones
+    diatonic-triads
+    diatonic-sevenths
+    compatible-scales
+    make-diatonic-chord
+    diatonic-chord-equal?
+    encode-diatonic-chord
+    decode-diatonic-chord
+    roman-numeral
+    secondary-dominant
+    pivot-chords
+    make-roman-numeral
+    make-secondary-dominant
+    make-pivot-chord
+    roman-numeral-equal?
+    secondary-dominant-equal?
+    pivot-chord-equal?
+    encode-roman-numeral
+    decode-roman-numeral
+    encode-secondary-dominant
+    decode-secondary-dominant
+    encode-pivot-chord
+    decode-pivot-chord
+    NR-OPERATIONS
+    nr-transform
+    nr-transform-chain
+    make-nr-error
+    format-nr-error
+    nr-error-cause
+    encode-nr-operation
+    decode-nr-operation))
+
+(func join-parts :args (:array parts) :returns :string :body (parts:join ""))
+
+(func
+  take-ok
+  :args
+  (:object r :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn r "tag"))
+      (!= r:tag "Ok")
+      (not (Object:hasOwn r "value")))
+    (throw (new Error (join-parts (array label " expected Ok with own value")))))
+  r:value)
+
+(func
+  take-error
+  :args
+  (:object r :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn r "tag"))
+      (!= r:tag "Err")
+      (not (Object:hasOwn r "error")))
+    (throw (new Error (join-parts (array label " expected Err with own error")))))
+  r:error)
+
+(func
+  present
+  :args
+  (:any x :string label)
+  :returns
+  :object
+  :body
+  (if
+    (= x null)
+    (throw (new Error (join-parts (array label " expected a value")))))
+  x)
+
+(func
+  expect
+  :args
+  (:any actual :any expected :string label)
+  :returns
+  :void
+  :body
+  (if
+    (!= (JSON:stringify actual) (JSON:stringify expected))
+    (throw (new Error (join-parts (array label " did not match")))))
+  null)
+
+(func
+  pitch-row
+  :args
+  (:object p)
+  :returns
+  :array
+  :body
+  (array p:tag p:letter p:accidental))
+
+(func
+  chord-row
+  :args
+  (:object c)
+  :returns
+  :array
+  :body
+  (bind intervals (array))
+  (for-of
+    i
+    c:intervals
+    (intervals:push (array i:tag i:semitone-count i:quality i:number i:step)))
+  (array
+    c:tag
+    (pitch-row c:root)
+    c:octave
+    c:quality
+    c:number
+    c:inversion
+    intervals))
+
+(func
+  roman-row
+  :args
+  (:object r)
+  :returns
+  :array
+  :body
+  (array r:tag r:degree r:label r:quality r:number))
+
+(func
+  target-row
+  :args
+  (:object d)
+  :returns
+  :array
+  :body
+  (array d:tag d:degree (pitch-row d:root) d:quality d:number (chord-row d:chord)))
+
+(func
+  secondary-row
+  :args
+  (:object s)
+  :returns
+  :array
+  :body
+  (array s:tag s:label s:target-degree (target-row s:target-chord)))
+
+(func
+  pivot-row
+  :args
+  (:object p)
+  :returns
+  :array
+  :body
+  (array
+    p:tag
+    (chord-row p:chord)
+    (roman-row p:roman-in-a)
+    (roman-row p:roman-in-b)))
+
+(bind M3 (array "Interval" 4 "Major" "Third" null))
+
+(bind m3 (array "Interval" 3 "Minor" "Third" null))
+
+(func
+  literal-chord
+  :args
+  (:string
+    letter
+    :number
+    accidental
+    :number
+    octave
+    :string
+    quality
+    :string
+    number
+    :number
+    inversion
+    :array
+    intervals)
+  :returns
+  :array
+  :body
+  (array
+    "Chord"
+    (array "Pitch" letter accidental)
+    octave
+    quality
+    number
+    inversion
+    intervals))
+
+(func
+  literal-triad
+  :args
+  (:string letter :number accidental :string quality)
+  :returns
+  :array
+  :body
+  (literal-chord
+    letter
+    accidental
+    4
+    quality
+    "Triad"
+    0
+    (?
+      (= quality "Major")
+      (array M3 m3)
+      (? (= quality "Minor") (array m3 M3) (array m3 m3)))))
+
+(func
+  literal-roman
+  :args
+  (:number degree :string label :string quality :string number)
+  :returns
+  :array
+  :body
+  (array "RomanNumeral" degree label quality number))
+
+(bind c (take-ok (make-pitch "C" 0) "C"))
+
+(bind cb (take-ok (make-pitch "C" -1) "C flat"))
+
+(bind b (take-ok (make-pitch "B" 0) "B"))
+
+(bind a (take-ok (make-pitch "A" 0) "A"))
+
+(bind g (take-ok (make-pitch "G" 0) "G"))
+
+(bind cb4 (take-ok (make-note cb 4) "Cb4"))
+
+(bind b3 (take-ok (make-note b 3) "B3"))
+
+(expect (note-equal? cb4 b3) false "written identity")
+
+(expect
+  (array
+    (absolute-semitones cb4)
+    (absolute-semitones b3)
+    (take-ok (midi-pitch cb4) "Cb4 MIDI")
+    (take-ok (midi-pitch b3) "B3 MIDI"))
+  (array 59 59 59 59)
+  "equal sound")
+
+(expect
+  (common-tones (array cb a b cb) (array b))
+  (array cb b cb)
+  "first spelling and repeated common tones")
+
+(bind triads (diatonic-triads c "Ionian"))
+
+(bind sevenths (diatonic-sevenths c "Ionian"))
+
+(bind roots (array "C" "D" "E" "F" "G" "A" "B"))
+
+(bind tq (array "Major" "Minor" "Minor" "Major" "Major" "Minor" "Diminished"))
+
+(bind
+  sq
+  (array "Major" "Minor" "Minor" "Major" "Dominant" "Minor" "HalfDiminished"))
+
+(bind
+  sn
+  (array
+    "MajorSeventh"
+    "Seventh"
+    "Seventh"
+    "MajorSeventh"
+    "Seventh"
+    "Seventh"
+    "Seventh"))
+
+(bind
+  si
+  (array
+    (array M3 m3 M3)
+    (array m3 M3 m3)
+    (array m3 M3 m3)
+    (array M3 m3 M3)
+    (array M3 m3 m3)
+    (array m3 M3 m3)
+    (array m3 m3 M3)))
+
+(expect (array triads:length sevenths:length) (array 7 7) "seven degrees")
+
+(for-of
+  (array i letter)
+  (roots:entries)
+  (bind tr (get triads i))
+  (bind sr (get sevenths i))
+  (bind quality (get tq i))
+  (bind seventh-quality (get sq i))
+  (bind seventh-number (get sn i))
+  (bind
+    triad-row
+    (literal-chord
+      letter
+      0
+      4
+      quality
+      "Triad"
+      0
+      (?
+        (= quality "Major")
+        (array M3 m3)
+        (? (= quality "Minor") (array m3 M3) (array m3 m3)))))
+  (bind
+    seventh-row
+    (literal-chord letter 0 4 seventh-quality seventh-number 0 (get si i)))
+  (expect
+    (target-row tr)
+    (array
+      "DiatonicChord"
+      (+ i 1)
+      (array "Pitch" letter 0)
+      quality
+      "Triad"
+      triad-row)
+    "complete diatonic triad")
+  (expect
+    (target-row sr)
+    (array
+      "DiatonicChord"
+      (+ i 1)
+      (array "Pitch" letter 0)
+      seventh-quality
+      seventh-number
+      seventh-row)
+    "complete diatonic seventh"))
+
+(expect (diatonic-triads c "HarmonicMinor") (array) "non-diatonic triads")
+
+(expect (diatonic-sevenths c "HarmonicMinor") (array) "non-diatonic sevenths")
+
+(bind tonic (get triads 0))
+
+(bind
+  major-set
+  (take-ok (make-pitch-class-set (chord-pitch-classes tonic:chord)) "major set"))
+
+(expect
+  (array
+    major-set:pcs
+    (pitch-class-set-normal-form major-set)
+    (pitch-class-set-prime-form major-set)
+    (pitch-class-set-interval-vector major-set)
+    (pitch-class-set-forte-number major-set))
+  (array (array 0 4 7) (array 0 4 7) (array 0 3 7) (array 0 0 1 1 1 0) "3-11")
+  "major set class")
+
+(bind minor (take-ok (nr-transform tonic:chord "P") "parallel"))
+
+(expect (chord-row minor) (literal-triad "C" 0 "Minor") "parallel complete")
+
+(bind
+  minor-set
+  (take-ok (make-pitch-class-set (chord-pitch-classes minor)) "minor set"))
+
+(expect
+  (array
+    minor-set:tag
+    minor-set:pcs
+    (pitch-class-set-prime-form minor-set)
+    (pitch-class-set-interval-vector minor-set)
+    (pitch-class-set-forte-number minor-set))
+  (array "PitchClassSet" (array 0 3 7) (array 0 3 7) (array 0 0 1 1 1 0) "3-11")
+  "minor set class")
+
+(expect
+  (pitch-class-set-normal-form minor-set)
+  (array 0 3 7)
+  "minor normal order")
+
+(expect
+  (pitch-class-set-equal? major-set minor-set)
+  false
+  "distinct major and minor sets")
+
+(expect
+  (pitch-class-set-prime-form major-set)
+  (pitch-class-set-prime-form minor-set)
+  "shared T/I class")
+
+(bind key-set (take-ok (make-pitch-class-set (array 0 2 4 5 7 9 11)) "key set"))
+
+(expect (pitch-class-set-contains? key-set 3) false "E flat outside key")
+
+(expect
+  (roman-row (present (roman-numeral c "Ionian" minor) "minor Roman"))
+  (literal-roman 1 "i" "Minor" "Triad")
+  "root-only minor label")
+
+(bind fs (take-ok (make-pitch "F" 1) "F sharp"))
+
+(bind
+  fs-major
+  (take-ok
+    (make-chord (obj :root fs :quality "Major" :number "Triad"))
+    "F sharp major"))
+
+(expect (roman-numeral c "Ionian" fs-major) null "absent root")
+
+(expect (roman-numeral c "HarmonicMinor" minor) null "non-diatonic context")
+
+(bind
+  EXPECTED-40
+  (array
+    (array "C" 0 "PentatonicMajor")
+    (array "A" 0 "PentatonicMinor")
+    (array "A" 0 "Blues")
+    (array "C" 0 "Ionian")
+    (array "C" 0 "Lydian")
+    (array "C" 0 "Mixolydian")
+    (array "D" 0 "Dorian")
+    (array "D" 0 "Mixolydian")
+    (array "D" 0 "Aeolian")
+    (array "E" 0 "Phrygian")
+    (array "E" 0 "Aeolian")
+    (array "E" 0 "Locrian")
+    (array "E" 0 "HarmonicMinor")
+    (array "F" 0 "Ionian")
+    (array "F" 0 "Lydian")
+    (array "F" 0 "HarmonicMinor")
+    (array "F" 0 "MelodicMinor")
+    (array "F" 1 "Locrian")
+    (array "G" 0 "Ionian")
+    (array "G" 0 "Dorian")
+    (array "G" 0 "Mixolydian")
+    (array "G" 0 "MelodicMinor")
+    (array "A" 0 "Dorian")
+    (array "A" 0 "Phrygian")
+    (array "A" 0 "Aeolian")
+    (array "A" 1 "Lydian")
+    (array "B" 0 "Phrygian")
+    (array "B" 0 "Locrian")
+    (array "C" 0 "Chromatic")
+    (array "C" 1 "Chromatic")
+    (array "D" 0 "Chromatic")
+    (array "D" 1 "Chromatic")
+    (array "E" 0 "Chromatic")
+    (array "F" 0 "Chromatic")
+    (array "F" 1 "Chromatic")
+    (array "G" 0 "Chromatic")
+    (array "G" 1 "Chromatic")
+    (array "A" 0 "Chromatic")
+    (array "A" 1 "Chromatic")
+    (array "B" 0 "Chromatic")))
+
+(bind scales (compatible-scales tonic:chord))
+
+(bind scale-rows (array))
+
+(for-of
+  pair
+  scales
+  (bind root (get pair 0))
+  (expect root:tag "Pitch" "scale tonic tag")
+  (scale-rows:push (array root:letter root:accidental (get pair 1))))
+
+(expect scale-rows EXPECTED-40 "all forty compatible scales")
+
+(bind raw (array 255 12 7 3 0))
+
+(bind normalized (take-ok (make-pitch-class-set raw) "raw set"))
+
+(expect raw (array 255 12 7 3 0) "caller bytes unchanged")
+
+(expect (Object:isFrozen raw) false "caller remains mutable")
+
+(expect (Reflect:set raw 0 8) true "caller can write")
+
+(expect raw (array 8 12 7 3 0) "caller write succeeded")
+
+(expect normalized (obj :tag "PitchClassSet" :pcs (array 0 3 7)) "detached set")
+
+(expect
+  (array
+    (pitch-class-set-size normalized)
+    (pitch-class-set-empty? normalized)
+    (pitch-class-set-contains? normalized 255)
+    (pitch-class-set-equal? normalized minor-set)
+    (Object:isFrozen normalized)
+    (Object:isFrozen normalized:pcs))
+  (array 3 false true true true true)
+  "set properties")
+
+(bind edge (take-ok (make-pitch-class-set (array 0 11)) "edge"))
+
+(bind edge-t (transpose-pitch-class-set edge 255))
+
+(expect edge-t:pcs (array 2 3) "byte transpose")
+
+(bind edge-i (invert-pitch-class-set edge 255))
+
+(expect edge-i:pcs (array 3 4) "byte inversion")
+
+(bind empty (take-ok (make-pitch-class-set (array)) "empty"))
+
+(expect
+  (array
+    (pitch-class-set-empty? empty)
+    (pitch-class-set-normal-form empty)
+    (pitch-class-set-prime-form empty)
+    (pitch-class-set-interval-vector empty)
+    (pitch-class-set-forte-number empty))
+  (array true (array) (array) (array 0 0 0 0 0 0) null)
+  "empty analysis")
+
+(bind tie (take-ok (make-pitch-class-set (array 0 1 5 6 8)) "deep tie"))
+
+(expect
+  (array
+    (pitch-class-set-normal-form tie)
+    (pitch-class-set-prime-form tie)
+    (pitch-class-set-interval-vector tie)
+    (pitch-class-set-forte-number tie))
+  (array (array 5 6 8 0 1) (array 0 1 3 7 8) (array 2 1 1 2 3 1) null)
+  "deep tie")
+
+(bind direct-twelve (take-ok (make-pitch-class-set (array 12)) "direct twelve"))
+
+(expect direct-twelve:pcs (array 0) "direct modulo")
+
+(expect
+  (take-error (decode-pitch-class-set "{\"pcs\":[12]}") "strict wire")
+  (obj :tag "InvalidWire" :target "PitchClassSet")
+  "strict wire boundary")
+
+(bind
+  set-map
+  (take-ok
+    (decode-pitch-class-set "{\"pcs\":[7,0,7,3],\"ignored\":true}")
+    "set map"))
+
+(bind set-seq (take-ok (decode-pitch-class-set "[[7,0,7,3]]") "set sequence"))
+
+(expect
+  (array set-map:pcs set-seq:pcs)
+  (array (array 0 3 7) (array 0 3 7))
+  "set wire values")
+
+(expect (pitch-class-set-equal? set-map set-seq) true "set wire equality")
+
+(expect (encode-pitch-class-set set-seq) "{\"pcs\":[0,3,7]}" "set canonical wire")
+
+(bind set-index (new Map))
+
+(set-index:set (encode-pitch-class-set set-map) "C minor class")
+
+(expect
+  (set-index:get (encode-pitch-class-set set-seq))
+  "C minor class"
+  "set-local key")
+
+(bind d (take-ok (make-pitch "D" 0) "D"))
+
+(bind a-sharp (take-ok (make-pitch "A" 1) "A sharp"))
+
+(bind four-pitches (array c d fs a-sharp))
+
+(bind four-pcs (array))
+
+(for-of p four-pitches (four-pcs:push (pitch-class p)))
+
+(expect four-pcs (array 0 2 6 10) "derived four PCs")
+
+(bind four-set (take-ok (make-pitch-class-set four-pcs) "four set"))
+
+(bind four (take-ok (make-pc-chord four-pcs) "strict four"))
+
+(expect
+  (array four-set:tag four:tag four-set:pcs four:pcs)
+  (array "PitchClassSet" "PcChord" (array 0 2 6 10) (array 0 2 6 10))
+  "distinct models")
+
+(expect
+  (array
+    (pitch-class-set-normal-form four-set)
+    (pitch-class-set-prime-form four-set)
+    (pitch-class-set-interval-vector four-set)
+    (pitch-class-set-forte-number four-set))
+  (array (array 10 0 2 6) (array 0 2 4 8) (array 0 2 0 3 0 1) "4-24")
+  "four set class")
+
+(func
+  stack-row
+  :args
+  (:object s)
+  :returns
+  :array
+  :body
+  (array
+    s:tag
+    s:kind
+    s:pitch-classes-in-stack-order
+    (pc-stack-upward-intervals s)))
+
+(bind q5 (present (pc-chord-quintal-stack four) "Q5"))
+
+(bind q4 (present (pc-chord-quartal-stack four) "independent Q4"))
+
+(bind paired (present (pc-chord-quartal-stack-from-quintal four) "paired Q4"))
+
+(expect
+  (stack-row q5)
+  (array "PcStack" "Quintal" (array 0 6 2 10) (array 6 8 8))
+  "Q5")
+
+(expect
+  (stack-row q4)
+  (array "PcStack" "Quartal" (array 0 6 10 2) (array 6 4 4))
+  "independent Q4")
+
+(expect
+  (stack-row paired)
+  (array "PcStack" "Quartal" (array 10 2 6 0) (array 4 4 6))
+  "paired Q4")
+
+(bind i5 (present (pc-chord-interval-structure four) "Q5 structure"))
+
+(bind i4 (present (pc-chord-quartal-intervals four) "Q4 structure"))
+
+(expect
+  (array i5:tag i5:intervals i4:tag i4:intervals)
+  (array
+    "IntervalStructure"
+    (array 6 8 8)
+    "QuartalIntervalStructure"
+    (array 4 4 6))
+  "stack structures")
+
+(expect (pc-chord-legal? four) true "legal four")
+
+(for-of
+  stack
+  (array q5 q4 paired)
+  (bind projected (pc-stack-to-pc-chord stack))
+  (expect projected (obj :tag "PcChord" :pcs (array 0 2 6 10)) "projected set"))
+
+(bind physical5 (take-ok (quintal-root four 4) "Q5 root"))
+
+(bind physical4 (take-ok (quartal-root four 4) "Q4 root"))
+
+(expect
+  physical5
+  (obj :tag "VoicedChord" :pitches (array 60 66 74 82))
+  "scientific Q5")
+
+(expect
+  physical4
+  (obj :tag "QuartalVoicedChord" :pitches (array 70 74 78 84))
+  "scientific paired Q4")
+
+(bind
+  projected5
+  (take-ok (voiced-chord-to-pc-chord physical5) "physical Q5 projection"))
+
+(bind
+  projected4
+  (take-ok (quartal-voiced-chord-to-pc-chord physical4) "physical Q4 projection"))
+
+(expect projected5 (obj :tag "PcChord" :pcs (array 0 2 6 10)) "physical Q5 PCs")
+
+(expect projected4 (obj :tag "PcChord" :pcs (array 0 2 6 10)) "physical Q4 PCs")
+
+(expect
+  (array (pc-chord-equal? projected5 four) (pc-chord-equal? projected4 four))
+  (array true true)
+  "physical projections")
+
+(bind scale (take-ok (voiced-chord-to-chord-scale physical5) "cyclic scale"))
+
+(expect
+  scale
+  (obj :tag "ChordScale" :pcs (array 0 2 6 10) :steps (array 2 4 4 2))
+  "cyclic gaps")
+
+(expect
+  (chord-scale-equal?
+    scale
+    (take-ok (voiced-chord-to-chord-scale physical5) "scale again"))
+  true
+  "scale equality")
+
+(expect
+  (take-error (make-pc-chord (array 12 2 6 10)) "strict PC range")
+  (obj :tag "PitchClassOutOfRange" :family "Quintal" :pitch-class 12)
+  "strict PC error")
+
+(bind
+  general-range
+  (take-ok (make-pitch-class-set (array 12 2 6 10)) "general PC range"))
+
+(expect general-range:pcs (array 0 2 6 10) "general modulo")
+
+(bind four-index (new Map))
+
+(four-index:set (encode-pitch-class-set four-set) "general")
+
+(expect
+  (four-index:get (encode-pitch-class-set four-set))
+  "general"
+  "general model key")
+
+(bind pc-index (new Map))
+
+(pc-index:set (encode-pc-chord four) "strict")
+
+(bind
+  four-decoded
+  (take-ok (decode-pc-chord (encode-pc-chord four)) "strict wire"))
+
+(expect (pc-chord-equal? four four-decoded) true "strict equality")
+
+(expect (pc-index:get (encode-pc-chord four-decoded)) "strict" "strict model key")
+
+(expect
+  (encode-pc-chord four)
+  (encode-pitch-class-set four-set)
+  "same text in separate model namespaces")
+
+(bind perfect (take-ok (make-pc-chord (array 0 2 7 9)) "perfect set"))
+
+(bind perfect5 (present (pc-chord-quintal-stack perfect) "perfect Q5"))
+
+(bind
+  perfect4
+  (present (pc-chord-quartal-stack-from-quintal perfect) "perfect paired Q4"))
+
+(expect
+  (stack-row perfect5)
+  (array "PcStack" "Quintal" (array 0 7 2 9) (array 7 7 7))
+  "perfect fifths")
+
+(expect
+  (stack-row perfect4)
+  (array "PcStack" "Quartal" (array 9 2 7 0) (array 5 5 5))
+  "perfect fourths")
+
+(expect
+  (take-ok (quintal-root perfect 4) "perfect root")
+  (obj :tag "VoicedChord" :pitches (array 60 67 74 81))
+  "perfect physical root")
+
+(bind
+  g-major
+  (take-ok (make-chord (obj :root g :quality "Major" :number "Triad")) "G major"))
+
+(bind
+  d-major7
+  (take-ok
+    (make-chord (obj :root d :quality "Major" :number "MajorSeventh"))
+    "D major seventh"))
+
+(bind
+  d-seven
+  (take-ok
+    (make-chord (obj :root d :quality "Major" :number "Seventh"))
+    "D seventh"))
+
+(expect
+  (chord-row d-major7)
+  (literal-chord "D" 0 4 "Major" "MajorSeventh" 0 (array M3 m3 M3))
+  "D major seventh cache")
+
+(expect
+  (chord-row d-seven)
+  (literal-chord "D" 0 4 "Major" "Seventh" 0 (array M3 m3 M3))
+  "D seventh cache")
+
+(expect
+  (roman-row (present (roman-numeral c "Ionian" d-major7) "D Roman"))
+  (literal-roman 2 "IIΔ7" "Major" "MajorSeventh")
+  "D Roman")
+
+(bind sec (present (secondary-dominant c "Ionian" d-major7) "D secondary"))
+
+(bind
+  sec7
+  (present (secondary-dominant c "Ionian" d-seven) "D seventh secondary"))
+
+(bind
+  g-target
+  (array
+    "DiatonicChord"
+    5
+    (array "Pitch" "G" 0)
+    "Major"
+    "Triad"
+    (literal-triad "G" 0 "Major")))
+
+(expect
+  (secondary-row sec)
+  (array "SecondaryDominant" "V/V" 5 g-target)
+  "V/V target")
+
+(expect
+  (secondary-row sec7)
+  (array "SecondaryDominant" "V7/V" 5 g-target)
+  "V7/V target")
+
+(bind pivots (pivot-chords c "Ionian" g "Ionian"))
+
+(bind pivot-rows (array))
+
+(for-of p pivots (pivot-rows:push (pivot-row p)))
+
+(expect
+  pivot-rows
+  (array
+    (array
+      "PivotChord"
+      (literal-triad "C" 0 "Major")
+      (literal-roman 1 "I" "Major" "Triad")
+      (literal-roman 4 "IV" "Major" "Triad"))
+    (array
+      "PivotChord"
+      (literal-triad "E" 0 "Minor")
+      (literal-roman 3 "iii" "Minor" "Triad")
+      (literal-roman 6 "vi" "Minor" "Triad"))
+    (array
+      "PivotChord"
+      (literal-triad "G" 0 "Major")
+      (literal-roman 5 "V" "Major" "Triad")
+      (literal-roman 1 "I" "Major" "Triad"))
+    (array
+      "PivotChord"
+      (literal-triad "A" 0 "Minor")
+      (literal-roman 6 "vi" "Minor" "Triad")
+      (literal-roman 2 "ii" "Minor" "Triad")))
+  "complete ordered pivots")
+
+(bind g-pivot (get pivots 2))
+
+(expect (chord-equal? g-major g-pivot:chord) true "generated G and pivot")
+
+(expect
+  (chord-row sec:target-chord:chord)
+  (chord-row g-pivot:chord)
+  "target and pivot")
+
+(bind b-minor (take-ok (nr-transform g-pivot:chord "L") "G leading exchange"))
+
+(expect (chord-row b-minor) (literal-triad "B" 0 "Minor") "B minor")
+
+(expect
+  (roman-row (present (roman-numeral c "Ionian" b-minor) "B Roman"))
+  (literal-roman 7 "vii" "Minor" "Triad")
+  "supplied kind")
+
+(bind cs (take-ok (make-pitch "C" 1) "C sharp"))
+
+(bind db (take-ok (make-pitch "D" -1) "D flat"))
+
+(bind sharp-first (get (pivot-chords cs "Ionian" db "Ionian") 0))
+
+(bind flat-first (get (pivot-chords db "Ionian" cs "Ionian") 0))
+
+(expect
+  (pitch-row sharp-first:chord:root)
+  (array "Pitch" "C" 1)
+  "A sharp spelling")
+
+(expect
+  (pitch-row flat-first:chord:root)
+  (array "Pitch" "D" -1)
+  "A flat spelling")
+
+(expect
+  (roman-row sharp-first:roman-in-b)
+  (literal-roman 1 "I" "Major" "Triad")
+  "B analysis")
+
+(bind raw-c (take-ok (make-pitch "C" 127) "raw C"))
+
+(bind
+  raw-chord
+  (take-ok
+    (make-chord
+      (obj :root raw-c :quality "Major" :number "Triad" :octave 255 :inversion 2))
+    "raw chord"))
+
+(expect
+  (chord-row raw-chord)
+  (literal-chord "C" 127 255 "Major" "Triad" 2 (array M3 m3))
+  "raw chord")
+
+(expect
+  (roman-row (present (roman-numeral raw-c "Ionian" raw-chord) "raw major Roman"))
+  (literal-roman 1 "I" "Major" "Triad")
+  "raw major degree")
+
+(bind raw-minor (take-ok (nr-transform raw-chord "P") "raw parallel"))
+
+(expect (chord-row raw-minor) (literal-triad "G" 0 "Minor") "canonical G minor")
+
+(expect
+  (roman-row (present (roman-numeral raw-c "Ionian" raw-minor) "raw minor Roman"))
+  (literal-roman 1 "i" "Minor" "Triad")
+  "raw minor degree")
+
+(bind
+  db-chord
+  (take-ok
+    (make-chord
+      (obj :root db :quality "Major" :number "Triad" :octave 255 :inversion 2))
+    "custom D flat"))
+
+(bind path (take-ok (nr-transform-chain db-chord NR-OPERATIONS) "custom chain"))
+
+(expect path:length 4 "path length")
+
+(expect
+  (chord-row (get path 0))
+  (literal-chord "D" -1 255 "Major" "Triad" 2 (array M3 m3))
+  "original")
+
+(expect (chord-row (get path 1)) (literal-triad "C" 1 "Minor") "P")
+
+(expect (chord-row (get path 2)) (literal-triad "E" 0 "Major") "R")
+
+(expect (chord-row (get path 3)) (literal-triad "G" 1 "Minor") "L")
+
+(expect (Object:isFrozen path) true "owned path")
+
+(expect NR-OPERATIONS (array "P" "R" "L") "operation vocabulary")
+
+(expect (Object:isFrozen NR-OPERATIONS) true "frozen operation vocabulary")
+
+(for-of
+  (array op-index op)
+  (NR-OPERATIONS:entries)
+  (bind once (take-ok (nr-transform tonic:chord op) "canonical operation"))
+  (bind twice (take-ok (nr-transform once op) "canonical inverse"))
+  (expect (chord-equal? tonic:chord twice) true "canonical involution")
+  (bind wire (encode-nr-operation op))
+  (expect
+    wire
+    (get (array "\"P\"" "\"R\"" "\"L\"") op-index)
+    "literal operation wire")
+  (expect
+    (take-ok (decode-nr-operation wire) "operation string")
+    op
+    "string operation")
+  (bind singleton (join-parts (array "{" wire ":null}")))
+  (expect
+    (take-ok (decode-nr-operation singleton) "operation object")
+    op
+    "object operation")
+  (expect
+    (encode-nr-operation
+      (take-ok (decode-nr-operation singleton) "operation canonical"))
+    wire
+    "canonical operation"))
+
+(bind twice-custom (take-ok (nr-transform (get path 1) "P") "custom inverse"))
+
+(expect
+  (chord-row twice-custom)
+  (literal-triad "C" 1 "Major")
+  "canonical C sharp")
+
+(expect (chord-equal? db-chord twice-custom) false "custom metadata differs")
+
+(bind operations-index (new Map))
+
+(operations-index:set "P" "parallel")
+
+(expect
+  (operations-index:get (take-ok (decode-nr-operation "\"P\"") "native P"))
+  "parallel"
+  "native key")
+
+(expect
+  (operations-index:has (encode-nr-operation "P"))
+  false
+  "quoted wire differs")
+
+(expect
+  (take-error (decode-nr-operation "{\"P\":null,\"R\":null}") "strict operation")
+  (obj :tag "InvalidWire" :target "NROperation")
+  "operation wire error")
+
+(bind
+  diminished
+  (take-ok
+    (make-chord (obj :root c :quality "Diminished" :number "Triad"))
+    "diminished"))
+
+(bind
+  minor7
+  (take-ok
+    (make-chord (obj :root c :quality "Minor" :number "Seventh"))
+    "minor seventh"))
+
+(bind nr-message "Neo-Riemannian operations only apply to major/minor triads")
+
+(for-of
+  (array unsupported expected-chord)
+  (array
+    (array
+      diminished
+      (literal-chord "C" 0 4 "Diminished" "Triad" 0 (array m3 m3)))
+    (array minor7 (literal-chord "C" 0 4 "Minor" "Seventh" 0 (array m3 M3 m3))))
+  (bind
+    empty-path
+    (take-ok (nr-transform-chain unsupported (array)) "empty chain"))
+  (expect empty-path:length 1 "empty path length")
+  (expect (Object:isFrozen empty-path) true "frozen empty path")
+  (bind retained (get empty-path 0))
+  (expect (chord-row retained) expected-chord "retained original")
+  (expect (Object:isFrozen retained) true "frozen retained chord")
+  (expect (Object:isFrozen retained:intervals) true "frozen retained cache")
+  (expect (Object:is (get empty-path 0) unsupported) false "owned original")
+  (bind err (take-error (nr-transform unsupported "P") "unsupported transform"))
+  (bind
+    chain-error
+    (take-error (nr-transform-chain unsupported (array "P")) "unsupported chain"))
+  (bind expected-error (obj :tag "NRError" :message nr-message))
+  (expect err expected-error "whole transform error")
+  (expect chain-error expected-error "whole chain error")
+  (expect (Object:isFrozen chain-error) true "frozen chain error")
+  (expect
+    (array (format-nr-error err) (nr-error-cause err) (Object:isFrozen err))
+    (array nr-message null true)
+    "error display and cause"))
+
+(for-of
+  message
+  (array "" "é𝄪" "  arbitrary\ntext  ")
+  (bind diagnostic (take-ok (make-nr-error message) "scalar error"))
+  (expect
+    (array
+      diagnostic:tag
+      diagnostic:message
+      (format-nr-error diagnostic)
+      (nr-error-cause diagnostic))
+    (array "NRError" message message null)
+    "passive error"))
+
+(bind bad-message (obj :message "caller"))
+
+(bind input-error (take-error (make-nr-error bad-message) "invalid message"))
+
+(expect
+  (array input-error:tag input-error:field input-error:expected)
+  (array "InvalidInput" "message" "string")
+  "message type")
+
+(expect (Object:is input-error:value bad-message) true "offender identity")
+
+(expect (Object:isFrozen bad-message) false "offender remains mutable")
+
+(bind lone (String:fromCharCode 55296))
+
+(bind scalar-error (take-error (make-nr-error lone) "unpaired message"))
+
+(expect
+  (array
+    scalar-error:tag
+    scalar-error:field
+    scalar-error:value
+    scalar-error:expected)
+  (array "InvalidInput" "message" lone "Unicode scalar string")
+  "scalar boundary")
+
+(bind caller-root (obj :tag "Pitch" :letter "C" :accidental 1 :extra "caller"))
+
+(bind
+  caller-options
+  (obj
+    :degree
+    255
+    :root
+    caller-root
+    :quality
+    "Suspended4"
+    :number
+    "Thirteenth"
+    :chord
+    tonic:chord
+    :extra
+    "options"))
+
+(bind pd (take-ok (make-diatonic-chord caller-options) "passive diatonic"))
+
+(bind
+  ra
+  (take-ok
+    (make-roman-numeral
+      (obj :degree 0 :label "" :quality "Minor" :number "Ninth"))
+    "Roman A"))
+
+(bind
+  rb
+  (take-ok
+    (make-roman-numeral
+      (obj :degree 255 :label "é𝄪" :quality "Major" :number "Triad"))
+    "Roman B"))
+
+(bind
+  ps
+  (take-ok
+    (make-secondary-dominant
+      (obj :label "arbitrary\nlabel" :target-degree 0 :target-chord pd))
+    "passive secondary"))
+
+(bind
+  pp
+  (take-ok
+    (make-pivot-chord (obj :chord db-chord :roman-in-a ra :roman-in-b rb))
+    "passive pivot"))
+
+(bind
+  pd-literal
+  (array
+    "DiatonicChord"
+    255
+    (array "Pitch" "C" 1)
+    "Suspended4"
+    "Thirteenth"
+    (literal-triad "C" 0 "Major")))
+
+(bind ra-literal (literal-roman 0 "" "Minor" "Ninth"))
+
+(bind rb-literal (literal-roman 255 "é𝄪" "Major" "Triad"))
+
+(bind ps-literal (array "SecondaryDominant" "arbitrary\nlabel" 0 pd-literal))
+
+(bind
+  pp-literal
+  (array
+    "PivotChord"
+    (literal-chord "D" -1 255 "Major" "Triad" 2 (array M3 m3))
+    ra-literal
+    rb-literal))
+
+(expect (target-row pd) pd-literal "passive diatonic fields")
+
+(expect (roman-row ra) ra-literal "passive A fields")
+
+(expect (roman-row rb) rb-literal "passive B fields")
+
+(expect (secondary-row ps) ps-literal "passive secondary fields")
+
+(expect (pivot-row pp) pp-literal "passive pivot fields")
+
+(expect
+  (array
+    caller-options:degree
+    caller-options:quality
+    caller-options:number
+    caller-options:extra
+    caller-root:tag
+    caller-root:letter
+    caller-root:accidental
+    caller-root:extra)
+  (array 255 "Suspended4" "Thirteenth" "options" "Pitch" "C" 1 "caller")
+  "caller values")
+
+(expect
+  (array
+    (Object:is caller-options:root caller-root)
+    (Object:is caller-options:chord tonic:chord)
+    (Object:isFrozen caller-options)
+    (Object:isFrozen caller-root))
+  (array true true false false)
+  "caller identity and mutability")
+
+(bind pd-text (encode-diatonic-chord pd))
+
+(bind ra-text (encode-roman-numeral ra))
+
+(bind rb-text (encode-roman-numeral rb))
+
+(bind ps-text (encode-secondary-dominant ps))
+
+(bind pp-text (encode-pivot-chord pp))
+
+(bind
+  pd-map-text
+  (join-parts
+    (array
+      "{\"degree\":255,\"root\":{\"letter\":\"C\",\"accidental\":1},\"quality\":\"Suspended4\",\"number\":\"Thirteenth\",\"chord\":"
+      (encode-chord tonic:chord)
+      "}")))
+
+(bind
+  ra-map-text
+  (join-parts
+    (array
+      "{\"degree\":0,\"label\":\"\",\"quality\":\"Minor\",\"number\":\"Ninth\"}")))
+
+(bind
+  ps-map-text
+  (join-parts
+    (array
+      "{\"label\":\"arbitrary\\nlabel\",\"target_degree\":0,\"target_chord\":"
+      pd-map-text
+      "}")))
+
+(bind
+  pp-map-text
+  (join-parts
+    (array
+      "{\"chord\":"
+      (encode-chord db-chord)
+      ",\"roman_in_a\":"
+      ra-text
+      ",\"roman_in_b\":"
+      rb-text
+      "}")))
+
+(expect
+  (array pd-text ra-text ps-text pp-text)
+  (array pd-map-text ra-map-text ps-map-text pp-map-text)
+  "canonical report maps")
+
+(bind
+  pd-seq-text
+  (join-parts
+    (array
+      "[255,{\"letter\":\"C\",\"accidental\":1},\"Suspended4\",\"Thirteenth\","
+      (encode-chord tonic:chord)
+      "]")))
+
+(bind ra-seq-text "[0,\"\",\"Minor\",\"Ninth\"]")
+
+(bind
+  rb-seq-text
+  (join-parts (array "[255," (JSON:stringify "é𝄪") ",\"Major\",\"Triad\"]")))
+
+(bind ps-seq-text (join-parts (array "[\"arbitrary\\nlabel\",0," pd-text "]")))
+
+(bind
+  pp-seq-text
+  (join-parts (array "[" (encode-chord db-chord) "," ra-text "," rb-text "]")))
+
+(bind pd-map (take-ok (decode-diatonic-chord pd-text) "diatonic map"))
+
+(bind pd-seq (take-ok (decode-diatonic-chord pd-seq-text) "diatonic sequence"))
+
+(bind ra-map (take-ok (decode-roman-numeral ra-text) "Roman map"))
+
+(bind ra-seq (take-ok (decode-roman-numeral ra-seq-text) "Roman sequence"))
+
+(bind rb-seq (take-ok (decode-roman-numeral rb-seq-text) "Roman B sequence"))
+
+(bind ps-map (take-ok (decode-secondary-dominant ps-text) "secondary map"))
+
+(bind
+  ps-seq
+  (take-ok (decode-secondary-dominant ps-seq-text) "secondary sequence"))
+
+(bind pp-map (take-ok (decode-pivot-chord pp-text) "pivot map"))
+
+(bind pp-seq (take-ok (decode-pivot-chord pp-seq-text) "pivot sequence"))
+
+(for-of
+  item
+  (array pd-map pd-seq)
+  (expect (target-row item) pd-literal "decoded complete diatonic")
+  (expect (diatonic-chord-equal? pd item) true "diatonic equality")
+  (expect (encode-diatonic-chord item) pd-text "diatonic canonical"))
+
+(for-of
+  item
+  (array ra-map ra-seq)
+  (expect (roman-row item) ra-literal "decoded complete Roman")
+  (expect (roman-numeral-equal? ra item) true "Roman equality")
+  (expect (encode-roman-numeral item) ra-text "Roman canonical"))
+
+(expect (roman-row rb-seq) rb-literal "decoded Roman B")
+
+(expect (roman-numeral-equal? rb rb-seq) true "Roman B equality")
+
+(for-of
+  item
+  (array ps-map ps-seq)
+  (expect (secondary-row item) ps-literal "decoded complete secondary")
+  (expect (secondary-dominant-equal? ps item) true "secondary equality")
+  (expect (encode-secondary-dominant item) ps-text "secondary canonical"))
+
+(for-of
+  item
+  (array pp-map pp-seq)
+  (expect (pivot-row item) pp-literal "decoded complete pivot")
+  (expect (pivot-chord-equal? pp item) true "pivot equality")
+  (expect (encode-pivot-chord item) pp-text "pivot canonical"))
+
+(expect (Reflect:set caller-root "accidental" 2) true "caller write")
+
+(expect caller-root:accidental 2 "caller changed")
+
+(expect (target-row pd) pd-literal "detached diatonic")
+
+(expect
+  (array
+    (Object:isFrozen pd)
+    (Object:isFrozen pd:root)
+    (Object:isFrozen pp:chord:intervals))
+  (array true true true)
+  "nested snapshots frozen")
+
+(expect (encode-secondary-dominant ps) ps-text "detached wire")
+
+(bind
+  ignored-lone
+  (join-parts
+    (array
+      "{\"degree\":0,\"label\":\"\",\"quality\":\"Minor\",\"number\":\"Ninth\",\"extra\":\"\\ud800\"}")))
+
+(expect
+  (roman-row (take-ok (decode-roman-numeral ignored-lone) "ignored unknown"))
+  ra-literal
+  "opaque unknown")
+
+(bind known-lone (join-parts (array "[0,\"\\ud800\",\"Minor\",\"Ninth\"]")))
+
+(expect
+  (take-error (decode-roman-numeral known-lone) "known lone")
+  (obj :tag "InvalidWire" :target "RomanNumeral")
+  "known scalar validation")
+
+(bind raw-lone (take-error (decode-roman-numeral lone) "raw lone"))
+
+(expect
+  (array raw-lone:tag raw-lone:field raw-lone:value raw-lone:expected)
+  (array "InvalidInput" "text" lone "Unicode scalar string")
+  "raw scalar validation")
+
+(expect
+  (take-error
+    (decode-nr-operation "{\"P\":null,\"extra\":\"\\ud800\"}")
+    "strict unknown")
+  (obj :tag "InvalidWire" :target "NROperation")
+  "strict enum rejects extra")
+
+(bind report-index (new Map))
+
+(report-index:set (encode-pivot-chord pp) "pivot")
+
+(expect (report-index:get (encode-pivot-chord pp-seq)) "pivot" "pivot-local key")
+
+(console:log "Set and harmonic analysis completed")
+```

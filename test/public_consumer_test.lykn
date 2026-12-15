@@ -803,3 +803,71 @@
   (is-equal (format-nr-error diagnostic) "independent")
   (is-equal (nr-error-cause diagnostic) null)
   (is-equal (public-value (decode-nr-operation (encode-nr-operation "L"))) "L"))
+
+(test
+  "public raw spelling composes with reset, root analysis and ordered common tones"
+  (bind raw-c (public-value (make-pitch "C" 127)))
+  (bind g (public-value (make-pitch "G" 0)))
+  (bind
+    original
+    (public-value
+      (make-chord
+        (obj
+          :root
+          raw-c
+          :quality
+          "Major"
+          :number
+          "Triad"
+          :octave
+          255
+          :inversion
+          2))))
+  (bind minor (public-value (nr-transform original "P")))
+  (is-equal
+    (array
+      original:tag
+      original:root:tag
+      original:root:letter
+      original:root:accidental
+      original:octave
+      original:quality
+      original:number
+      original:inversion)
+    (array "Chord" "Pitch" "C" 127 255 "Major" "Triad" 2))
+  (is-equal
+    (original:intervals:map
+      (fn (:object i) (array i:tag i:semitone-count i:quality i:number i:step)))
+    (array
+      (array "Interval" 4 "Major" "Third" null)
+      (array "Interval" 3 "Minor" "Third" null)))
+  (is-equal
+    (array
+      minor:tag
+      minor:root:tag
+      minor:root:letter
+      minor:root:accidental
+      minor:octave
+      minor:quality
+      minor:number
+      minor:inversion)
+    (array "Chord" "Pitch" "G" 0 4 "Minor" "Triad" 0))
+  (is-equal
+    (minor:intervals:map
+      (fn (:object i) (array i:tag i:semitone-count i:quality i:number i:step)))
+    (array
+      (array "Interval" 3 "Minor" "Third" null)
+      (array "Interval" 4 "Major" "Third" null)))
+  (bind roman (roman-numeral raw-c "Ionian" minor))
+  (is-equal (= roman null) false)
+  (is-equal
+    (array roman:tag roman:degree roman:label roman:quality roman:number)
+    (array "RomanNumeral" 1 "i" "Minor" "Triad"))
+  (bind set (public-value (make-pitch-class-set (chord-pitch-classes minor))))
+  (is-equal
+    (array set:tag set:pcs (pitch-class-set-forte-number set))
+    (array "PitchClassSet" (array 2 7 10) "3-11"))
+  (bind common (common-tones (array raw-c g raw-c) (array g)))
+  (is-equal
+    (common:map (fn (:object p) (array p:tag p:letter p:accidental)))
+    (array (array "Pitch" "C" 127) (array "Pitch" "G" 0) (array "Pitch" "C" 127))))
