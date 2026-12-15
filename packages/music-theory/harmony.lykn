@@ -1,0 +1,424 @@
+(import "./result.js" (Ok Err))
+
+(import
+  "./pitch.js"
+  (pitch-shape? copy-validated-pitch pitch-class pitch-from-u8 pitch-from-symbol))
+
+(import "./interval.js" (interval-shape?))
+
+(import
+  "./chord.js"
+  (CHORD-QUALITIES
+    CHORD-NUMBERS
+    chord-intervals-for-kind
+    chord-shape?
+    copy-validated-chord
+    chord-equal?
+    chord-pitch-classes
+    make-chord))
+
+(import "./scale-vocabulary.js" (MODES mode-diatonic?))
+
+(import "./scale.js" (make-scale scale-pitch-classes))
+
+(import "./key-signature.js" (make-key-signature preferred-key-spelling))
+
+(import "./scale-recognition.js" (identify-scales))
+
+(import "./core-wire.js" (wire-invalid-input))
+
+(exports
+  common-tones
+  diatonic-triads
+  diatonic-sevenths
+  compatible-scales
+  make-diatonic-chord
+  diatonic-chord-equal?
+  copy-diatonic-chord-or-null)
+
+(type
+  DiatonicChord
+  (DiatonicChord
+    :number
+    degree
+    :object
+    root
+    :string
+    quality
+    :string
+    number
+    :object
+    chord))
+
+(func
+  record?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and (!= value null) (= (js:typeof value) "object") (not (Array:isArray value))))
+
+(func
+  byte?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof value) "number")
+    (Number:isInteger value)
+    (>= value 0)
+    (<= value 255)))
+
+(func
+  internal-value
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new TypeError "Unexpected internal harmony result")))
+  result:value)
+
+(func
+  snapshot-chord
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if (or (not (record? value)) (!= value:tag "Chord")) (return null))
+  (if
+    (or
+      (not (pitch-shape? value:root))
+      (not (CHORD-QUALITIES:includes value:quality))
+      (not (CHORD-NUMBERS:includes value:number))
+      (not (byte? value:octave))
+      (not (byte? value:inversion))
+      (not (Array:isArray value:intervals)))
+    (return null))
+  (bind expected (chord-intervals-for-kind value:quality value:number))
+  (if (!= value:intervals:length expected:length) (return null))
+  (bind intervals (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) expected:length)
+    (bind item (get value:intervals (express index)))
+    (if (not (record? item)) (return null))
+    (bind
+      copied
+      (obj
+        :tag
+        item:tag
+        :semitone-count
+        item:semitone-count
+        :quality
+        item:quality
+        :number
+        item:number
+        :step
+        item:step))
+    (if (not (interval-shape? copied)) (return null))
+    (intervals:push copied)
+    (reset! index (+ (express index) 1)))
+  (bind
+    candidate
+    (obj
+      :tag
+      "Chord"
+      :root
+      (copy-validated-pitch value:root)
+      :octave
+      value:octave
+      :intervals
+      intervals
+      :quality
+      value:quality
+      :number
+      value:number
+      :inversion
+      value:inversion))
+  (if (not (chord-shape? candidate)) (return null))
+  (copy-validated-chord candidate))
+
+(func
+  copy-diatonic-chord-or-null
+  :args
+  (:any value)
+  :returns
+  :any
+  :body
+  (if (not (record? value)) (return null))
+  (for-of
+    field
+    (array "tag" "degree" "root" "quality" "number" "chord")
+    (if (not (Object:hasOwn value field)) (return null)))
+  (if
+    (or
+      (!= value:tag "DiatonicChord")
+      (not (byte? value:degree))
+      (not (pitch-shape? value:root))
+      (not (CHORD-QUALITIES:includes value:quality))
+      (not (CHORD-NUMBERS:includes value:number)))
+    (return null))
+  (bind chord (snapshot-chord value:chord))
+  (if (= chord null) (return null))
+  (Object:freeze
+    (DiatonicChord
+      value:degree
+      (copy-validated-pitch value:root)
+      value:quality
+      value:number
+      chord)))
+
+(func
+  make-diatonic-chord
+  :args
+  (:any options)
+  :returns
+  :any
+  :body
+  (if
+    (not (record? options))
+    (return (Err (wire-invalid-input "options" options "object"))))
+  (bind degree (? (Object:hasOwn options "degree") options:degree undefined))
+  (if
+    (not (byte? degree))
+    (return (Err (wire-invalid-input "degree" degree "integer 0..255"))))
+  (bind root (? (Object:hasOwn options "root") options:root undefined))
+  (if
+    (not (pitch-shape? root))
+    (return (Err (wire-invalid-input "root" root "Pitch"))))
+  (bind quality (? (Object:hasOwn options "quality") options:quality undefined))
+  (if
+    (not (CHORD-QUALITIES:includes quality))
+    (return (Err (wire-invalid-input "quality" quality "ChordQuality"))))
+  (bind number (? (Object:hasOwn options "number") options:number undefined))
+  (if
+    (not (CHORD-NUMBERS:includes number))
+    (return (Err (wire-invalid-input "number" number "ChordNumber"))))
+  (bind raw-chord (? (Object:hasOwn options "chord") options:chord undefined))
+  (bind chord (snapshot-chord raw-chord))
+  (if
+    (= chord null)
+    (return (Err (wire-invalid-input "chord" raw-chord "Chord"))))
+  (Ok
+    (Object:freeze
+      (DiatonicChord degree (copy-validated-pitch root) quality number chord))))
+
+(func
+  require-report
+  :args
+  (:any value)
+  :returns
+  :object
+  :body
+  (bind copied (copy-diatonic-chord-or-null value))
+  (if
+    (= copied null)
+    (throw (new TypeError "Expected a valid DiatonicChord value")))
+  copied)
+
+(func
+  diatonic-chord-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (bind left (require-report a))
+  (bind right (require-report b))
+  (and
+    (= left:degree right:degree)
+    (= (pitch-class left:root) (pitch-class right:root))
+    (= left:root:letter right:root:letter)
+    (= left:root:accidental right:root:accidental)
+    (= left:quality right:quality)
+    (= left:number right:number)
+    (chord-equal? left:chord right:chord)))
+
+(func
+  copy-pitches
+  :args
+  (:any values)
+  :returns
+  :array
+  :body
+  (if
+    (not (Array:isArray values))
+    (throw (new TypeError "Expected an array of Pitch")))
+  (bind copied (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) values:length)
+    (if
+      (not (Object:hasOwn values (express index)))
+      (throw (new TypeError "Expected dense Pitch array")))
+    (bind pitch (get values (express index)))
+    (if
+      (not (pitch-shape? pitch))
+      (throw (new TypeError "Expected a valid Pitch value")))
+    (copied:push (copy-validated-pitch pitch))
+    (reset! index (+ (express index) 1)))
+  copied)
+
+(func
+  common-tones
+  :args
+  (:array a :array b)
+  :returns
+  :array
+  :body
+  (bind first (copy-pitches a))
+  (bind second (copy-pitches b))
+  (bind pcs (new Set))
+  (for-of pitch second (pcs:add (pitch-class pitch)))
+  (bind result (array))
+  (for-of pitch first (if (pcs:has (pitch-class pitch)) (result:push pitch)))
+  (Object:freeze result))
+
+(func
+  classify-triad
+  :args
+  (:number third :number fifth)
+  :returns
+  :string
+  :body
+  (if (and (= third 3) (= fifth 7)) (return "Minor"))
+  (if (and (= third 3) (= fifth 6)) (return "Diminished"))
+  (if (and (= third 4) (= fifth 8)) (return "Augmented"))
+  "Major")
+
+(func
+  classify-seventh
+  :args
+  (:number third :number fifth :number seventh)
+  :returns
+  :array
+  :body
+  (if
+    (and (= third 4) (= fifth 7) (= seventh 11))
+    (return (array "Major" "MajorSeventh")))
+  (if
+    (and (= third 3) (= fifth 7) (= seventh 10))
+    (return (array "Minor" "Seventh")))
+  (if
+    (and (= third 4) (= fifth 7) (= seventh 10))
+    (return (array "Dominant" "Seventh")))
+  (if
+    (and (= third 3) (= fifth 6) (= seventh 10))
+    (return (array "HalfDiminished" "Seventh")))
+  (if
+    (and (= third 3) (= fifth 6) (= seventh 9))
+    (return (array "Diminished" "Seventh")))
+  (if
+    (and (= third 4) (= fifth 8) (= seventh 11))
+    (return (array "Augmented" "MajorSeventh")))
+  (if
+    (and (= third 3) (= fifth 7) (= seventh 11))
+    (return (array "Minor" "MajorSeventh")))
+  (array "Major" "Seventh"))
+
+(func
+  build-diatonic
+  :args
+  (:object tonic :string mode :boolean sevenths?)
+  :returns
+  :array
+  :body
+  (if
+    (not (pitch-shape? tonic))
+    (throw (new TypeError "Expected a valid Pitch value")))
+  (if (not (MODES:includes mode)) (throw (new TypeError "Expected a valid Mode")))
+  (bind first (copy-validated-pitch tonic))
+  (if (not (mode-diatonic? mode)) (return (Object:freeze (array))))
+  (bind
+    scale-result
+    (make-scale
+      (obj
+        :scale-type
+        "Diatonic"
+        :tonic
+        first
+        :octave
+        4
+        :mode
+        mode
+        :direction
+        "Ascending")))
+  (if (= scale-result:tag "Err") (return (Object:freeze (array))))
+  (bind pcs (scale-pitch-classes (internal-value scale-result)))
+  (bind key (internal-value (make-key-signature (obj :tonic first :mode mode))))
+  (bind roots (array first))
+  (bind index (cell 1))
+  (while
+    (< (express index) 7)
+    (bind canonical (internal-value (pitch-from-u8 (get pcs (express index)))))
+    (bind symbol (preferred-key-spelling key canonical))
+    (roots:push (internal-value (pitch-from-symbol symbol)))
+    (reset! index (+ (express index) 1)))
+  (bind result (array))
+  (reset! index 0)
+  (while
+    (< (express index) 7)
+    (bind i (express index))
+    (bind root (get roots i))
+    (bind root-pc (get pcs i))
+    (bind third (% (+ (get pcs (% (+ i 2) 7)) 12 (- root-pc)) 12))
+    (bind fifth (% (+ (get pcs (% (+ i 4) 7)) 12 (- root-pc)) 12))
+    (bind seventh (% (+ (get pcs (% (+ i 6) 7)) 12 (- root-pc)) 12))
+    (bind
+      kind
+      (?
+        sevenths?
+        (classify-seventh third fifth seventh)
+        (array (classify-triad third fifth) "Triad")))
+    (bind quality (get kind 0))
+    (bind number (get kind 1))
+    (bind
+      chord
+      (internal-value
+        (make-chord (obj :root root :quality quality :number number))))
+    (result:push
+      (Object:freeze (DiatonicChord (+ i 1) root quality number chord)))
+    (reset! index (+ i 1)))
+  (Object:freeze result))
+
+(func
+  diatonic-triads
+  :args
+  (:object tonic :string mode)
+  :returns
+  :array
+  :body
+  (build-diatonic tonic mode false))
+
+(func
+  diatonic-sevenths
+  :args
+  (:object tonic :string mode)
+  :returns
+  :array
+  :body
+  (build-diatonic tonic mode true))
+
+(func
+  compatible-scales
+  :args
+  (:object chord)
+  :returns
+  :array
+  :body
+  (bind copied (snapshot-chord chord))
+  (if (= copied null) (throw (new TypeError "Expected a valid Chord value")))
+  (bind pcs (chord-pitch-classes copied))
+  (bind pitches (array))
+  (for-of pc pcs (pitches:push (internal-value (pitch-from-u8 pc))))
+  (internal-value (identify-scales pitches)))

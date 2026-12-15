@@ -50,7 +50,9 @@
   wire-integer
   wire-string-value
   wire-invalid
-  wire-invalid-input)
+  wire-invalid-input
+  wire-pitch-node
+  wire-chord-node)
 
 (func
   wire-invalid-input

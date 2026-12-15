@@ -1,0 +1,334 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (CHORD-QUALITIES
+    CHORD-NUMBERS
+    make-diatonic-chord
+    diatonic-chord-equal?
+    encode-diatonic-chord
+    decode-diatonic-chord))
+
+(func
+  ok
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "Expected Ok with own value")))
+  result:value)
+
+(func
+  error
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error "Expected Err with own error")))
+  result:error)
+
+(func
+  wire-error
+  :args
+  (:object result)
+  :returns
+  :boolean
+  :body
+  (bind e (error result))
+  (bind keys (Object:keys e))
+  (and
+    (= e:tag "InvalidWire")
+    (= e:target "DiatonicChord")
+    (= keys:length 2)
+    (Object:isFrozen e)))
+
+(bind
+  CHORD-TEXT
+  "{\"root\":{\"letter\":\"C\",\"accidental\":0},\"octave\":4,\"intervals\":[{\"semitone_count\":4,\"quality\":\"Major\",\"number\":\"Third\",\"step\":null},{\"semitone_count\":3,\"quality\":\"Minor\",\"number\":\"Third\",\"step\":null}],\"quality\":\"Major\",\"number\":\"Triad\",\"inversion\":0}")
+
+(bind
+  REPORT-TEXT
+  (template
+    "{\"degree\":0,\"root\":{\"letter\":\"C\",\"accidental\":1},\"quality\":\"Suspended4\",\"number\":\"Thirteenth\",\"chord\":"
+    CHORD-TEXT
+    "}"))
+
+(bind
+  SEQUENCE-TEXT
+  "[0,[\"C\",1],{\"Suspended4\":null},\"Thirteenth\",[[\"C\",0],4,[[4,\"Major\",\"Third\",null],[3,\"Minor\",\"Third\",null]],\"Major\",\"Triad\",0]]")
+
+(test
+  "passive inconsistent reports round trip full fields in both source forms"
+  (bind map (ok (decode-diatonic-chord REPORT-TEXT)))
+  (bind sequence (ok (decode-diatonic-chord SEQUENCE-TEXT)))
+  (is-equal map:tag "DiatonicChord")
+  (is-equal map:degree 0)
+  (is-equal map:root (obj :tag "Pitch" :letter "C" :accidental 1))
+  (is-equal map:quality "Suspended4")
+  (is-equal map:number "Thirteenth")
+  (is-equal map:chord:root (obj :tag "Pitch" :letter "C" :accidental 0))
+  (is-equal map:chord:quality "Major")
+  (is-equal map:chord:number "Triad")
+  (is-equal map:chord:octave 4)
+  (is-equal map:chord:inversion 0)
+  (is-equal
+    map:chord:intervals
+    (array
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        4
+        :quality
+        "Major"
+        :number
+        "Third"
+        :step
+        null)
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        3
+        :quality
+        "Minor"
+        :number
+        "Third"
+        :step
+        null)))
+  (is-equal (diatonic-chord-equal? map sequence) true)
+  (is-equal (encode-diatonic-chord map) REPORT-TEXT)
+  (is-equal (encode-diatonic-chord sequence) REPORT-TEXT)
+  (for-of
+    report
+    (array map sequence)
+    (is-equal (Object:isFrozen report) true)
+    (is-equal (Object:isFrozen report:root) true)
+    (is-equal (Object:isFrozen report:chord) true)
+    (is-equal (Object:isFrozen report:chord:root) true)
+    (is-equal (Object:isFrozen report:chord:intervals) true)
+    (for-of
+      interval
+      report:chord:intervals
+      (is-equal (Object:isFrozen interval) true))))
+
+(test
+  "all byte degrees and all outer kind pairs accept both forms without contextual repair"
+  (bind base (JSON:parse REPORT-TEXT))
+  (bind sequence-base (JSON:parse SEQUENCE-TEXT))
+  (for-of
+    degree
+    (Array:from (Array 256) (fn (:any ignored :number i) i))
+    (Reflect:set base "degree" degree)
+    (Reflect:set sequence-base 0 degree)
+    (bind a (ok (decode-diatonic-chord (JSON:stringify base))))
+    (bind b (ok (decode-diatonic-chord (JSON:stringify sequence-base))))
+    (is-equal a:degree degree)
+    (is-equal a:root:accidental 1)
+    (is-equal a:chord:root:accidental 0)
+    (is-equal a:quality "Suspended4")
+    (is-equal a:number "Thirteenth")
+    (is-equal (diatonic-chord-equal? a b) true)
+    (is-equal (encode-diatonic-chord a) (JSON:stringify base))
+    (is-equal (encode-diatonic-chord b) (JSON:stringify base))
+    (is-equal (Object:isFrozen a:chord:intervals) true))
+  (for-of
+    quality
+    CHORD-QUALITIES
+    (for-of
+      number
+      CHORD-NUMBERS
+      (Reflect:set base "quality" quality)
+      (Reflect:set base "number" number)
+      (Reflect:set
+        sequence-base
+        2
+        (Object:fromEntries (array (array quality null))))
+      (Reflect:set
+        sequence-base
+        3
+        (Object:fromEntries (array (array number null))))
+      (bind a (ok (decode-diatonic-chord (JSON:stringify base))))
+      (bind b (ok (decode-diatonic-chord (JSON:stringify sequence-base))))
+      (is-equal a:degree 255)
+      (is-equal a:quality quality)
+      (is-equal a:number number)
+      (is-equal a:chord:quality "Major")
+      (is-equal a:chord:number "Triad")
+      (is-equal (diatonic-chord-equal? a b) true)
+      (is-equal (encode-diatonic-chord a) (JSON:stringify base))
+      (is-equal (encode-diatonic-chord b) (JSON:stringify base)))))
+
+(test
+  "all missing and duplicate known keys reject while unknown outer pairs remain opaque"
+  (bind fields (array "degree" "root" "quality" "number" "chord"))
+  (for-of
+    field
+    fields
+    (bind input (JSON:parse REPORT-TEXT))
+    (Reflect:deleteProperty input field)
+    (is-equal (wire-error (decode-diatonic-chord (JSON:stringify input))) true)
+    (bind
+      duplicate
+      (template
+        (REPORT-TEXT:slice 0 -1)
+        ","
+        (JSON:stringify field)
+        ":"
+        (JSON:stringify
+          (get (Object:values (JSON:parse REPORT-TEXT)) (fields:indexOf field)))
+        "}"))
+    (is-equal (wire-error (decode-diatonic-chord duplicate)) true)
+    (bind
+      escaped
+      (get
+        (array
+          "\\u0064egree"
+          "\\u0072oot"
+          "\\u0071uality"
+          "\\u006eumber"
+          "\\u0063hord")
+        (fields:indexOf field)))
+    (bind
+      valid-value
+      (get (Object:values (JSON:parse REPORT-TEXT)) (fields:indexOf field)))
+    (bind
+      alias
+      (template
+        (REPORT-TEXT:slice 0 -1)
+        ",\""
+        escaped
+        "\":"
+        (JSON:stringify valid-value)
+        "}"))
+    (is-equal (wire-error (decode-diatonic-chord alias)) true))
+  (bind
+    extended
+    (template
+      (REPORT-TEXT:slice 0 -1)
+      ",\"unknown\":1e99999,\"unknown\":{\"\\ud800\":[\"\\ud800\"]}}"))
+  (is-equal
+    (encode-diatonic-chord (ok (decode-diatonic-chord extended)))
+    REPORT-TEXT)
+  (bind opens "[")
+  (bind closes "]")
+  (bind
+    deep
+    (template
+      (REPORT-TEXT:slice 0 -1)
+      ",\"extra\":"
+      (opens:repeat 600)
+      "1"
+      (closes:repeat 600)
+      "}"))
+  (is-equal (encode-diatonic-chord (ok (decode-diatonic-chord deep))) REPORT-TEXT)
+  (is-equal
+    (wire-error
+      (decode-diatonic-chord
+        (template (REPORT-TEXT:slice 0 -1) ",\"\\ud800\":1}")))
+    true)
+  (is-equal
+    (wire-error
+      (decode-diatonic-chord
+        (template (REPORT-TEXT:slice 0 -1) ",\"extra\":\"\\q\"}")))
+    true))
+
+(test
+  "wire integer lexemes, sequence length, enum shapes and raw input channels"
+  (for-of
+    lexeme
+    (array
+      "-0"
+      "1.0"
+      "1e0"
+      "1.5"
+      "-1"
+      "256"
+      "999999999999999999999999"
+      "1e99999"
+      "\"0\""
+      "null"
+      "true")
+    (bind
+      text
+      (template
+        "["
+        lexeme
+        ",[\"C\",1],\"Suspended4\",\"Thirteenth\","
+        CHORD-TEXT
+        "]"))
+    (is-equal (wire-error (decode-diatonic-chord text)) true))
+  (for-of
+    text
+    (array
+      ""
+      "{"
+      "[]"
+      "[0]"
+      (template (SEQUENCE-TEXT:slice 0 -1) ",null]")
+      (SEQUENCE-TEXT:replace "{\"Suspended4\":null}" "{}")
+      (SEQUENCE-TEXT:replace "{\"Suspended4\":null}" "{\"Major\":false}")
+      (SEQUENCE-TEXT:replace
+        "{\"Suspended4\":null}"
+        "{\"Major\":null,\"Minor\":null}")
+      (SEQUENCE-TEXT:replace "{\"Suspended4\":null}" "\"major\"")
+      (SEQUENCE-TEXT:replace "\"Thirteenth\"" "\"unknown\"")
+      (template (REPORT-TEXT:slice 0 -1) ",}")
+      (template " " REPORT-TEXT))
+    (is-equal (wire-error (decode-diatonic-chord text)) true))
+  (bind bad (obj :caller true))
+  (bind e (error (decode-diatonic-chord bad)))
+  (is-equal e:tag "InvalidInput")
+  (is-equal e:field "text")
+  (is-equal e:expected "string")
+  (is-equal (Object:is e:value bad) true)
+  (is-equal (Object:isFrozen e) true)
+  (is-equal (Object:isFrozen bad) false)
+  (bind lone (String:fromCharCode 55296))
+  (bind raw (error (decode-diatonic-chord lone)))
+  (is-equal raw:tag "InvalidInput")
+  (is-equal raw:field "text")
+  (is-equal raw:value lone)
+  (is-equal raw:expected "Unicode scalar string"))
+
+(test
+  "nested Chord remains strict about unknown, duplicate, cache and inversion"
+  (for-of
+    chord
+    (array
+      (template (CHORD-TEXT:slice 0 -1) ",\"unknown\":1}")
+      (template (CHORD-TEXT:slice 0 -1) ",\"quality\":\"Major\"}")
+      (CHORD-TEXT:replace "\"semitone_count\":4" "\"semitone_count\":3")
+      (CHORD-TEXT:replace "\"inversion\":0" "\"inversion\":3")
+      (CHORD-TEXT:replace "\"step\":null" "\"step\":\"Half\""))
+    (bind
+      input
+      (template
+        "{\"degree\":0,\"root\":[\"C\",1],\"quality\":\"Major\",\"number\":\"Triad\",\"chord\":"
+        chord
+        "}"))
+    (is-equal (wire-error (decode-diatonic-chord input)) true))
+  (bind
+    mixed
+    (template
+      "{\"degree\":0,\"root\":{\"letter\":{\"C\":null},\"accidental\":1,\"ignored\":true},\"quality\":{\"Suspended4\":null},\"number\":{\"Thirteenth\":null},\"chord\":"
+      "[[\"C\",0],4,[[4,{\"Major\":null},\"Third\",null],[3,\"Minor\",{\"Third\":null},null]],\"Major\",{\"Triad\":null},0]}"))
+  (is-equal
+    (encode-diatonic-chord (ok (decode-diatonic-chord mixed)))
+    REPORT-TEXT)
+  (bind report (ok (decode-diatonic-chord REPORT-TEXT)))
+  (is-thrown (encode-diatonic-chord (Object:create report)) TypeError)
+  (is-thrown (diatonic-chord-equal? report (Object:create report)) TypeError)
+  (is-thrown (diatonic-chord-equal? (Object:create report) report) TypeError))

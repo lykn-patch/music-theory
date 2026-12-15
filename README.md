@@ -4319,3 +4319,444 @@ execution do not establish Bitwig host compatibility or package publication.
 
 (console:log "Pitch-class set analysis completed")
 ```
+
+## Diatonic context and compatible scales
+
+`common-tones(a, b)` returns pitches from the first array whose pitch
+classes occur in the second. It preserves the first array's spelling,
+order and repetitions. Both arrays must be dense and contain valid pitches.
+
+`diatonic-triads(tonic, mode)` and `diatonic-sevenths(tonic, mode)` return
+seven ordered reports for Ionian, Dorian, Phrygian, Lydian, Mixolydian,
+Aeolian and Locrian. Other valid modes return an empty array. The first
+root retains the supplied spelling, including unusual accidentals. Later
+roots follow the key-signature spelling policy. Chords use octave 4 and
+inversion 0. `compatible-scales(chord)` returns frozen [tonic, mode] pairs
+in increasing scale-size order, retaining the source scan order within ties.
+It tests pitch-class containment and makes no claim about harmonic function.
+
+`make-diatonic-chord(options)` returns a Result. Supply all five own fields
+`degree`, `root`, `quality`, `number` and `chord`. Degree is an integer
+byte from 0 through 255. The other fields are a Pitch, ChordQuality,
+ChordNumber and complete Chord. These are independent passive fields, even
+when they disagree. The factory returns InvalidInput for the first invalid
+field, with \`field\`, \`value\` and \`expected\` identifying the original
+offending value and its required domain. It copies the known fields and
+freezes the returned value without freezing the caller or the offending
+value. Generated reports use degrees 1 through 7.
+
+`diatonic-chord-equal?(a, b)` compares all five fields, including the
+complete nested chord. The source derives Debug, Clone, PartialEq and
+Serde. Lykn exposes readable frozen values, owned copies, explicit equality
+and the wire functions. Canonical wire text also serves as a within-model
+Map key. Typed queries and encoders throw TypeError for malformed values
+in both normal and assertion-stripped builds.
+
+`encode-diatonic-chord(report)` returns compact JSON with fields in the
+order degree, root, quality, number, chord. `decode-diatonic-chord(text)`
+returns a Result and accepts the five-field object or exact five-slot
+sequence. Unknown outer fields are ignored and duplicate known fields
+reject after decoding their key spellings, including escaped aliases.
+Ignored values must still be valid JSON. Their numbers and escaped strings
+remain opaque, while every consumed key must be a Unicode scalar string.
+Unit enums accept strings or singleton-null objects. The nested Chord
+retains its strict field, interval-cache and inversion checks. Degree
+requires an integer JSON lexeme from 0 through 255. Negative zero, decimal
+and exponent forms reject even when numerically integral.
+
+A non-string input returns InvalidInput with field \`text\` and expected
+\`string\`. A raw unpaired UTF-16 surrogate returns the same field with
+expected \`Unicode scalar string\`. Both retain the original input value.
+Malformed or invalid wire data returns InvalidWire with target
+DiatonicChord. A wire degree of 256 rejects, while 255 is valid.
+
+The complete task below combines the new functions with core chords,
+general set analysis and an OTH pitch-class chord.
+
+```lykn,run
+(import
+  "music-theory"
+  (make-pitch
+    chord-pitch-classes
+    make-pitch-class-set
+    pitch-class-set-forte-number
+    make-pc-chord
+    common-tones
+    diatonic-triads
+    diatonic-sevenths
+    compatible-scales
+    make-diatonic-chord
+    diatonic-chord-equal?
+    encode-diatonic-chord
+    decode-diatonic-chord))
+
+(func
+  take-ok
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (template label " expected Ok with own value"))))
+  result:value)
+
+(func
+  take-error
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error (template label " expected Err with own error"))))
+  result:error)
+
+(func
+  expect
+  :args
+  (:any actual :any expected :string label)
+  :returns
+  :void
+  :body
+  (if
+    (!= (JSON:stringify actual) (JSON:stringify expected))
+    (throw (new Error (template label " did not match"))))
+  null)
+
+(func
+  roots
+  :args
+  (:array reports)
+  :returns
+  :array
+  :body
+  (bind rows (array))
+  (for-of
+    report
+    reports
+    (rows:push (array report:root:letter report:root:accidental)))
+  rows)
+
+(func
+  kinds
+  :args
+  (:array reports)
+  :returns
+  :array
+  :body
+  (bind rows (array))
+  (for-of
+    report
+    reports
+    (rows:push (array report:degree report:quality report:number)))
+  rows)
+
+(bind c (take-ok (make-pitch "C" 0) "C"))
+
+(bind cb (take-ok (make-pitch "C" -1) "C flat"))
+
+(bind b (take-ok (make-pitch "B" 0) "B"))
+
+(bind a (take-ok (make-pitch "A" 0) "A"))
+
+(bind common (common-tones (array cb a b cb) (array b)))
+
+(expect common (array cb b cb) "first spelling and repeated common tones")
+
+(bind triads (diatonic-triads c "Ionian"))
+
+(bind sevenths (diatonic-sevenths c "Ionian"))
+
+(expect
+  (kinds triads)
+  (array
+    (array 1 "Major" "Triad")
+    (array 2 "Minor" "Triad")
+    (array 3 "Minor" "Triad")
+    (array 4 "Major" "Triad")
+    (array 5 "Major" "Triad")
+    (array 6 "Minor" "Triad")
+    (array 7 "Diminished" "Triad"))
+  "C Ionian triads")
+
+(expect
+  (kinds sevenths)
+  (array
+    (array 1 "Major" "MajorSeventh")
+    (array 2 "Minor" "Seventh")
+    (array 3 "Minor" "Seventh")
+    (array 4 "Major" "MajorSeventh")
+    (array 5 "Dominant" "Seventh")
+    (array 6 "Minor" "Seventh")
+    (array 7 "HalfDiminished" "Seventh"))
+  "C Ionian sevenths")
+
+(for-of
+  report
+  (array 1 2 3 4 5 6 7)
+  (bind triad (get triads (- report 1)))
+  (bind seventh (get sevenths (- report 1)))
+  (expect triad:chord:root triad:root "triad root")
+  (expect seventh:chord:root seventh:root "seventh root")
+  (expect
+    (array triad:chord:octave triad:chord:inversion)
+    (array 4 0)
+    "triad register")
+  (expect
+    (array seventh:chord:octave seventh:chord:inversion)
+    (array 4 0)
+    "seventh register"))
+
+(bind cs (take-ok (make-pitch "C" 1) "C sharp"))
+
+(bind unusual (take-ok (make-pitch "C" 13) "raw tonic"))
+
+(expect
+  (roots (diatonic-triads cs "Ionian"))
+  (array
+    (array "C" 1)
+    (array "D" 1)
+    (array "E" 1)
+    (array "F" 1)
+    (array "G" 1)
+    (array "A" 1)
+    (array "B" 1))
+  "C sharp spelling")
+
+(expect
+  (roots (diatonic-sevenths unusual "Ionian"))
+  (array
+    (array "C" 13)
+    (array "E" -1)
+    (array "F" 0)
+    (array "G" -1)
+    (array "A" -1)
+    (array "B" -1)
+    (array "C" 0))
+  "raw tonic spelling")
+
+(expect (diatonic-triads c "HarmonicMinor") (array) "non-diatonic mode")
+
+(bind major (get triads 0))
+
+(bind pcs (chord-pitch-classes (get major "chord")))
+
+(bind set (take-ok (make-pitch-class-set pcs) "pitch class set"))
+
+(expect (pitch-class-set-forte-number set) "3-11" "Forte label")
+
+(bind
+  EXPECTED-40
+  (array
+    (array "C" 0 "PentatonicMajor")
+    (array "A" 0 "PentatonicMinor")
+    (array "A" 0 "Blues")
+    (array "C" 0 "Ionian")
+    (array "C" 0 "Lydian")
+    (array "C" 0 "Mixolydian")
+    (array "D" 0 "Dorian")
+    (array "D" 0 "Mixolydian")
+    (array "D" 0 "Aeolian")
+    (array "E" 0 "Phrygian")
+    (array "E" 0 "Aeolian")
+    (array "E" 0 "Locrian")
+    (array "E" 0 "HarmonicMinor")
+    (array "F" 0 "Ionian")
+    (array "F" 0 "Lydian")
+    (array "F" 0 "HarmonicMinor")
+    (array "F" 0 "MelodicMinor")
+    (array "F" 1 "Locrian")
+    (array "G" 0 "Ionian")
+    (array "G" 0 "Dorian")
+    (array "G" 0 "Mixolydian")
+    (array "G" 0 "MelodicMinor")
+    (array "A" 0 "Dorian")
+    (array "A" 0 "Phrygian")
+    (array "A" 0 "Aeolian")
+    (array "A" 1 "Lydian")
+    (array "B" 0 "Phrygian")
+    (array "B" 0 "Locrian")
+    (array "C" 0 "Chromatic")
+    (array "C" 1 "Chromatic")
+    (array "D" 0 "Chromatic")
+    (array "D" 1 "Chromatic")
+    (array "E" 0 "Chromatic")
+    (array "F" 0 "Chromatic")
+    (array "F" 1 "Chromatic")
+    (array "G" 0 "Chromatic")
+    (array "G" 1 "Chromatic")
+    (array "A" 0 "Chromatic")
+    (array "A" 1 "Chromatic")
+    (array "B" 0 "Chromatic")))
+
+(func
+  pair-rows
+  :args
+  (:array pairs)
+  :returns
+  :array
+  :body
+  (bind rows (array))
+  (for-of
+    pair
+    pairs
+    (bind tonic (get pair 0))
+    (rows:push (array tonic:letter tonic:accidental (get pair 1))))
+  rows)
+
+(bind scales (compatible-scales (get major "chord")))
+
+(expect (pair-rows scales) EXPECTED-40 "ordered compatible scales")
+
+(bind first-seventh (get sevenths 0))
+
+(bind seventh-pcs (chord-pitch-classes (get first-seventh "chord")))
+
+(bind
+  pc-chord
+  (take-ok (make-pc-chord seventh-pcs) "four distinct pitch classes"))
+
+(expect (get pc-chord "pcs") (array 0 4 7 11) "seventh pitch classes")
+
+(bind caller-root (obj :tag "Pitch" :letter "C" :accidental 1))
+
+(bind
+  options
+  (obj
+    :degree
+    255
+    :root
+    caller-root
+    :quality
+    "Suspended4"
+    :number
+    "Thirteenth"
+    :chord
+    (get major "chord")))
+
+(bind passive (take-ok (make-diatonic-chord options) "passive report"))
+
+(bind canonical (encode-diatonic-chord passive))
+
+(bind decoded (take-ok (decode-diatonic-chord canonical) "map report"))
+
+(bind
+  sequence
+  "[255,[\"C\",1],{\"Suspended4\":null},\"Thirteenth\",[[\"C\",0],4,[[4,\"Major\",\"Third\",null],[3,\"Minor\",\"Third\",null]],\"Major\",\"Triad\",0]]")
+
+(bind from-sequence (take-ok (decode-diatonic-chord sequence) "sequence report"))
+
+(expect (diatonic-chord-equal? passive decoded) true "map equality")
+
+(expect (diatonic-chord-equal? passive from-sequence) true "sequence equality")
+
+(expect decoded:degree 255 "full byte degree")
+
+(expect decoded:quality "Suspended4" "passive quality")
+
+(expect decoded:chord:quality "Major" "independent chord quality")
+
+(expect (encode-diatonic-chord from-sequence) canonical "canonical wire")
+
+(bind
+  failure
+  (take-error
+    (decode-diatonic-chord (canonical:replace "\"degree\":255" "\"degree\":256"))
+    "degree 256"))
+
+(expect failure (obj :tag "InvalidWire" :target "DiatonicChord") "wire error")
+
+(bind index (new Map))
+
+(expect (instanceof index Map) true "canonical map")
+
+(index:set canonical "same report")
+
+(expect (index:get (encode-diatonic-chord decoded)) "same report" "canonical key")
+
+(expect (Object:isFrozen caller-root) false "caller remains mutable")
+
+(expect (Reflect:set caller-root "accidental" 2) true "caller writable")
+
+(expect caller-root:accidental 2 "caller changed")
+
+(expect passive:root:accidental 1 "detached root")
+
+(expect (encode-diatonic-chord passive) canonical "detached wire")
+
+(func
+  check-ionian
+  :args
+  (:array reports :array steps)
+  :returns
+  :void
+  :body
+  (bind letters (array "C" "D" "E" "F" "G" "A" "B"))
+  (for-of
+    (array i letter)
+    (letters:entries)
+    (bind report (get reports i))
+    (bind chord report:chord)
+    (expect report:tag "DiatonicChord" "report tag")
+    (expect report:degree (+ i 1) "degree")
+    (expect
+      (array report:root:tag report:root:letter report:root:accidental)
+      (array "Pitch" letter 0)
+      "root")
+    (expect
+      (array chord:tag chord:quality chord:number chord:octave chord:inversion)
+      (array "Chord" report:quality report:number 4 0)
+      "chord metadata")
+    (expect
+      (array chord:root:tag chord:root:letter chord:root:accidental)
+      (array "Pitch" letter 0)
+      "chord root")
+    (bind expected (get steps i))
+    (expect chord:intervals:length expected:length "interval count")
+    (for-of
+      (array j step)
+      (expected:entries)
+      (bind interval (get chord:intervals j))
+      (expect
+        (array
+          interval:tag
+          interval:semitone-count
+          interval:quality
+          interval:number
+          interval:step)
+        (array "Interval" step (? (= step 4) "Major" "Minor") "Third" null)
+        "complete interval"))))
+
+(check-ionian
+  triads
+  (array
+    (array 4 3)
+    (array 3 4)
+    (array 3 4)
+    (array 4 3)
+    (array 4 3)
+    (array 3 4)
+    (array 3 3)))
+
+(check-ionian
+  sevenths
+  (array
+    (array 4 3 4)
+    (array 3 4 3)
+    (array 3 4 3)
+    (array 4 3 4)
+    (array 4 3 3)
+    (array 3 4 3)
+    (array 3 3 4)))
+
+(console:log "Diatonic context completed")
+```

@@ -644,3 +644,59 @@
   (bind decoded (public-value (decode-pitch-class-set "[[7,0,7,2,9]]")))
   (is-equal (pitch-class-set-equal? cgda decoded) true)
   (is-equal (encode-pitch-class-set decoded) "{\"pcs\":[0,2,7,9]}"))
+
+(import
+  "music-theory"
+  (common-tones
+    diatonic-triads
+    diatonic-sevenths
+    compatible-scales
+    make-diatonic-chord
+    diatonic-chord-equal?
+    encode-diatonic-chord
+    decode-diatonic-chord))
+
+(test
+  "public diatonic context composes spelling, set analysis, and passive wire"
+  (bind c (public-value (make-pitch "C" 0)))
+  (bind b (public-value (make-pitch "B" 0)))
+  (bind cb (public-value (make-pitch "C" -1)))
+  (is-equal (common-tones (array cb b cb) (array b)) (array cb b cb))
+  (bind triads (diatonic-triads c "Ionian"))
+  (bind sevenths (diatonic-sevenths c "Ionian"))
+  (is-equal triads:length 7)
+  (is-equal sevenths:length 7)
+  (bind first (get triads 0))
+  (bind
+    pcs
+    (public-value (make-pitch-class-set (chord-pitch-classes first:chord))))
+  (is-equal (pitch-class-set-forte-number pcs) "3-11")
+  (bind scales (compatible-scales first:chord))
+  (is-equal scales:length 40)
+  (bind first-scale (get scales 0))
+  (bind first-tonic (get first-scale 0))
+  (is-equal
+    (array first-tonic:letter first-tonic:accidental (get first-scale 1))
+    (array "C" 0 "PentatonicMajor"))
+  (bind
+    report
+    (public-value
+      (make-diatonic-chord
+        (obj
+          :degree
+          255
+          :root
+          cb
+          :quality
+          "Minor"
+          :number
+          "Seventh"
+          :chord
+          first:chord))))
+  (bind
+    decoded
+    (public-value (decode-diatonic-chord (encode-diatonic-chord report))))
+  (is-equal (diatonic-chord-equal? report decoded) true)
+  (is-equal decoded:degree 255)
+  (is-equal decoded:root cb)
+  (is-equal decoded:chord:quality "Major"))

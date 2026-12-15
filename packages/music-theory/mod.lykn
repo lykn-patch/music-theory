@@ -300,3 +300,15 @@
 (export
   "./set-class-wire.js"
   (names encode-pitch-class-set decode-pitch-class-set))
+
+(export
+  "./harmony.js"
+  (names
+    common-tones
+    diatonic-triads
+    diatonic-sevenths
+    compatible-scales
+    make-diatonic-chord
+    diatonic-chord-equal?))
+
+(export "./harmony-wire.js" (names encode-diatonic-chord decode-diatonic-chord))

@@ -1,0 +1,90 @@
+(import "./result.js" (Ok Err))
+
+(import "./chord.js" (CHORD-QUALITIES CHORD-NUMBERS))
+
+(import "./harmony.js" (make-diatonic-chord copy-diatonic-chord-or-null))
+
+(import
+  "./core-wire.js"
+  (wire-prepare
+    wire-fields
+    wire-integer
+    wire-string-value
+    wire-invalid
+    wire-pitch-node
+    wire-chord-node
+    encode-pitch
+    encode-chord))
+
+(exports encode-diatonic-chord decode-diatonic-chord)
+
+(func
+  encode-diatonic-chord
+  :args
+  (:object report)
+  :returns
+  :string
+  :body
+  (bind copied (copy-diatonic-chord-or-null report))
+  (if
+    (= copied null)
+    (throw (new TypeError "Expected a valid DiatonicChord value")))
+  (template
+    "{\"degree\":"
+    copied:degree
+    ",\"root\":"
+    (encode-pitch copied:root)
+    ",\"quality\":"
+    (JSON:stringify copied:quality)
+    ",\"number\":"
+    (JSON:stringify copied:number)
+    ",\"chord\":"
+    (encode-chord copied:chord)
+    "}"))
+
+(func
+  decode-diatonic-chord
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind prepared (wire-prepare text "DiatonicChord"))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind
+    fields
+    (wire-fields
+      prepared:value
+      (array "degree" "root" "quality" "number" "chord")
+      false
+      (array false false false false false)))
+  (if (not fields:valid?) (return (Err (wire-invalid "DiatonicChord"))))
+  (bind degree (wire-integer (get fields:values 0) 0 255))
+  (bind root (wire-pitch-node (get fields:values 1)))
+  (bind quality (wire-string-value (get fields:values 2) CHORD-QUALITIES false))
+  (bind number (wire-string-value (get fields:values 3) CHORD-NUMBERS false))
+  (bind chord (wire-chord-node (get fields:values 4)))
+  (if
+    (or
+      (= degree null)
+      (= root null)
+      (not quality:valid?)
+      (not number:valid?)
+      (= chord null))
+    (return (Err (wire-invalid "DiatonicChord"))))
+  (bind
+    report
+    (make-diatonic-chord
+      (obj
+        :degree
+        degree
+        :root
+        root
+        :quality
+        quality:value
+        :number
+        number:value
+        :chord
+        chord)))
+  (if (= report:tag "Err") (return (Err (wire-invalid "DiatonicChord"))))
+  report)

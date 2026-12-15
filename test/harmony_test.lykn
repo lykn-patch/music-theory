@@ -1,0 +1,848 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pitch
+    pitch-from-u8
+    pitch-class
+    make-chord
+    CHORD-QUALITIES
+    CHORD-NUMBERS
+    MODES
+    make-key-signature
+    preferred-key-spelling
+    pitch-from-symbol
+    identify-scales
+    common-tones
+    diatonic-triads
+    diatonic-sevenths
+    compatible-scales
+    make-diatonic-chord
+    diatonic-chord-equal?
+    encode-diatonic-chord))
+
+(func
+  ok
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "Expected Ok with own value")))
+  result:value)
+
+(func
+  pitch
+  :args
+  (:string letter :number accidental)
+  :returns
+  :object
+  :body
+  (ok (make-pitch letter accidental)))
+
+(func
+  root-rows
+  :args
+  (:array reports)
+  :returns
+  :array
+  :body
+  (reports:map
+    (fn (:object report) (array report:root:letter report:root:accidental))))
+
+(test
+  "common tones preserve first spellings, order and repetitions with independent ownership"
+  (bind cb (obj :tag "Pitch" :letter "C" :accidental -1 :extra "original"))
+  (bind b (obj :tag "Pitch" :letter "B" :accidental 0))
+  (bind a (array cb (pitch "A" 0) b cb))
+  (bind other (array (pitch "B" 0)))
+  (bind hits (array 0))
+  (bind
+    blocked
+    (fn
+      ()
+      (Reflect:set hits 0 (+ (get hits 0) 1))
+      (throw (new Error "foreign hook"))))
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON")
+    (Reflect:set a key blocked))
+  (Reflect:set a Symbol:iterator blocked)
+  (Reflect:set other Symbol:iterator blocked)
+  (bind result (common-tones a other))
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:is (get a 0) cb) true)
+  (is-equal (Object:is (get a 2) b) true)
+  (is-equal (Object:is (get a 3) cb) true)
+  (is-equal cb:extra "original")
+  (is-equal (Object:isFrozen a) false)
+  (is-equal (Object:isFrozen cb) false)
+  (is-equal (Object:isFrozen b) false)
+  (is-equal (Object:isFrozen other) false)
+  (is-equal (Object:is a:toJSON blocked) true)
+  (is-equal result (array (pitch "C" -1) (pitch "B" 0) (pitch "C" -1)))
+  (Reflect:set cb "accidental" 1)
+  (Reflect:set b "letter" "A")
+  (is-equal result (array (pitch "C" -1) (pitch "B" 0) (pitch "C" -1)))
+  (is-equal (Object:isFrozen result) true)
+  (for-of p result (is-equal (Object:isFrozen p) true))
+  (is-equal
+    (common-tones other (array (pitch "C" -1) (pitch "B" 0)))
+    (array (pitch "B" 0)))
+  (is-equal
+    (common-tones
+      (array
+        (pitch "G" 0)
+        (pitch "C" 1)
+        (pitch "D" -1)
+        (pitch "C" 1)
+        (pitch "E" 0))
+      (array (pitch "D" -1) (pitch "G" 0)))
+    (array (pitch "G" 0) (pitch "C" 1) (pitch "D" -1) (pitch "C" 1))))
+
+(test
+  "both common-tone inputs are checked even when the other is empty"
+  (bind hole (array (pitch "C" 0)))
+  (Reflect:set hole "length" 2)
+  (bind proto (Object:create Array:prototype))
+  (Reflect:set proto 1 (pitch "D" 0))
+  (Object:setPrototypeOf hole proto)
+  (is-thrown (common-tones (array) (array null)) TypeError)
+  (is-thrown (common-tones (array null) (array)) TypeError)
+  (is-thrown (common-tones hole (array)) TypeError)
+  (is-thrown (common-tones (array) hole) TypeError))
+
+(bind
+  MODE-OFFSETS
+  (array
+    (array 0 2 4 5 7 9 11)
+    (array 0 2 3 5 7 9 10)
+    (array 0 1 3 5 7 8 10)
+    (array 0 2 4 6 7 9 11)
+    (array 0 2 4 5 7 9 10)
+    (array 0 2 3 5 7 8 10)
+    (array 0 1 3 5 6 8 10)))
+
+(bind
+  TRIAD-KINDS
+  (array "Major" "Minor" "Minor" "Major" "Major" "Minor" "Diminished"))
+
+(bind
+  SEVENTH-KINDS
+  (array
+    (array "Major" "MajorSeventh")
+    (array "Minor" "Seventh")
+    (array "Minor" "Seventh")
+    (array "Major" "MajorSeventh")
+    (array "Dominant" "Seventh")
+    (array "Minor" "Seventh")
+    (array "HalfDiminished" "Seventh")))
+
+(func
+  expected-steps
+  :args
+  (:string quality :string number)
+  :returns
+  :array
+  :body
+  (cond
+    ((= quality "Diminished") (array 3 3))
+    ((= quality "HalfDiminished") (array 3 3 4))
+    ((and (= quality "Major") (= number "MajorSeventh")) (array 4 3 4))
+    ((= quality "Dominant") (array 4 3 3))
+    ((= quality "Minor") (? (= number "Triad") (array 3 4) (array 3 4 3)))
+    (:else (array 4 3))))
+
+(func
+  check-report
+  :args
+  (:object report :number degree :object root :string quality :string number)
+  :returns
+  :void
+  :body
+  (is-equal report:tag "DiatonicChord")
+  (is-equal report:degree degree)
+  (is-equal report:root root)
+  (is-equal report:quality quality)
+  (is-equal report:number number)
+  (bind chord report:chord)
+  (is-equal chord:tag "Chord")
+  (is-equal chord:root root)
+  (is-equal chord:octave 4)
+  (is-equal chord:inversion 0)
+  (is-equal chord:quality quality)
+  (is-equal chord:number number)
+  (bind steps (expected-steps quality number))
+  (is-equal chord:intervals:length steps:length)
+  (for-of
+    (array i step)
+    (steps:entries)
+    (bind interval (get chord:intervals i))
+    (is-equal interval:tag "Interval")
+    (is-equal interval:semitone-count step)
+    (is-equal interval:quality (? (= step 4) "Major" "Minor"))
+    (is-equal interval:number "Third")
+    (is-equal interval:step null)
+    (is-equal (Object:isFrozen interval) true))
+  (is-equal (Object:isFrozen report) true)
+  (is-equal (Object:isFrozen report:root) true)
+  (is-equal (Object:isFrozen chord) true)
+  (is-equal (Object:isFrozen chord:root) true)
+  (is-equal (Object:isFrozen chord:intervals) true))
+
+(test
+  "all seven diatonic modes and twelve tonics produce complete spelled triads and sevenths"
+  (bind checked (array 0))
+  (for-of
+    (array mode-index offsets)
+    (MODE-OFFSETS:entries)
+    (bind mode (get MODES mode-index))
+    (for-of
+      tonic-pc
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (bind tonic (ok (pitch-from-u8 tonic-pc)))
+      (bind key (ok (make-key-signature (obj :tonic tonic :mode mode))))
+      (bind triads (diatonic-triads tonic mode))
+      (bind sevenths (diatonic-sevenths tonic mode))
+      (is-equal triads:length 7)
+      (is-equal sevenths:length 7)
+      (is-equal (Object:isFrozen triads) true)
+      (is-equal (Object:isFrozen sevenths) true)
+      (for-of
+        (array i offset)
+        (offsets:entries)
+        (bind pc (% (+ tonic-pc offset) 12))
+        (bind canonical (ok (pitch-from-u8 pc)))
+        (bind
+          root
+          (?
+            (= i 0)
+            tonic
+            (ok (pitch-from-symbol (preferred-key-spelling key canonical)))))
+        (is-equal (pitch-class root) pc)
+        (bind kind (get SEVENTH-KINDS (% (+ i mode-index) 7)))
+        (check-report
+          (get triads i)
+          (+ i 1)
+          root
+          (get TRIAD-KINDS (% (+ i mode-index) 7))
+          "Triad")
+        (check-report (get sevenths i) (+ i 1) root (get kind 0) (get kind 1))
+        (Reflect:set checked 0 (+ (get checked 0) 2)))))
+  (is-equal (get checked 0) 1176))
+
+(test
+  "raw tonic spelling and unusual accidentals retain source contextual fallbacks"
+  (for-of
+    (array tonic expected)
+    (array
+      (array
+        (pitch "C" 1)
+        (array
+          (array "C" 1)
+          (array "D" 1)
+          (array "E" 1)
+          (array "F" 1)
+          (array "G" 1)
+          (array "A" 1)
+          (array "B" 1)))
+      (array
+        (pitch "C" 13)
+        (array
+          (array "C" 13)
+          (array "E" -1)
+          (array "F" 0)
+          (array "G" -1)
+          (array "A" -1)
+          (array "B" -1)
+          (array "C" 0)))
+      (array
+        (pitch "C" -128)
+        (array
+          (array "C" -128)
+          (array "G" -1)
+          (array "A" -1)
+          (array "A" 0)
+          (array "B" 0)
+          (array "D" -1)
+          (array "E" -1)))
+      (array
+        (pitch "C" 127)
+        (array
+          (array "C" 127)
+          (array "A" 0)
+          (array "B" 0)
+          (array "C" 0)
+          (array "D" 0)
+          (array "E" 0)
+          (array "G" -1))))
+    (is-equal (root-rows (diatonic-triads tonic "Ionian")) expected)
+    (is-equal (root-rows (diatonic-sevenths tonic "Ionian")) expected))
+  (for-of
+    mode
+    (array
+      "HarmonicMinor"
+      "MelodicMinor"
+      "PentatonicMajor"
+      "PentatonicMinor"
+      "Blues"
+      "Chromatic"
+      "WholeTone")
+    (is-equal (diatonic-triads (pitch "C" 0) mode) (array))
+    (is-equal (diatonic-sevenths (pitch "C" 0) mode) (array)))
+  (is-thrown (diatonic-triads null "Chromatic") TypeError)
+  (is-thrown (diatonic-sevenths (pitch "C" 0) "unknown") TypeError)
+  (bind inherited (Object:create (pitch "C" 1)))
+  (is-equal
+    (root-rows (diatonic-triads inherited "Ionian"))
+    (root-rows (diatonic-triads (pitch "C" 1) "Ionian"))))
+
+(bind
+  EXPECTED-40
+  (array
+    (array "C" 0 "PentatonicMajor")
+    (array "A" 0 "PentatonicMinor")
+    (array "A" 0 "Blues")
+    (array "C" 0 "Ionian")
+    (array "C" 0 "Lydian")
+    (array "C" 0 "Mixolydian")
+    (array "D" 0 "Dorian")
+    (array "D" 0 "Mixolydian")
+    (array "D" 0 "Aeolian")
+    (array "E" 0 "Phrygian")
+    (array "E" 0 "Aeolian")
+    (array "E" 0 "Locrian")
+    (array "E" 0 "HarmonicMinor")
+    (array "F" 0 "Ionian")
+    (array "F" 0 "Lydian")
+    (array "F" 0 "HarmonicMinor")
+    (array "F" 0 "MelodicMinor")
+    (array "F" 1 "Locrian")
+    (array "G" 0 "Ionian")
+    (array "G" 0 "Dorian")
+    (array "G" 0 "Mixolydian")
+    (array "G" 0 "MelodicMinor")
+    (array "A" 0 "Dorian")
+    (array "A" 0 "Phrygian")
+    (array "A" 0 "Aeolian")
+    (array "A" 1 "Lydian")
+    (array "B" 0 "Phrygian")
+    (array "B" 0 "Locrian")
+    (array "C" 0 "Chromatic")
+    (array "C" 1 "Chromatic")
+    (array "D" 0 "Chromatic")
+    (array "D" 1 "Chromatic")
+    (array "E" 0 "Chromatic")
+    (array "F" 0 "Chromatic")
+    (array "F" 1 "Chromatic")
+    (array "G" 0 "Chromatic")
+    (array "G" 1 "Chromatic")
+    (array "A" 0 "Chromatic")
+    (array "A" 1 "Chromatic")
+    (array "B" 0 "Chromatic")))
+
+(import "music-theory" (chord-pitch-classes))
+
+(func
+  pairs
+  :args
+  (:array values)
+  :returns
+  :array
+  :body
+  (values:map
+    (fn
+      (:array pair)
+      (bind root (get pair 0))
+      (array root:letter root:accidental (get pair 1)))))
+
+(test
+  "compatible scales preserve all forty ordered C-major pairs and all kind/root containment"
+  (bind c (pitch "C" 0))
+  (bind chord (ok (make-chord (obj :root c :quality "Major" :number "Triad"))))
+  (is-equal (pairs (compatible-scales chord)) EXPECTED-40)
+  (for-of
+    pc
+    (array 0 1 2 3 4 5 6 7 8 9 10 11)
+    (bind root (ok (pitch-from-u8 pc)))
+    (for-of
+      quality
+      CHORD-QUALITIES
+      (for-of
+        number
+        CHORD-NUMBERS
+        (bind
+          voiced
+          (ok
+            (make-chord
+              (obj
+                :root
+                root
+                :quality
+                quality
+                :number
+                number
+                :octave
+                9
+                :inversion
+                1))))
+        (bind pitches (array))
+        (for-of
+          tone-pc
+          (chord-pitch-classes voiced)
+          (pitches:push (ok (pitch-from-u8 tone-pc))))
+        (bind expected (ok (identify-scales pitches)))
+        (bind actual (compatible-scales voiced))
+        (is-equal (pairs actual) (pairs expected))
+        (is-equal (Object:isFrozen actual) true)
+        (for-of
+          pair
+          actual
+          (is-equal (Object:isFrozen pair) true)
+          (is-equal (Object:isFrozen (get pair 0)) true)))))
+  (bind
+    enharmonic
+    (ok
+      (make-chord
+        (obj
+          :root
+          (pitch "B" 1)
+          :quality
+          "Major"
+          :number
+          "Triad"
+          :octave
+          0
+          :inversion
+          2))))
+  (is-equal (pairs (compatible-scales enharmonic)) EXPECTED-40)
+  (is-thrown (compatible-scales null) TypeError))
+
+(func
+  input-error
+  :args
+  (:object result :string field :any value :string expected)
+  :returns
+  :boolean
+  :body
+  (and
+    (Object:hasOwn result "tag")
+    (= result:tag "Err")
+    (Object:hasOwn result "error")
+    (= result:error:tag "InvalidInput")
+    (= result:error:field field)
+    (Object:is result:error:value value)
+    (= result:error:expected expected)
+    (Object:isFrozen result:error)))
+
+(test
+  "passive factory preserves independent fields, full byte degree, and first invalid identity"
+  (bind c (pitch "C" 0))
+  (bind d (pitch "D" 0))
+  (bind chord (ok (make-chord (obj :root c :quality "Major" :number "Triad"))))
+  (bind
+    options
+    (obj
+      :degree
+      255
+      :root
+      d
+      :quality
+      "Suspended4"
+      :number
+      "Thirteenth"
+      :chord
+      chord))
+  (bind report (ok (make-diatonic-chord options)))
+  (is-equal report:degree 255)
+  (is-equal report:root d)
+  (is-equal report:quality "Suspended4")
+  (is-equal report:number "Thirteenth")
+  (is-equal report:chord chord)
+  (is-equal (Object:is report:root report:chord:root) false)
+  (is-equal (Object:isFrozen report) true)
+  (is-equal (Object:isFrozen report:root) true)
+  (is-equal (Object:isFrozen report:chord:intervals) true)
+  (bind bad (obj :reason "caller-owned"))
+  (is-equal
+    (input-error (make-diatonic-chord bad) "degree" undefined "integer 0..255")
+    true)
+  (is-equal (input-error (make-diatonic-chord null) "options" null "object") true)
+  (is-equal
+    (input-error
+      (make-diatonic-chord (Object:create options))
+      "degree"
+      undefined
+      "integer 0..255")
+    true)
+  (for-of
+    degree
+    (array -1 256 1.5 NaN Infinity "1" bad)
+    (is-equal
+      (input-error
+        (make-diatonic-chord (obj :degree degree))
+        "degree"
+        degree
+        "integer 0..255")
+      true))
+  (is-equal
+    (input-error
+      (make-diatonic-chord (obj :degree 0 :root bad))
+      "root"
+      bad
+      "Pitch")
+    true)
+  (is-equal
+    (input-error
+      (make-diatonic-chord (obj :degree 0 :root c :quality bad))
+      "quality"
+      bad
+      "ChordQuality")
+    true)
+  (is-equal
+    (input-error
+      (make-diatonic-chord (obj :degree 0 :root c :quality "Major" :number bad))
+      "number"
+      bad
+      "ChordNumber")
+    true)
+  (is-equal
+    (input-error
+      (make-diatonic-chord
+        (obj :degree 0 :root c :quality "Major" :number "Triad" :chord bad))
+      "chord"
+      bad
+      "Chord")
+    true)
+  (is-equal (Object:isFrozen bad) false)
+  (bind same (ok (make-diatonic-chord options)))
+  (is-equal (diatonic-chord-equal? report same) true)
+  (for-of
+    changed
+    (array
+      (obj
+        :degree
+        0
+        :root
+        d
+        :quality
+        "Suspended4"
+        :number
+        "Thirteenth"
+        :chord
+        chord)
+      (obj
+        :degree
+        255
+        :root
+        c
+        :quality
+        "Suspended4"
+        :number
+        "Thirteenth"
+        :chord
+        chord)
+      (obj :degree 255 :root d :quality "Major" :number "Thirteenth" :chord chord)
+      (obj :degree 255 :root d :quality "Suspended4" :number "Triad" :chord chord)
+      (obj
+        :degree
+        255
+        :root
+        d
+        :quality
+        "Suspended4"
+        :number
+        "Thirteenth"
+        :chord
+        (ok
+          (make-chord (obj :root c :quality "Major" :number "Triad" :inversion 1)))))
+    (is-equal
+      (diatonic-chord-equal? report (ok (make-diatonic-chord changed)))
+      false))
+  (for-of
+    invalid
+    (array null (Object:create report) (obj :tag "DiatonicChord" :degree 1))
+    (is-thrown (diatonic-chord-equal? report invalid) TypeError)
+    (is-thrown (diatonic-chord-equal? invalid report) TypeError)
+    (is-thrown (encode-diatonic-chord invalid) TypeError)))
+
+(test
+  "nested inherited records and indexed slots are accepted without calling foreign hooks"
+  (bind hits (array 0))
+  (bind
+    blocked
+    (fn
+      ()
+      (Reflect:set hits 0 (+ (get hits 0) 1))
+      (throw (new Error "foreign hook"))))
+  (bind root (Object:create (obj :tag "Pitch" :letter "C" :accidental 0)))
+  (bind
+    first
+    (Object:create
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        4
+        :quality
+        "Major"
+        :number
+        "Third"
+        :step
+        null)))
+  (bind
+    second
+    (Object:create
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        3
+        :quality
+        "Minor"
+        :number
+        "Third"
+        :step
+        null)))
+  (bind intervals (array first))
+  (Reflect:set intervals "length" 2)
+  (bind proto (Object:create Array:prototype))
+  (Reflect:set proto 1 second)
+  (Object:setPrototypeOf intervals proto)
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON")
+    (Reflect:set intervals key blocked))
+  (Reflect:set intervals Symbol:iterator blocked)
+  (bind
+    chord
+    (Object:create
+      (obj
+        :tag
+        "Chord"
+        :root
+        root
+        :octave
+        4
+        :intervals
+        intervals
+        :quality
+        "Major"
+        :number
+        "Triad"
+        :inversion
+        0)))
+  (bind
+    options
+    (obj :degree 1 :root root :quality "Major" :number "Triad" :chord chord))
+  (bind report (ok (make-diatonic-chord options)))
+  (bind wire (encode-diatonic-chord report))
+  (is-equal (Object:is (get intervals 0) first) true)
+  (is-equal (Object:is (get intervals 1) second) true)
+  (is-equal (Object:is chord:root root) true)
+  (is-equal (Object:is chord:intervals intervals) true)
+  (is-equal (Object:is intervals:toJSON blocked) true)
+  (is-equal (Object:isFrozen intervals) false)
+  (is-equal (Object:isFrozen first) false)
+  (is-equal (Object:isFrozen root) false)
+  (is-equal (get hits 0) 0)
+  (bind
+    outer
+    (obj
+      :tag
+      "DiatonicChord"
+      :degree
+      1
+      :root
+      root
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :chord
+      chord))
+  (is-equal (encode-diatonic-chord outer) wire)
+  (is-equal (diatonic-chord-equal? outer report) true)
+  (is-equal (pairs (compatible-scales chord)) EXPECTED-40)
+  (is-equal (get hits 0) 0)
+  (Reflect:set root "accidental" 1)
+  (Reflect:set first "semitoneCount" 5)
+  (is-equal report:root:accidental 0)
+  (bind interval (get report:chord:intervals 0))
+  (is-equal interval:semitone-count 4)
+  (is-equal (encode-diatonic-chord report) wire))
+
+(test
+  "each malformed complete report field is rejected by both equality positions and encoder"
+  (bind valid (get (diatonic-triads (pitch "C" 0) "Ionian") 0))
+  (bind chord valid:chord)
+  (bind first (get chord:intervals 0))
+  (bind forged-interval (Object:assign (obj) first (obj :semitone-count 3)))
+  (bind
+    forged-chord
+    (Object:assign
+      (obj)
+      chord
+      (obj :intervals (array forged-interval (get chord:intervals 1)))))
+  (bind bad-inversion (Object:assign (obj) chord (obj :inversion 3)))
+  (bind
+    malformed
+    (array
+      (Object:assign (obj) valid (obj :tag "Other"))
+      (Object:assign (obj) valid (obj :degree 256))
+      (Object:assign (obj) valid (obj :root null))
+      (Object:assign (obj) valid (obj :quality "Unknown"))
+      (Object:assign (obj) valid (obj :number "Unknown"))
+      (Object:assign (obj) valid (obj :chord forged-chord))
+      (Object:assign (obj) valid (obj :chord bad-inversion))))
+  (for-of
+    bad
+    malformed
+    (is-thrown (diatonic-chord-equal? valid bad) TypeError)
+    (is-thrown (diatonic-chord-equal? bad valid) TypeError)
+    (is-thrown (encode-diatonic-chord bad) TypeError))
+  (for-of
+    bad
+    (array null 17 "Chord" forged-chord bad-inversion)
+    (is-thrown (compatible-scales bad) TypeError))
+  (for-of
+    bad
+    (array null 17 "Pitch" (obj))
+    (is-thrown (common-tones bad (array)) TypeError)
+    (is-thrown (common-tones (array) bad) TypeError)))
+
+(test
+  "caller nested values and hooks remain untouched after every typed entry"
+  (bind hits (array 0))
+  (bind
+    blocked
+    (fn
+      ()
+      (Reflect:set hits 0 (+ (get hits 0) 1))
+      (throw (new Error "foreign hook"))))
+  (bind root (Object:create (obj :tag "Pitch" :letter "C" :accidental 0)))
+  (bind
+    first
+    (Object:create
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        4
+        :quality
+        "Major"
+        :number
+        "Third"
+        :step
+        null)))
+  (bind
+    second
+    (Object:create
+      (obj
+        :tag
+        "Interval"
+        :semitone-count
+        3
+        :quality
+        "Minor"
+        :number
+        "Third"
+        :step
+        null)))
+  (Reflect:set root "extra" "root")
+  (Reflect:set first "extra" "first")
+  (Reflect:set second "extra" "second")
+  (Reflect:set first "toJSON" blocked)
+  (bind intervals (array first second))
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON")
+    (Reflect:set intervals key blocked))
+  (Reflect:set intervals Symbol:iterator blocked)
+  (bind
+    chord
+    (Object:create
+      (obj
+        :tag
+        "Chord"
+        :root
+        root
+        :octave
+        4
+        :intervals
+        intervals
+        :quality
+        "Major"
+        :number
+        "Triad"
+        :inversion
+        0)))
+  (Reflect:set chord "extra" "chord")
+  (bind
+    report
+    (obj
+      :tag
+      "DiatonicChord"
+      :degree
+      1
+      :root
+      root
+      :quality
+      "Major"
+      :number
+      "Triad"
+      :chord
+      chord))
+  (bind made (ok (make-diatonic-chord report)))
+  (bind encoded (encode-diatonic-chord report))
+  (is-equal (diatonic-chord-equal? report made) true)
+  (is-equal (pairs (compatible-scales chord)) EXPECTED-40)
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:is report:root root) true)
+  (is-equal (Object:is report:chord chord) true)
+  (is-equal (Object:is chord:root root) true)
+  (is-equal (Object:is chord:intervals intervals) true)
+  (is-equal (Object:is (get intervals 0) first) true)
+  (is-equal (Object:is (get intervals 1) second) true)
+  (is-equal
+    (array chord:tag chord:octave chord:quality chord:number chord:inversion)
+    (array "Chord" 4 "Major" "Triad" 0))
+  (is-equal
+    (array root:tag root:letter root:accidental root:extra)
+    (array "Pitch" "C" 0 "root"))
+  (is-equal
+    (array
+      first:tag
+      first:semitone-count
+      first:quality
+      first:number
+      first:step
+      first:extra)
+    (array "Interval" 4 "Major" "Third" null "first"))
+  (is-equal
+    (array
+      second:tag
+      second:semitone-count
+      second:quality
+      second:number
+      second:step
+      second:extra)
+    (array "Interval" 3 "Minor" "Third" null "second"))
+  (is-equal chord:extra "chord")
+  (is-equal (Object:is first:toJSON blocked) true)
+  (is-equal (Object:is intervals:entries blocked) true)
+  (for-of
+    caller
+    (array report root chord intervals first second)
+    (is-equal (Object:isFrozen caller) false))
+  (Reflect:set root "accidental" 1)
+  (Reflect:set first "semitoneCount" 5)
+  (is-equal made:root:accidental 0)
+  (bind retained (get made:chord:intervals 0))
+  (is-equal retained:semitone-count 4)
+  (is-equal (encode-diatonic-chord made) encoded))
