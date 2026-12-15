@@ -1087,3 +1087,104 @@ This P-only proposal preserves all six OPEN statuses and first-five fields. The 
 Actual current C2 handoff: SAME CC FULLY RELEASED all four P-only records/no owned process. CDC read complete released report/ledger deltas, own plan close addition and execution's actual P-only release; source candidate99381c6b remains unaccepted with complete static requirements resolved. All source/native custody remains released; independent complete current-candidate floor awaits Root combined packet commit and explicit sole review transfer. All six statuses OPEN. No extra intake, product edit or native command is needed before that transfer.
 
 Factual close-record qualification: the C2 report sentence “earlier full-raw claim at25b70d82 was false” misattributes the failed scope. Initial25b70d82's6420-byte whole example/fence pair was correctly identical, as the preserved initial source check records. The FALSE scope claim belongs to correction01's pre35d12584-byte normalized proof copy while its ACTUAL fence was12585 bytes. The later same-C1 one-LF renewal corrected that actual fence and freshly supplied full-byte proof before35d. Preserve the original report sentence as history with this explicit correction; do not reassign the failure to the correct initial candidate.
+
+
+## CDC independent corrected-candidate review custody and capture preflight
+
+Root committed released seven-record packet ddeffd4947f841f9d9949b50ffb8df2fbf4344ea and explicitly transferred SOLE independent native/build/test/loader/stage/outside/capture review custody to selected CDC on committed clean S99381c6b; CC fully released/no other native owner. All six rows remain OPEN. CDC reread the COMPLETE prepared verify.py1–140/141–EOF before first execution. Its complete raw byte-regex, actual dynamic inventory, explicit pinned child env/cwd, all-source SAME-path strip and awaited finally normal restoration, stage full graph/declarations/exact README/MIT and NEW outside sole-public map are present. The prior bcca511a runner was unexecuted; this private capture adds explicit before/after authored-input hashes and post-loader full raw consumer-copy comparisons to fulfill the unchanged-input proof. AST parsed, no product/SDK change; no native run has occurred at this receipt. Current runner bytes/SHA are 13498/a04756e8f2de0b4d8340e7910dad02121e24024a7a64c75e7e95a88972c7d39b. Actual captures will remain in its existing unique temp directory. No source repair or acceptance inferred; whole Arc02 remains active.
+
+
+## CDC independent current-candidate completed proof and release
+
+Actual summary generated from all290 events/log hashes, original outputs and all mode/stage/raw tables, not hand-copied counters. Capture: /private/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-arc02-s03-cdc-review-x6itg31p; independent-summary.json SHA5da211e64232ab49f91a6086c0c483e6b43ba9aae8942f6613cf24a4bbc65058. Complete verifier body was read before execution, source/capture-only input checks added before first native command, and all native children used pinned T99/explicit cwd/environment. No failed native command in this independent pass.
+
+```json
+{
+  "source_pin": "99381c6bc2696e5125a86c4ef965b7a9af4d3d14",
+  "commands": 290,
+  "command_failures": 0,
+  "all_log_hashes_verified": true,
+  "suites": {
+    "tests-normal": {
+      "passed": 210,
+      "failed": 0,
+      "exit": 0
+    },
+    "tests-stripped": {
+      "passed": 210,
+      "failed": 0,
+      "exit": 0
+    },
+    "tests-restored": {
+      "passed": 210,
+      "failed": 0,
+      "exit": 0
+    }
+  },
+  "docs": {
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "compile_only": true
+  },
+  "static_population": 53,
+  "static_commands_each": 53,
+  "runtime_fences": 11,
+  "examples": 10,
+  "mode_sources": 23,
+  "mode_hashes_equal_before_after": true,
+  "normal_restore_exact": true,
+  "authored_input_identities_unchanged": true,
+  "raw_consumer_inputs_unchanged": {
+    "/private/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-arc02-s03-cdc-review-x6itg31p/normal-fence-consumer/main.lykn": true,
+    "/private/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-arc02-s03-cdc-review-x6itg31p/staged-consumer/example.lykn": true,
+    "/private/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-arc02-s03-cdc-review-x6itg31p/staged-consumer/readme.lykn": true
+  },
+  "raw_scope": {
+    "scope": "exact RAW example and fence interior including final LF",
+    "example_bytes": 12584,
+    "example_lf": 488,
+    "example_sha256": "36f4c6f7c3ea8efaa56fbc6930bf7efa6553033126efd148f4db423e458f35bc",
+    "fence_bytes": 12584,
+    "fence_sha256": "36f4c6f7c3ea8efaa56fbc6930bf7efa6553033126efd148f4db423e458f35bc",
+    "raw_triple_bytes": 12600,
+    "raw_triple_sha256": "91d960beeba36d2e590c0fe554a0364f1147cbb4dd3224e8a87b4fcc5088dfad",
+    "all_fences": 15,
+    "normal_consumer": "/private/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-arc02-s03-cdc-review-x6itg31p/normal-fence-consumer"
+  },
+  "stage_files": 51,
+  "stage_js": 23,
+  "full_forwarders": 23,
+  "stage_edges": 97,
+  "stage_unchanged_after_outside": true,
+  "outside_public_map": {
+    "imports": {
+      "music-theory": "/Users/oubiwann/lab/lykn/music-theory/.worktrees/release-0.1.x/target/lykn/dist/music-theory/mod.js"
+    }
+  },
+  "outside_commands": 4,
+  "complete": {
+    "source_head": "99381c6bc2696e5125a86c4ef965b7a9af4d3d14",
+    "package_count": 23,
+    "test_files": 20,
+    "examples": 10,
+    "stage_js": 23,
+    "stage_declarations": 23,
+    "stage_edges": 97,
+    "stage_consumer": "/private/var/folders/_j/0spgkqmj781_drg31_1tzgtr0000gn/T/lykn-arc02-s03-cdc-review-x6itg31p/staged-consumer",
+    "custody": "CDC review only; release must be explicit separately"
+  },
+  "source_population_counts": {
+    "package": 23,
+    "test": 20,
+    "examples": 10
+  },
+  "static_command_counts": {
+    "check": 53,
+    "fmt": 53,
+    "lint": 53
+  }
+}
+```
+
+All six original rows independently ACCEPTED/DONE at99381c6b after current static review and reproduced floor; actual cdc-retrospective.md supplied. Full original-row/artifact/silent-drop/later-owner/bubble-up verdict is in cdc-verification.md. Native process37996 exited0, all children awaited; ALL source/native/build/test/loader/stage/outside/capture custody FULLY RELEASED/no owned process, all23 normal outputs exact baseline/stage. No product repair. A01/A02/A03 DONE; A04–A06/project9 OPEN pending actual assembly/new fresh final gate. Existing N01/forwarder/host limitations remain. Root Git/setup; CDC completes only P close records now.

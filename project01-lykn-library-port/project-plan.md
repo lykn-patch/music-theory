@@ -1,7 +1,7 @@
 ---
 project: project01-lykn-library-port
 status: active
-version: 1.25
+version: 1.26
 planned-release: 0.1.0
 depends-on: []
 blocks: []
@@ -39,7 +39,7 @@ The sequence is a design proposal. Stable arc IDs name ownership, not a requirem
 | Arc | Useful capability and destination | Required accepted inputs | State |
 | --- | --- | --- | --- |
 | 01 core-theory | Importable Lykn package: spelled pitch/register/signed sound, intervals, chords/scales, parsing, realization and formatting | Current 0.6 toolchain/guides reconciled; core error/ownership/encoding design | CLOSED; all seven children accepted, source1c1b410; actual composition/map/retro and NEW fresh final gate ACCEPTde5de881, formal close complete |
-| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | ACTIVE; Slice01 historical acceptance preserved and affected A01 revalidated; Slice02 independently ACCEPTED at4c590b7b/all6 DONE with actual retrospective. A01/A02 DONE; Slice03/composition/NEW fresh gate/formal arc close OPEN |
+| 02 oth-representations | Explicit PC sets, selected stacks, finite voicings, scientific roots and checked bidirectional fibers in both perspectives | Arc01 numeric/error/representation foundation; no dependency on chord-analysis labels | ACTIVE; all THREE children independently accepted through99381c6b with actual CDC retrospectives; current A01/A02/A03 DONE. Actual A04 method/trait map, A05 coupled composition, A06 NEW separate fresh final gate/formal Arc02 close remain OPEN |
 | 03 set-and-harmonic-analysis | All-cardinality set class/Forte subset, diatonic context, pivots, Roman/secondary labels and P/R/L transformations | Arc01 pitches, intervals, chords and scales | Roadmap only |
 | 04 oth-geometry-and-metadata | Canonical graph, T/I orbits, BFS/geodesics/centrality, cyclic modes, named parent scales, regions/pathways and finite verifiers | Arc02 set/stack/fiber contracts; Arc03 set class and Arc01 scales for metadata | Roadmap only |
 | 05 assignment-and-harmonization | Exact generic voice assignment, finite ranked OTH melody progressions and functional views, figured bass and bounded counterpoint | Arc01 symbolic notes; Arc02 physical voices; bounded Arc04 graph/orbit/region inputs for harmonization | Roadmap only |
@@ -342,3 +342,12 @@ Initial Slice02 candidate c638777 independently RETURN reveals caller-array hook
 Slice02 finite carriers/scientific roots and current affected Slice01 dependencies are independently ACCEPTED at4c590b7b, all6 child rows DONE, actual CDC retrospective complete. Exact independent full normal/stripped/restored189/0,49-file static gates, docs11/0skip,22 same-path restoration, RAW whole tasks and NEW staged public-only consumer support the bounded increment; source/notes/method/wire/teaching reconciliation has no silent drop. Arc A01/A02 DONE; A03–A06 and all9 project rows OPEN. No structural plan change is required. Continue the already authorized whole Arc02 through Slice03, actual composition and NEW separate fresh selected final review/formal close. N01 metadata, no proved typed facade/Bitwig/registry, Arc04 graph/neighbors/orbit methods and Arc05 assignment remain at their owners. All native custody fully released/no owned process; Root retains Git/setup.
 
 - 2026-12-14 v1.25 — Independent Slice02 close/actual retrospective and current A01 revalidation; current roadmap concordant, no higher-scale acceptance inferred.
+
+
+## Accepted Arc02 child03 continuation — 2026-12-14 v1.26
+
+Slice03 cyclic scales/finite fibers/passive vocabulary and complete owned wires/teaching are independently accepted at99381c6b with all6 rows DONE, actual290-command current floor and actual CDC retrospective. All three Arc02 children are now accepted; A01/A02/A03 DONE, A04–A06 OPEN until actual24-input/method/trait reconciliation, coupled public composition, NEW separate fresh selected final gate and formal arc close/retrospective. This changes current roadmap state, not architecture/scope/decomposition or any original criterion. All NINE project rows and later arcs remain OPEN; no Arc03/Main/remote/publication authority follows. N01/forwarding declarations/no-proved-typed-facade and actual sibling host witness remain their later owners. Root Git/setup; all source/native/capture custody released/no owned process.
+
+Current guide applicability is bounded: Operator-requested installed framework3.2/current-guide comparison informed this correction; required relevant language bodies are b247 with later cd99 observations qualified separately, while immutable compiler/runtime T99 is unchanged. Historical initial pending-merge passages above retain their old cutoff; no whole-book/merge-completion or moving-compiler claim follows this limited comparison.
+
+- 2026-12-14 v1.26 — Arc02 Slice03 independently accepted; roadmap explicitly keeps actual arc composition/method map/new fresh gate OPEN before whole-arc close.

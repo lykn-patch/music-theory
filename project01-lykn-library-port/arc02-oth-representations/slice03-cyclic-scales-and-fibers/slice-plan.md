@@ -1,6 +1,6 @@
 # Slice03 — cyclic scales and checked finite fibers
 
-Current status: correction02 candidate99381c6b is committed/unaccepted; ALL source/native and four P close records FULLY released/no process. Complete CDC committed static review resolves all four R02-E cells and finds no remaining contract gap. All six rows OPEN; full independent current-candidate native proof/actual retrospective await Root combined record commit and explicit sole review grant. No source writer, product repair or next intake; whole Arc02 endpoint unchanged.
+Current status: independently ACCEPTED at source99381c6b after complete current290-command floor and actual CDC retrospective; all SIX original rows DONE. All source/native/capture and doer records FULLY released/no process, outputs NORMAL. Root formal P close commit pending. ArcA01/A02/A03 DONE; A04–A06/project9 OPEN through actual composition/method map/NEW separate fresh final gate/formal Arc02 close. No Arc03 or publication authority.
 
 ## Useful increment and exact scope
 
@@ -191,3 +191,8 @@ The four ownership cells now observe caller record mutability, field identity, o
 Actual current C2 handoff: SAME CC FULLY RELEASED all four P-only records/no owned process. CDC read complete released report/ledger deltas, own plan close addition and execution's actual P-only release; source candidate99381c6b remains unaccepted with complete static requirements resolved. All source/native custody remains released; independent complete current-candidate floor awaits Root combined packet commit and explicit sole review transfer. All six statuses OPEN. No extra intake, product edit or native command is needed before that transfer.
 
 Factual close-record qualification: the C2 report sentence “earlier full-raw claim at25b70d82 was false” misattributes the failed scope. Initial25b70d82's6420-byte whole example/fence pair was correctly identical, as the preserved initial source check records. The FALSE scope claim belongs to correction01's pre35d12584-byte normalized proof copy while its ACTUAL fence was12585 bytes. The later same-C1 one-LF renewal corrected that actual fence and freshly supplied full-byte proof before35d. Preserve the original report sentence as history with this explicit correction; do not reassign the failure to the correct initial candidate.
+
+
+## Actual independent acceptance and close readiness — 2026-12-14
+
+All six original rows DONE at99381c6b after complete static review, actual290-command native floor and actual cdc-retrospective.md. See cdc-verification.md full original-row/verifier/scope/artifact/later-owner walk and execution generated independent-summary. Nothing is deferred/no-op or silently dropped. No architecture/decomposition/criterion/model change is needed; current header/ledger/parent roadmap now record the accepted useful increment. All source/native/capture custody FULLY released/no process, all23 outputs restored NORMAL and exact stage; Root formal scoped planning close commit pending. Actual Arc02 composition/method map and NEW separate fresh final gate remain required before arc acceptance.
