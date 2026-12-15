@@ -29,3 +29,16 @@ Current CDC correction01 disposition: RETURN at35d3a107; see cdc-verification.md
 
 
 Correction02/refinement2of5 PREPARED after Root lifted the framework/guide HOLD: exact TWO focused tests/four existing R02-E ownership cells, no code/runtime fault. Current source35d remains RETURN; all six original Status cells OPEN and first-five fields fixed. Current guide/body identity and pinned-toolchain compatibility, CDC worked recommendation/CC contract-preserving judgment and concrete pre-mutation discriminators are in the appended design/own plan/preserved iteration02. No dispatch/source-native grant or acceptance floor yet; complete corrected proof/independent review/actual retrospective and whole-arc gates remain binding.
+
+## Correction02 evidence and notes at 99381c6b
+
+The six original Status cells remain OPEN and first five fields unchanged. These are doer proposals awaiting independent review.
+
+| ID | Evidence | Notes |
+|---|---|---|
+| S01 | Execution A/C/E/G/I and correction02 four-cell audit. | Proposed done. Reconcile full scale/cache, equality/key, copies and passive vocabulary. Production unchanged. |
+| S02 | Execution A/B/F and protected 495/228 oracles. | Proposed done. Check root+three moves, separate fourth action, exact tuples/costs and direct repeated-PC L1 0/48. |
+| S03 | Execution C/D/E/G/H/I plus four-cell source audit at test model 1000–1027, 1045–1081, 1120–1151 and wire 309–329. | Proposed done. Check post-call own fields/identity/mutability and pre-mutation quartal tuple, full errors and hooks. |
+| S04 | Closing report method mapping and execution full-raw identity. | Proposed done. Reconcile cumulative allowlist, protected bodies, all 15 triples and whole teaching task. |
+| S05 | `/tmp/lykn-oth-s03-correction02-refinement2of5/` normal, samepath and stage-outside logs, five maps and identities. | Proposed done on doer evidence. Reproduce independently, including 208 commands, 210 tests, docs12, 79 mode commands and 23 restored outputs. |
+| S06 | Execution full release/exact-two request, Root pin and separate P-only close. | Proposed handoff ready. Independent row, artifact, silent-drop and method reconciliation, actual retrospective and bubble-up remain open. |

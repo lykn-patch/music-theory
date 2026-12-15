@@ -1022,3 +1022,68 @@ Current data guards independently confirm clean S35d3a107/Rb5fc62a/index-empty, 
 Later guide observation is Root-attributed: Root read COMPLETE b247→cd99f102 six-guide deltas (00/03/05/06/SKILL function-tail try/finalizer settled-return/check-order;15 native new/lint/no-method-on-expression/test staging/externalroot/collision/docs details). CC's four differing files are within its NINE-file audit, not a conflicting total-delta count. None of the four assertion cells uses those features. Required b247 bodies and immutable T99 remain the assignment authority; no prompt amendment, repin, sibling edit, new console package or moving-target intake restart. CDC does not claim to have independently read those six later full deltas from Root's report.
 
 Exact FOUR P paths ready: own slice-plan.md, existing artifacts/execution.md, arc-plan.md and arc ledger.md. Request Root scoped commit, then SEPARATE explicit sole S/native/build/test/loader/stage/outside/execution transfer to SAME selected Luna6/high oth_fiber_cc for preserved09bfb3bc/5926a452 correction02/refinement2of5, exact TWO tests. All custody currently released/no process, all own6/A03–A06/project9 OPEN and A01/A02 DONE. No source grant or acceptance is implied by concordance. Whole Arc02 remains active through accepted03/actual retrospective, actual arc composition/method map, NEW separate fresh final gate and formal close.
+
+### Correction02 actual source grant receipt
+
+Root committed the qualified intake at P cb51fbb219c5a347a418925e066e4a1fa79b8f76 and immediately confirmed S 35d3a10790e2ae9758bd9c1803e580a4a0efb1ba clean with empty index. Root explicitly transferred sole source/native/build/test/loader/stage/outside/capture/execution custody to this same Luna6/high CC for correction02/refinement2of5, limited to test/oth_fiber_test.lykn and test/oth_fiber_wire_test.lykn. Receipt appended before dependent work. Root retains Git/setup; separate P-only close requires later source pin and grant. All six statuses remain OPEN.
+
+### Correction02 actual pre-gate source and four-cell audit
+
+After receipt, edited only the two test files and applied pinned formatter output. Inspected final source at test/oth_fiber_test.lykn 1000–1027, 1045–1081, 1082–1151 and test/oth_fiber_wire_test.lykn 291–329. The formatter changed layout of the model and quartal object initializers. The actual candidate audit precedes the full native floor.
+
+Model: after chord-scale-equal? on the same mutable-model, 1055–1081 requires unfrozen record, own tag/pcs/steps/extra, tag ChordScale, identical original pcs and steps references, extra model-caller, indexed [0,2,7,9] and [2,5,2,3], unfrozen arrays and hits0. Structural equality alone misses equal-content field replacement.
+
+Generic physical: after projection, t1, t-minus1, cycle and L1, 1000–1013 checks the original indexed [48,55,62,69], own tag/pitches/extra, identical pitches, tag VoicedChord and extra caller before deliberate mutation. 1013–1027 retains caller [0,55,62,69], detached root [48,55,62,69], unfrozen inputs and hits0. A pre-call snapshot alone misses mutation during calls.
+
+Quartal: after both directions, cycle, costs [12,12,12,36] and member freezing, 1120–1139 requires unfrozen record/array, own tag/pitches/extra, tag QuartalVoicedChord, original pitches identity, extra quartal-caller, and indexed [48,55,62,69] immediately before deliberate slot0 mutation. 1140–1151 retains detached root [48,55,62,69], caller [0,55,62,69] and hits0. A post-mutation-only snapshot could conceal a first-slot change.
+
+Wire: after chord-scale-equal? and encode-chord-scale's exact canonical JSON, 309–329 requires unfrozen scale, own tag/pcs/steps/extra/toJSON, tag ChordScale, original pcs and steps references, extra true and identical blocked toJSON, hits0, unfrozen arrays and indexed [0,2,7,9] and [2,5,2,3]. The hook is never invoked. Comparing scale to itself cannot prove its fields remain the same objects.
+
+Fresh machine identity report /tmp/lykn-oth-s03-correction02-refinement2of5/raw-identity-renewal.json compares all six prior product identities and finds exactly the two tests changed. README remains byte-identical, so all 15 complete triples remain unchanged. Full byte-regex fence equals whole example, 12584 bytes/488 LF. No production, public consumer, teaching, algorithm or oracle change. Prior incomplete ownership audit remains historical. Fresh focused and full native proof follows this audit.
+
+### Correction02 completed current-byte floor and full release
+
+Focused pair 20/0 and whole public example check/run passed after the four-cell audit. Fresh normal floor 208 commands, 210 tests/0, docs 12/0, all 11 runnable full README fences and 10 examples, both whole RAW tasks checked and run. The prior four unused-binding warnings in the task remain emitted observations of consumed bindings. Fresh same-path floor 79 commands, 23/23 stripped outputs unchanged after loaders and 23/23 normal restored equal to baseline before and after loaders. Each actual source was stripped to its normal path; awaited finally restored ALL normal sources and retested the suite and both raw tasks. Dist and fresh outside check/run followed restoration. Stage 23 JS/23 full declarations/51 files, 97 resolved edges, exact README and MIT. Both outside raw tasks passed through the sole staged public mapping. All 292 recorded normal/mode/stage-outside events and focused streams verified against their lossless files; source/normal/stage/outside identities unchanged. No source, loader or capture process remains.
+
+Machine-generated capture identities follow. All paths are relative to /tmp/lykn-oth-s03-correction02-refinement2of5.
+
+| Capture | Bytes | SHA256 |
+|---|---:|---|
+| capture_raw_tasks.py | 3761 | f72b63a6a222a574930de6974d622cc5dcfb09163c93c0a152b2eb7b5133882b |
+| run_normal.py | 3750 | 3369e6c8bf3bd05ba16d299a680b4eba9ea58168c6ee9054dbf35f6876603554 |
+| run_modes.py | 4533 | 1487d7b222020c0b4627153116976cce385fb4923a914c50ebaea5ab7182836f |
+| run_stage_outside.py | 6056 | 968b14efcfce6c600ec5b9c761d7aac2498972d609cc1c2fac5dd8eef851ad2b |
+| raw-identity-renewal.json | 1930 | 5a5ee163e5d0eb573079a13bb211410b25637e703f7b35dec381a08e9ea854e5 |
+| focused-events.json | 1853 | ea1b98426a7473d78e99cb5482bd30da98f5f7b9a094637e9409df5f7027e45e |
+| inventory.json | 2591 | bff31f9042640bcc3c900fbe2d5526b35d03cd04736d5efbc85069fe1302a7a6 |
+| normal/summary.json | 273 | a02ffd952b46da5144af6b3e3ce3397acd75d4f6302556ec936423b450ec001f |
+| normal/events.jsonl | 146122 | 5f654c3e4b033241b54461ab474d90dcc586553e76034e7a8b188b547624349e |
+| samepath/summary.json | 433 | 5ad8acde54e352fca74ec30bc81a67eb2f744bbe646165e0d8cd63ad5f51128f |
+| samepath/events.jsonl | 67634 | 087a519ccb6ffa17860bd86d0b5888f04f9e07d4d045e2d2e9162c642185830b |
+| samepath/baseline-normal.json | 6673 | d3848cace1162e2b8801a9e84294370e1737dad23b07f7726c1be1efec9dded9 |
+| samepath/strip-before-loaders.json | 6663 | 3b30b07270d61cf4473769d72b8825dcfaec0c4c299929f3934c5c64b6bcf968 |
+| samepath/strip-after-loaders.json | 6663 | 3b30b07270d61cf4473769d72b8825dcfaec0c4c299929f3934c5c64b6bcf968 |
+| samepath/normal-restored-before-loaders.json | 6673 | d3848cace1162e2b8801a9e84294370e1737dad23b07f7726c1be1efec9dded9 |
+| samepath/normal-restored-after-loaders.json | 6673 | d3848cace1162e2b8801a9e84294370e1737dad23b07f7726c1be1efec9dded9 |
+| stage-outside/summary.json | 683 | bf3cb1f8ae9da4026475df8131aa3195a9b8f35d1edf6d2c4d06196655351f44 |
+| stage-outside/events.json | 3643 | 295b1d324bc037a33b5467dde0584aced88cddff3033151523182a2440d8230e |
+| stage-outside/stage-report.json | 17740 | 6ac8c81de1b80ab81fd61127cc22812944b08c5abf2f5567009d5dbb303d9977 |
+| stage-outside/stage-graph.json | 21654 | a9a304748152e797d75410f214543e085783bbf07d6b6bb041d7df668c23afba |
+| stage-outside/stage-declarations-full.txt | 1431 | 6daafea0d83ccad3f10d1868d991f9801fa4748159cf9191d57ef6fdf5ce16a5 |
+| stage-outside/identity-before.json | 12082 | 3cf7fc3ce28736bc90aec0bd460bb6ddad6e818806d8abd48ac9b8a270f2994f |
+| stage-outside/identity-after.json | 12082 | 3cf7fc3ce28736bc90aec0bd460bb6ddad6e818806d8abd48ac9b8a270f2994f |
+
+FULLY RELEASE all source/native/build/test/loader/stage/outside/capture/execution custody, with no owned process. Request Root commit exactly test/oth_fiber_test.lykn and test/oth_fiber_wire_test.lykn as the correction02 candidate BEFORE any Root commit. No independent acceptance is claimed. Separate P-only close requires the subsequent source pin and explicit grant. All six rows remain OPEN.
+
+### Correction02 actual P-only closeout
+
+Root committed exact two tests at clean unaccepted S `99381c6bc2696e5125a86c4ef965b7a9af4d3d14` after the preceding full release and exact-two request. Root reports four-cell/token preservation, other-product protection, 15 raw fence triples, whole raw12584 and stage/declarations/README/MIT data checks. These are Root checks and doer evidence, not independent acceptance.
+
+The current four-cell audit preceded focused20/0, normal208 commands/210 tests/0 and docs12/0, modes79 commands with all23 normal outputs restored and equal, then stage and new outside proof. The current machine capture table above identifies the full logs, five maps and raw identities. Prior clipped guide reads and later bounded recovery retain their actual timing. The old full-raw claim and incomplete earlier ownership audit remain retracted at their actual cutoffs.
+
+This P-only proposal preserves all six OPEN statuses and first-five fields. The closing report and ledger map all six rows, artifact scope, method owners, silent-drop checks and bubble-ups. CDC independent committed review, full floor and actual retrospective remain pending. FULLY RELEASE all four P records with no owned process. Root may commit the exact four closeout records. No source/native or Git custody was taken during this closeout.
+
+
+Actual current C2 handoff: SAME CC FULLY RELEASED all four P-only records/no owned process. CDC read complete released report/ledger deltas, own plan close addition and execution's actual P-only release; source candidate99381c6b remains unaccepted with complete static requirements resolved. All source/native custody remains released; independent complete current-candidate floor awaits Root combined packet commit and explicit sole review transfer. All six statuses OPEN. No extra intake, product edit or native command is needed before that transfer.
+
+Factual close-record qualification: the C2 report sentence “earlier full-raw claim at25b70d82 was false” misattributes the failed scope. Initial25b70d82's6420-byte whole example/fence pair was correctly identical, as the preserved initial source check records. The FALSE scope claim belongs to correction01's pre35d12584-byte normalized proof copy while its ACTUAL fence was12585 bytes. The later same-C1 one-LF renewal corrected that actual fence and freshly supplied full-byte proof before35d. Preserve the original report sentence as history with this explicit correction; do not reassign the failure to the correct initial candidate.

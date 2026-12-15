@@ -73,3 +73,35 @@ Slice03 supplies the checked cyclic scale, finite physical actions and passive f
 ## Actual correction01 closeout release and subsequent CDC disposition
 
 The earlier “P-only closeout is now active” sentence records the proposal's earlier cutoff. The doer subsequently FULLY RELEASED all four P records/no owned process. CDC read the complete actual closeout deltas, including execution478–EOF and the recovered clipped audit paragraph. At35d3a107 independent complete static review is RETURN: R01/R03 and all other R02 cells are resolved, but the issued caller RECORD ownership proof still omits explicit ChordScale record mutability/field-reference/extra checks and complete quartal post-call/pre-deliberate-mutation snapshot. See cdc-verification.md for exact contexts and all-six original-row verdict. This is missing proof, not an established runtime fault. All six statuses remain OPEN; independent acceptance/native floor/actual retrospective remain pending. Root approved ONLY the two focused tests for correction02, while new Operator steering HOLDS authoring/issuing that prompt pending Root's actual framework/recent-guide comparison. No source/native grant or next prompt exists.
+
+## Correction02 proposed close at 99381c6b
+
+Root committed exactly the two focused test files at `99381c6bc2696e5125a86c4ef965b7a9af4d3d14`, clean/index empty after full release and the exact-two request. Root reports the four cells, token preservation, protected other products, 15 full fence triples, raw task equality, stage/normal23, full declarations and README/MIT verified as data checks. This is an unaccepted candidate. All six original statuses remain OPEN.
+
+| Row | Current doer proposal | Independent review |
+|---|---|---|
+| S01 | Proposed done. Production remains the corrected canonical four-slot scale, full cache, owned frozen copies, Eq/key and passive FiberClass with both wire forms. No production change in correction02. | Reconcile committed representation and traits. |
+| S02 | Proposed done. Existing independent 495/228 oracles retain full tuples, errors, directional cycles and costs. Root plus THREE moves; separate fourth action may fail. Direct repeated-PC L1 self0/paired48. | Verify full source and oracle independence. |
+| S03 | Proposed done. The four corrected ownership cells in execution check model and wire record mutability, own fields and references, generic pitches identity and quartal post-call/pre-mutation complete tuple. Preserve full numeric and strict wire matrices and zero hooks. | Reconcile actual assertions and all error channels. TypeError wording is not promised. |
+| S04 | Proposed done. The cumulative delivery retains named facade, consumer, full teaching task and all 15 raw triples. Actual new fence equals whole example, 12584 B/488 LF, SHA256 `36f4c6f7c3ea8efaa56fbc6930bf7efa6553033126efd148f4db423e458f35bc`. | Review cumulative eight-path delivery and later scoped deltas, protected helper bodies and method ownership. |
+| S05 | Proposed done on doer evidence. Fresh normal 208 commands/0 failures, 210 tests/0 and docs 12/0; mode 79 commands, five 23-source maps and exact normal restoration; stage 23 JS/23 full declarations/51 files/97 resolved edges, exact README/MIT, new outside four checks/runs successful. | Independently reproduce current committed bytes and full floor. |
+| S06 | Handoff proposed. Full release and exact-two request preceded Root commit. Execution preserves actual guide recovery, raw-scope retraction, failed attempts, late audit and subsequent correction. | Independent row/artifact/silent-drop reconciliation, actual CDC retrospective and bubble-up remain pending. |
+
+### Scope and method accounting
+
+The source method mapping remains as in the prior proposal. `make-chord-scale` and frozen pcs/steps implement construction and views; equality, hash/key and strict map/sequence Serde adaptations retain distinct contracts. `voiced-chord-to-chord-scale`, t1/t-minus1, inversion-cycle and l1-distance map the physical methods. Quartal directions, cycle and costs map their source wrappers. FiberClass supplies passive values and both wire forms. The existing PC projection stays separate. No additional Ord/Display or host claim is made.
+
+Only two test files changed in correction02. All production, public consumer, example, README and old helper/test bodies remain protected. The earlier full-raw claim at25b70d82 was false, and the old normalized proof did not establish full fence identity. The correction01 one-LF repair and fresh full-byte extraction/proof establish only the corrected scope. The current correction adds ownership assertions without altering that scope.
+
+### Artifacts, silent drops and bubble-up
+
+`artifacts/execution.md` holds the full chronology, four-cell pre-gate audit, machine identities and release. Current lossless captures are under `/tmp/lykn-oth-s03-correction02-refinement2of5/`, with focused-events, normal/events, samepath/events and five hash maps, stage-outside report/graph/declarations/events and before/after identities. The new public-only consumer is `/tmp/lykn-oth-s03-correction02-refinement2of5-consumer`. These are doer results. Earlier parser, lint, oracle, checker, scope and harness failures and their actual recovery order remain in execution. Four task warnings concern consumed bindings.
+
+All six rows have proposals above, with none silently deferred. Arc04 retains graph/neighbors/orbits/classification and reversal verification; Arc05 generic assignment; P06/Arc06 N01 metadata and forwarding/typed-facade limits. Bitwig host evidence remains sibling-owned, and registry/publication/release remain external. No arc-plan change is proposed. Independent review and actual retrospective, arc composition, a new separate fresh final gate and formal close remain required.
+
+The separate P-only close is active at this cutoff. It ends with full release of these four records.
+
+
+Actual current C2 handoff: SAME CC FULLY RELEASED all four P-only records/no owned process. CDC read complete released report/ledger deltas, own plan close addition and execution's actual P-only release; source candidate99381c6b remains unaccepted with complete static requirements resolved. All source/native custody remains released; independent complete current-candidate floor awaits Root combined packet commit and explicit sole review transfer. All six statuses OPEN. No extra intake, product edit or native command is needed before that transfer.
+
+Factual close-record qualification: the C2 report sentence “earlier full-raw claim at25b70d82 was false” misattributes the failed scope. Initial25b70d82's6420-byte whole example/fence pair was correctly identical, as the preserved initial source check records. The FALSE scope claim belongs to correction01's pre35d12584-byte normalized proof copy while its ACTUAL fence was12585 bytes. The later same-C1 one-LF renewal corrected that actual fence and freshly supplied full-byte proof before35d. Preserve the original report sentence as history with this explicit correction; do not reassign the failure to the correct initial candidate.
