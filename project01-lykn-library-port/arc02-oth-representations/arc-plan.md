@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.24
+version: 1.25
 depends-on: [arc01-core-theory]
 ---
 
@@ -212,3 +212,12 @@ All six original Slice03 rows DONE at source99381c6b after complete static revie
 After Root formal child03 close42327a86, selected CDC assembled canonical artifacts/oth-capability-map.md, WHOLE oth-composition.lykn and execution.md plus provisional closing-report.md. ALL24/13production11test inputs and complete methods/traits/errors/wires/aliases/later owners are reconciled as assembler proposal. Actual coupled raw task879LF/22719B/d4799bf6 passes86 native commands/all0, full210 eachmode, ALL23 same-path normal/strip/awaited finally-normal/post-loader hashes, stage23JS/23forwarders/51files/97edges and NEW sole-public-map outside check+run. Retained independent child evidence keeps original scope/revision; no duplicated unrelated floors or product edits. A01–A03 DONE; A04/A05/A06 all OPEN/proposed until Root commits ACTUAL assembly and obtains NEW fork-none selected Sol6.1/high independent final gate. No selfacceptance or final-success account is prewritten. Required cdc-retrospective.md analyses completed child histories and actual86-command assembly with NEW fresh final gate explicitly PENDING; factual final outcome remains to append. All custody FULLY released/no process, normal outputs exact. Whole Arc02 remains active through actual fresh findings/retro/bubble-up/formal close, no Arc03.
 
 - 2026-12-14 v1.24 — Actual assembled map/task/current-scale proof ready for NEW fresh gate; all composition/final rows remain OPEN, no architecture/decomposition/criterion change.
+
+
+## Fresh final RETURN and bounded map correction — 2026-12-15 v1.25
+
+Fresh separate Sol6.1/high review of actual assembly df3e0faa is committed in cdc-verification.md at planning b19c53de. It returns exactly R01: the capability-map quartal/conversion row incorrectly described pc-chord-quartal-intervals as independent Q4. The original binding, R conversion5–13, current source747–759, README2173 and all495 expected-paired assertions agree selected-QUINTAL-DUAL. Root explicitly grants CDC only the six current arc map/execution/plan/ledger/report/retrospective records; no product/task/test/verification/native/Git authority. This corrects map accuracy, not design, criteria, decomposition or musical behavior. The corrected map/delta still requires the SAME fresh reviewer after Root commit; no selfacceptance.
+
+A05 is independently ACCEPTED by the fresh85-command proof at ORIGINAL assemblydf3/source993/taskd479/T99 scope: all210 tests eachmode, ALL23 same-path normal restoration/posthash, complete stage and NEW whole-raw public-only outside consumer. The six nonexecutable record corrections cannot alter its execution inputs; retain that actual evidence without relabeling it fresh after the patch or rerunning native. Ledger statuses remain done,done,done,open,open,open as explicitly scoped for this correction; Evidence/Notes state the actual A05 independent result pending formal reconciliation. A04/A06/fixed gate/formal close remain OPEN. No native owner or process; source993 and whole879LF/22719B/d479 task remain protected.
+
+- 2026-12-15 v1.25 — Actual fresh map-only RETURN, independent A05 retained at original scope, bounded six-record policy correction proposed for independent delta review. No product or executable change.
