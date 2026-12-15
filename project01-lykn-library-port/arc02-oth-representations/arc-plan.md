@@ -1,11 +1,13 @@
 ---
 arc: arc02-oth-representations
-status: active
-version: 1.25
+status: closed
+version: 1.26
 depends-on: [arc01-core-theory]
 ---
 
 # OTH sets, stacks and finite physical fibers
+
+Current state — CLOSED, 2026-12-15. All three children/all18 child rows and all SIX arc rows DONE after NEW separate fresh gate ACCEPT8ed1c9ad, corrected map4e3665d7 and actual factual close/retrospective/project bubble-up. Source99381c6b/taskd479/T99 unchanged. Dated proposal/RETURN/pending passages below retain their earlier scope; current final section governs. No next arc is opened.
 
 ## Capability and organizing idea
 
@@ -25,9 +27,9 @@ Initial CC PhaseI is source/native READ-ONLY; only the existing owning `artifact
 
 | Slice | Useful increment and destination | Depends on | State |
 |---|---|---|---|
-| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | Historical303abe acceptance intact; current affected dependency revalidation independently ACCEPTED at4c590b7b; A01 DONE |
+| 01 sets-and-stacks | Checked PcChord/PcStack and raw quintal/quartal interval tuples; explicit selection/duality/conversion/rendering, structural equality/order/key adapters, owned wires/errors and complete public teaching | Accepted Arc01 reader/result/package; current slice design | CLOSED; historical303abe acceptance intact, current affected dependency revalidation independently ACCEPTED at4c590b7b; all6 child rows/A01 DONE |
 | 02 finite-voicings-and-roots | Generic ascending finite MIDI carrier, quartal marker, projection/directional views, native fourth constructors and signed scientific selected roots; owned wires/errors and public task | Accepted01 sets/stacks303abe3d | CLOSED; all6 original rows independently ACCEPTED at4c590b7b after correction03, complete native proof and actual CDC retrospective; A02 DONE |
-| 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | CLOSED independently at source99381c6b after correction02, actual290-command current floor and CDC retrospective; all6 original rows DONE/A03 DONE. All custody released/no process. Actual A04 method map/A05 coupled composition/A06 NEW separate fresh final gate remain OPEN |
+| 03 cyclic-scales-and-fibers | Canonical ChordScale/cache checking, every-voice successor/predecessor, full finite cycles and positional L1, quartal opposite-direction wrappers; remaining representation vocabulary/owned wires/errors and public task | Accepted01/02 | CLOSED independently at source99381c6b after correction02, actual290-command current floor and CDC retrospective; all6 original rows DONE/A03 DONE. All custody released/no process. Actual A04 method map/A05 coupled composition/A06 corrected NEW separate fresh final gate now ACCEPTED; arc formally CLOSED after factual close/retro/bubble-up |
 
 Each slice is a usable public increment with tests/docs, its owned serialization and error behavior, not an evidence-only phase. Detailed future trees/prompts are not pre-created. Sizing leaves source/review/refinement headroom; actual growth may justify tracked re-slicing without losing any obligation. Five corrective iterations per slice; preserve initial `cc-prompt.md` and numbered siblings.
 
@@ -221,3 +223,14 @@ Fresh separate Sol6.1/high review of actual assembly df3e0faa is committed in cd
 A05 is independently ACCEPTED by the fresh85-command proof at ORIGINAL assemblydf3/source993/taskd479/T99 scope: all210 tests eachmode, ALL23 same-path normal restoration/posthash, complete stage and NEW whole-raw public-only outside consumer. The six nonexecutable record corrections cannot alter its execution inputs; retain that actual evidence without relabeling it fresh after the patch or rerunning native. Ledger statuses remain done,done,done,open,open,open as explicitly scoped for this correction; Evidence/Notes state the actual A05 independent result pending formal reconciliation. A04/A06/fixed gate/formal close remain OPEN. No native owner or process; source993 and whole879LF/22719B/d479 task remain protected.
 
 - 2026-12-15 v1.25 — Actual fresh map-only RETURN, independent A05 retained at original scope, bounded six-record policy correction proposed for independent delta review. No product or executable change.
+
+
+## Actual corrected fresh gate and formal Arc02 close — 2026-12-15 v1.26
+
+NEW separate reviewer /root/lykn_arc02_fresh_final Sol6.1/high independently ACCEPTS corrected A04 and the Arc02 composition/design gate after reviewing exact-six nonexecutable correction4e3665d7; actual29-line outcome is committed in cdc-verification.md at8ed1c9ad. R01 is CLOSED, no substantive finding remains. A05's85-command proof is retained at ORIGINAL assemblydf3/source993/taskd479/T99 under the reviewer's checked57-input/no-executable-delta rationale; no native replay or relabeling. All23 normal outputs remain restored/equal baseline and stage.
+
+CDC now performs Root's exact-eight P-only formal-close grant: actual factual retrospective outcome, final closing report/original-six-row walk, complete24-input/method/trait/error/wire/later-owner map normalization, artifact inventory and project-plan/ledger bubble-up. All original six arc criteria and18 child rows are DONE; all nine project rows remain OPEN. Actual independent child evidence is retained at its own source/review scope, not inferred from counts or newly relabeled. No new deferral/no-op, dropped method, weakened criterion or architectural/resequencing choice. Arc04 BaseSpace/geometry/classification/reversal/orbit, Arc05 assignment and P06/Arc06 N01/typed-package/host/publication limits retain their explicit owners and re-entry.
+
+Formal current state CLOSED. All source/tests/tasks/independent verification bytes are protected; this exact-eight record change adds no runtime risk and requires no native run. Actual retrospective and execution append the repaired-gate outcome, preserving previous prefixes/history; closing report/map normalize current status while identifying original proposed cutoffs. ALL P/source/native/build/test/loader/stage/outside/capture custody FULLY RELEASED/no owned process. Root performs the scoped final commit/mechanical checks; stop at Arc02, no Arc03/Main/remote/SDK/sibling action.
+
+- 2026-12-15 v1.26 — Actual independent R01 reconciliation ACCEPT and formal original-six-row Arc02 closure, factual retrospective/project bubble-up; no source/task or criterion change.
