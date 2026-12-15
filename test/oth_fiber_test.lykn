@@ -84,7 +84,7 @@
   (bind
     valid
     (obj :tag "VoicedChord" :pitches (array 48 55 62 69) :extra "mutable"))
-  (if (= side "first") (l1-distance value valid) (l1-distance valid value)))
+  (? (= side "first") (l1-distance value valid) (l1-distance valid value)))
 
 (func
   assert-physical-type-error
@@ -170,16 +170,16 @@
     voice
     (array 0 1 2 3)
     (bind x (get xs voice))
-    (bind candidate (cell (if up? (+ x 1) (- x 1))))
+    (bind candidate (cell (? up? (+ x 1) (- x 1))))
     (while
       (not (pcs:includes (% (+ (% (express candidate) 12) 12) 12)))
-      (reset! candidate (+ (express candidate) (if up? 1 -1))))
+      (reset! candidate (+ (express candidate) (? up? 1 -1))))
     (bind y (express candidate))
     (if
       (or (< y 0) (> y 127))
       (if (= (express failed) null) (reset! failed (obj :voice voice :pitch y))))
     (out:push y))
-  (if
+  (?
     (!= (express failed) null)
     (obj :error (express failed))
     (do (out:sort (fn (:number a :number b) (- a b))) (obj :pitches out))))
@@ -214,7 +214,7 @@
                 (get step:pitches 1)
                 (get step:pitches 2)
                 (get step:pitches 3))))))))
-  (if
+  (?
     (!= (express failure) null)
     (obj :error (express failure))
     (obj :pitches cycle)))
@@ -487,13 +487,32 @@
   (is-equal
     (err (t1 repeated))
     (obj :tag "DuplicatePitchClasses" :family "Quintal"))
+  (is-equal
+    (err (t-minus1 repeated))
+    (obj :tag "DuplicatePitchClasses" :family "Quintal"))
+  (is-equal
+    (err (inversion-cycle repeated))
+    (obj :tag "DuplicatePitchClasses" :family "Quintal"))
+  (bind repeated-quartal (ok (make-quartal-voiced-chord (array 0 12 24 36))))
+  (for-of
+    result
+    (array
+      (t-quartal repeated-quartal)
+      (t-quartal-reverse repeated-quartal)
+      (quartal-inversion-cycle repeated-quartal)
+      (quartal-l1-distances repeated-quartal))
+    (is-equal (err result) (obj :tag "DuplicatePitchClasses" :family "Quartal")))
   (is-equal (Object:isFrozen up) true)
   (is-equal (Object:isFrozen (get up 0)) true)
   (is-equal
     (err (t-minus1 (ok (make-voiced-chord (array 0 7 14 21)))))
     (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 0 :pitch -3))
+  (bind upper-boundary (ok (make-voiced-chord (array 120 122 124 126))))
   (is-equal
-    (err (t1 (ok (make-voiced-chord (array 120 122 124 126)))))
+    (err (t1 upper-boundary))
+    (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 3 :pitch 132))
+  (is-equal
+    (err (inversion-cycle upper-boundary))
     (obj :tag "MidiPitchOutOfRange" :family "Quintal" :voice 3 :pitch 132)))
 
 (test
@@ -553,6 +572,24 @@
               (is-equal (pitches d1) expected-down:pitches)
               (is-equal (pitches d2) expected-down2:pitches)
               (is-equal (pitches d3) expected-down3:pitches)
+              (bind u4 (ok (t1 (get up-cycle 3))))
+              (is-equal
+                (pitches u4)
+                (array
+                  (+ (get voicing 0) 12)
+                  (+ (get voicing 1) 12)
+                  (+ (get voicing 2) 12)
+                  (+ (get voicing 3) 12)))
+              (is-equal (l1-distance (get up-cycle 3) u4) 12)
+              (is-equal (l1-distance (get up-cycle 3) (get up-cycle 0)) 36)
+              (bind d4 (ok (t-minus1 d3)))
+              (is-equal
+                (pitches d4)
+                (array
+                  (- (get voicing 0) 12)
+                  (- (get voicing 1) 12)
+                  (- (get voicing 2) 12)
+                  (- (get voicing 3) 12)))
               (bind low-up (oracle-cycle pcs pcs true))
               (bind low-down (oracle-cycle pcs pcs false))
               (bind high (array (+ 116 a) (+ 116 b) (+ 116 c) (+ 116 d)))
@@ -637,6 +674,25 @@
   (is-equal hole-error:field "pcs[3]")
   (is-equal (js:typeof hole-error:value) "undefined")
   (is-equal hole-error:expected "integer 0..255")
+  (for-of
+    slot
+    (array 0 1 2 3)
+    (bind candidate (array 0 1 2 3))
+    (is-equal (Reflect:deleteProperty candidate (template "" slot)) true)
+    (is-equal (Object:hasOwn candidate (template "" slot)) false)
+    (is-equal (get candidate "length") 4)
+    (bind valid (make-chord-scale (array 0 1 2 3)))
+    (is-equal valid:tag "Ok")
+    (is-equal (Object:hasOwn valid "value") true)
+    (is-equal valid:value:tag "ChordScale")
+    (is-equal valid:value:pcs (array 0 1 2 3))
+    (is-equal valid:value:steps (array 1 1 1 9))
+    (bind error (err (make-chord-scale candidate)))
+    (is-equal error:tag "InvalidInput")
+    (is-equal error:field (template "pcs[" slot "]"))
+    (is-equal (js:typeof error:value) "undefined")
+    (is-equal error:expected "integer 0..255"))
+  (bind negative-infinity (Number:parseFloat "-Infinity"))
   (bind
     bad-values
     (array
@@ -651,10 +707,18 @@
       256
       (Number:parseFloat "NaN")
       (Number:parseFloat "Infinity")
-      (Number:parseFloat "-Infinity")))
+      negative-infinity))
   (for-of
     slot
     (array 0 1 2 3)
+    (is-equal (js:typeof negative-infinity) "number")
+    (is-equal (< negative-infinity 0) true)
+    (is-equal (Number:isFinite negative-infinity) false)
+    (bind baseline (make-chord-scale (array 0 1 2 3)))
+    (is-equal baseline:tag "Ok")
+    (is-equal (Object:hasOwn baseline "value") true)
+    (is-equal baseline:value:pcs (array 0 1 2 3))
+    (is-equal baseline:value:steps (array 1 1 1 9))
     (for-of
       value
       bad-values
@@ -792,7 +856,7 @@
     entries
     (bind
       baseline
-      (if
+      (?
         (or
           (= entry "quartal-down")
           (= entry "quartal-up")
@@ -819,6 +883,8 @@
     (Object:create (obj :tag "VoicedChord" :pitches (array 48 55 62 69))))
   (bind inherited-field (Object:create (obj :pitches (array 48 55 62 69))))
   (Reflect:set inherited-field "tag" "VoicedChord")
+  (bind inherited-marker (Object:create (obj :tag "VoicedChord")))
+  (Reflect:set inherited-marker "pitches" (array 48 55 62 69))
   (bind hole-pitches (array 48 55 62))
   (Reflect:set hole-pitches "length" 4)
   (bind
@@ -827,6 +893,7 @@
       wrong-tag
       inherited-tag
       inherited-field
+      inherited-marker
       (obj :tag "VoicedChord" :pitches hole-pitches)
       (obj :tag "VoicedChord" :pitches "48,55,62,69")
       (obj :tag "VoicedChord" :pitches (array 48 55 62))
@@ -848,6 +915,8 @@
     inherited-quartal-field
     (Object:create (obj :pitches (array 48 55 62 69))))
   (Reflect:set inherited-quartal-field "tag" "QuartalVoicedChord")
+  (bind inherited-quartal-marker (Object:create (obj :tag "QuartalVoicedChord")))
+  (Reflect:set inherited-quartal-marker "pitches" (array 48 55 62 69))
   (bind quartal-hole-pitches (array 48 55 62))
   (Reflect:set quartal-hole-pitches "length" 4)
   (bind
@@ -856,6 +925,7 @@
       (obj :tag "Wrong" :pitches (array 48 55 62 69))
       (Object:create (obj :tag "QuartalVoicedChord" :pitches (array 48 55 62 69)))
       inherited-quartal-field
+      inherited-quartal-marker
       (obj :tag "QuartalVoicedChord" :pitches quartal-hole-pitches)
       (obj :tag "QuartalVoicedChord" :pitches "48,55,62,69")
       (obj :tag "QuartalVoicedChord" :pitches (array 48 55 62))
@@ -902,9 +972,44 @@
   (Reflect:set physical-pitches "join" touched)
   (Reflect:set physical-pitches "entries" touched)
   (Reflect:set physical-pitches Symbol:iterator touched)
-  (bind physical (obj :tag "VoicedChord" :pitches physical-pitches))
+  (Reflect:set physical-pitches "toJSON" touched)
+  (bind
+    physical
+    (obj :tag "VoicedChord" :pitches physical-pitches :extra "caller"))
+  (bind projected (ok (voiced-chord-to-chord-scale physical)))
+  (is-equal projected:tag "ChordScale")
+  (is-equal projected:pcs (array 0 2 7 9))
+  (is-equal projected:steps (array 2 5 2 3))
   (is-equal (pitches (ok (t1 physical))) (array 50 57 67 72))
+  (is-equal (pitches (ok (t-minus1 physical))) (array 45 50 60 67))
+  (bind physical-cycle (ok (inversion-cycle physical)))
+  (is-equal (pitches (get physical-cycle 0)) (array 48 55 62 69))
+  (is-equal (pitches (get physical-cycle 1)) (array 50 57 67 72))
+  (is-equal (pitches (get physical-cycle 2)) (array 55 60 69 74))
+  (is-equal (pitches (get physical-cycle 3)) (array 57 62 72 79))
   (is-equal (l1-distance physical physical) 0)
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:is (get physical-cycle 0) physical) false)
+  (is-equal (Object:is (pitches (get physical-cycle 0)) physical-pitches) false)
+  (for-of
+    i
+    (array 0 1 2 3)
+    (is-equal (get (get physical-cycle i) "tag") "VoicedChord")
+    (is-equal (Object:isFrozen (get physical-cycle i)) true)
+    (is-equal (Object:isFrozen (pitches (get physical-cycle i))) true))
+  (is-equal
+    (array
+      (get physical-pitches 0)
+      (get physical-pitches 1)
+      (get physical-pitches 2)
+      (get physical-pitches 3))
+    (array 48 55 62 69))
+  (Reflect:set physical-pitches 0 0)
+  (is-equal (pitches (get physical-cycle 0)) (array 48 55 62 69))
+  (is-equal (Object:isFrozen physical) false)
+  (is-equal (get physical "tag") "VoicedChord")
+  (is-equal (get physical "extra") "caller")
+  (is-equal (Object:isFrozen physical-pitches) false)
   (is-equal (get hits 0) 0)
   (is-equal (Object:isFrozen physical-pitches) false)
   (is-equal
@@ -913,7 +1018,7 @@
       (get physical-pitches 1)
       (get physical-pitches 2)
       (get physical-pitches 3))
-    (array 48 55 62 69))
+    (array 0 55 62 69))
   (is-equal (Object:hasOwn physical-pitches "map") true)
   (is-equal (Object:hasOwn physical-pitches Symbol:iterator) true)
   (bind model-pcs (array 0 2 7 9))
@@ -967,18 +1072,26 @@
   (is-equal (pitches (ok (t-quartal quartal))) (array 45 50 60 67))
   (is-equal (pitches (ok (t-quartal-reverse quartal))) (array 50 57 67 72))
   (bind quartal-cycle (ok (quartal-inversion-cycle quartal)))
+  (is-equal (pitches (get quartal-cycle 0)) (array 48 55 62 69))
+  (is-equal (pitches (get quartal-cycle 1)) (array 45 50 60 67))
+  (is-equal (pitches (get quartal-cycle 2)) (array 43 48 57 62))
+  (is-equal (pitches (get quartal-cycle 3)) (array 38 45 55 60))
   (bind costs (ok (quartal-l1-distances quartal)))
   (is-equal costs (array 12 12 12 36))
   (is-equal (Object:isFrozen costs) true)
   (is-equal (Object:isFrozen quartal-cycle) true)
+  (is-equal (Object:is (get quartal-cycle 0) quartal) false)
   (is-equal (Object:is (pitches (get quartal-cycle 0)) quartal-pitches) false)
   (for-of
     index
     (array 0 1 2 3)
+    (is-equal (get (get quartal-cycle index) "tag") "QuartalVoicedChord")
     (is-equal (Object:isFrozen (get quartal-cycle index)) true)
     (is-equal (Object:isFrozen (pitches (get quartal-cycle index))) true))
   (Reflect:set quartal-pitches 0 0)
   (is-equal (pitches (get quartal-cycle 0)) (array 48 55 62 69))
+  (is-equal (Object:isFrozen quartal) false)
+  (is-equal (get quartal "tag") "QuartalVoicedChord")
   (is-equal (Object:isFrozen quartal-pitches) false)
   (is-equal
     (array
@@ -992,6 +1105,9 @@
 (test
   "independent selected Q5 roots and paired Q4 fiber cycles cover all 228 legal sets"
   (is-equal (root-selection (array 0 2 7 9)) (array 0 7 2 9))
+  (bind cgda (ok (make-pc-chord (array 0 2 7 9))))
+  (is-equal (pitches (ok (quintal-root cgda 3))) (array 48 55 62 69))
+  (is-equal (pitches (ok (quartal-root cgda 3))) (array 57 62 67 72))
   (bind legal-count (cell 0))
   (for-of
     a
@@ -1034,6 +1150,28 @@
                   (is-equal (pitches (get q5-cycle 1)) expected-up:pitches)
                   (is-equal (pitches (get q5-cycle 2)) expected-up2:pitches)
                   (is-equal (pitches (get q5-cycle 3)) expected-up3:pitches)
+                  (bind
+                    q5-costs
+                    (array
+                      (cost-oracle expected-q5 expected-up:pitches)
+                      (cost-oracle expected-up:pitches expected-up2:pitches)
+                      (cost-oracle expected-up2:pitches expected-up3:pitches)
+                      (cost-oracle expected-up3:pitches expected-q5)))
+                  (is-equal q5-costs (array 12 12 12 36))
+                  (for-of
+                    edge
+                    (array 0 1 2 3)
+                    (bind next-index (? (= edge 3) 0 (+ edge 1)))
+                    (is-equal
+                      (l1-distance (get q5-cycle edge) (get q5-cycle next-index))
+                      (get q5-costs edge)))
+                  (is-equal
+                    (pitches (ok (t1 (get q5-cycle 3))))
+                    (array
+                      (+ (get expected-q5 0) 12)
+                      (+ (get expected-q5 1) 12)
+                      (+ (get expected-q5 2) 12)
+                      (+ (get expected-q5 3) 12)))
                   (bind expected-down (oracle-step pcs expected-q4 false))
                   (bind
                     expected-down2

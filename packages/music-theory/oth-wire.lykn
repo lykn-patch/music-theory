@@ -377,7 +377,7 @@
   (if
     (not (or (= kind "StackKind") (= kind "FiberClass")))
     (throw (new TypeError "Expected an OTH vocabulary kind")))
-  (if
+  (?
     (= kind "StackKind")
     (do
       (if

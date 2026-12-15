@@ -89,26 +89,38 @@
   (if
     (!= (get (express observed) "name") "TypeError")
     (throw (new Error (template "ChordScale entry threw wrong error: " entry))))
-  (is-equal
-    (get (express observed) "message")
-    "Expected a valid ChordScale value")
   null)
 
 (test
   "ChordScale strict map and exact struct sequence round trip"
   (bind map-text "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+  (bind reversed-fields-text "{\"steps\":[2,5,2,3],\"pcs\":[0,2,7,9]}")
   (bind seq-text "[[0,2,7,9],[2,5,2,3]]")
-  (bind a (ok (decode-chord-scale map-text)))
-  (bind b (ok (decode-chord-scale seq-text)))
-  (is-equal a:tag "ChordScale")
-  (is-equal a:pcs (array 0 2 7 9))
-  (is-equal a:steps (array 2 5 2 3))
-  (is-equal (Object:isFrozen a) true)
-  (is-equal (Object:isFrozen a:pcs) true)
-  (is-equal (Object:isFrozen a:steps) true)
+  (bind result-a (decode-chord-scale map-text))
+  (bind result-fields (decode-chord-scale reversed-fields-text))
+  (bind result-b (decode-chord-scale seq-text))
+  (bind a (ok result-a))
+  (bind fields-value (ok result-fields))
+  (bind b (ok result-b))
+  (is-equal result-a:tag "Ok")
+  (is-equal (Object:hasOwn result-a "value") true)
+  (is-equal result-fields:tag "Ok")
+  (is-equal (Object:hasOwn result-fields "value") true)
+  (is-equal result-b:tag "Ok")
+  (is-equal (Object:hasOwn result-b "value") true)
+  (for-of
+    decoded
+    (array a fields-value b)
+    (is-equal decoded:tag "ChordScale")
+    (is-equal decoded:pcs (array 0 2 7 9))
+    (is-equal decoded:steps (array 2 5 2 3))
+    (is-equal (Object:isFrozen decoded) true)
+    (is-equal (Object:isFrozen decoded:pcs) true)
+    (is-equal (Object:isFrozen decoded:steps) true))
   (is-equal (chord-scale-equal? a b) true)
   (is-equal (encode-chord-scale a) map-text)
-  (is-equal (encode-chord-scale (ok (decode-chord-scale seq-text))) map-text)
+  (is-equal (encode-chord-scale fields-value) map-text)
+  (is-equal (encode-chord-scale b) map-text)
   (bind keyed (new Map))
   (keyed:set (encode-chord-scale a) "same")
   (is-equal
@@ -199,6 +211,79 @@
     value
     bad
     (for-of entry entries (assert-scale-type-error entry "both" value))))
+
+(test
+  "isolated positive cache corruption and each inherited field fail at every public entry"
+  (bind entries (array "eq-first" "eq-second" "encode"))
+  (bind pcs (array 0 2 7 9))
+  (bind good-steps (array 2 5 2 3))
+  (bind baseline (obj :tag "ChordScale" :pcs pcs :steps good-steps))
+  (for-of
+    entry
+    entries
+    (bind result (invoke-scale-entry entry "first" baseline))
+    (if
+      (= entry "encode")
+      (is-equal result "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+      (is-equal result true)))
+  (bind
+    vectors
+    (array
+      (array (array 0 2 7 9) (array 3 5 2 3))
+      (array (array 0 2 7 9) (array 2 4 2 3))
+      (array (array 0 2 7 9) (array 2 5 3 3))
+      (array (array 0 2 7 9) (array 2 5 2 4))))
+  (for-of
+    vector
+    vectors
+    (bind bad (obj :tag "ChordScale" :pcs (get vector 0) :steps (get vector 1)))
+    (for-of entry entries (assert-scale-type-error entry "both" bad))
+    (bind map-text (wire-scale bad:pcs bad:steps))
+    (bind seq-text (JSON:stringify (array bad:pcs bad:steps)))
+    (is-equal (wire? (decode-chord-scale map-text) "ChordScale") true)
+    (is-equal (wire? (decode-chord-scale seq-text) "ChordScale") true))
+  (bind proto-tag (obj :tag "ChordScale"))
+  (bind inherited-tag (Object:create proto-tag))
+  (Reflect:set inherited-tag "pcs" (array 0 2 7 9))
+  (Reflect:set inherited-tag "steps" (array 2 5 2 3))
+  (bind proto-pcs (obj :pcs (array 0 2 7 9)))
+  (bind inherited-pcs (Object:create proto-pcs))
+  (Reflect:set inherited-pcs "tag" "ChordScale")
+  (Reflect:set inherited-pcs "steps" (array 2 5 2 3))
+  (bind proto-steps (obj :steps (array 2 5 2 3)))
+  (bind inherited-steps (Object:create proto-steps))
+  (Reflect:set inherited-steps "tag" "ChordScale")
+  (Reflect:set inherited-steps "pcs" (array 0 2 7 9))
+  (for-of
+    entry
+    entries
+    (bind valid (invoke-scale-entry entry "first" baseline))
+    (if
+      (= entry "encode")
+      (is-equal valid "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+      (is-equal valid true))
+    (assert-scale-type-error entry "first" inherited-tag)
+    (assert-scale-type-error entry "first" inherited-pcs)
+    (assert-scale-type-error entry "first" inherited-steps)))
+
+(test
+  "strict wire literals isolate duplicate keys, wrappers, primitives, and cache lexemes"
+  (for-of
+    text
+    (array
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3],\"steps\":[2,5,2,3]}"
+      "[0,2,7,9]"
+      "[[[0,2,7,9],[2,5,2,3]]]"
+      "{\"pcs\":null,\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":null}"
+      "{\"pcs\":[0,1.0,2,3],\"steps\":[1,1,1,9]}"
+      "{\"pcs\":[0,1e0,2,3],\"steps\":[1,1,1,9]}"
+      "{\"pcs\":[9,7,2,0],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,1,2,3],\"steps\":[1.0,1,1,9]}"
+      "{\"pcs\":[0,1,2,3],\"steps\":[1e0,1,1,9]}"
+      "{\"pcs\":[-0,1,2,3],\"steps\":[1,1,1,9]}")
+    (is-equal (wire? (decode-chord-scale text) "ChordScale") true))
+  (is-equal true true))
 
 (test
   "valid mutable ChordScale carrier hooks are never dispatched or frozen"
@@ -375,12 +460,26 @@
                   "]]"))
               (bind scale (ok (make-chord-scale (array d a c b))))
               (is-equal (encode-chord-scale scale) map-text)
-              (is-equal
-                (chord-scale-equal? (ok (decode-chord-scale map-text)) scale)
-                true)
-              (is-equal
-                (chord-scale-equal? (ok (decode-chord-scale seq-text)) scale)
-                true)
+              (bind map-result (decode-chord-scale map-text))
+              (bind seq-result (decode-chord-scale seq-text))
+              (is-equal map-result:tag "Ok")
+              (is-equal (Object:hasOwn map-result "value") true)
+              (is-equal seq-result:tag "Ok")
+              (is-equal (Object:hasOwn seq-result "value") true)
+              (bind decoded-map (ok map-result))
+              (bind decoded-seq (ok seq-result))
+              (for-of
+                decoded
+                (array decoded-map decoded-seq)
+                (is-equal (Object:hasOwn decoded "tag") true)
+                (is-equal decoded:tag "ChordScale")
+                (is-equal decoded:pcs pcs)
+                (is-equal decoded:steps steps)
+                (is-equal (Object:isFrozen decoded) true)
+                (is-equal (Object:isFrozen decoded:pcs) true)
+                (is-equal (Object:isFrozen decoded:steps) true)
+                (is-equal (chord-scale-equal? decoded scale) true)
+                (is-equal (encode-chord-scale decoded) map-text))
               (reset! count (+ (express count) 1))))))))
   (is-equal (express count) 495))
 
@@ -438,6 +537,9 @@
     (Err (obj :tag "InvalidInput" :field "text" :value 42 :expected "string")))
   (is-equal
     (wire? (decode-oth-vocabulary "StackKind" "\"ClassA\"") "StackKind")
+    true)
+  (is-equal
+    (wire? (decode-oth-vocabulary "FiberClass" "\"quintal\"") "FiberClass")
     true)
   (bind
     raw-unicode

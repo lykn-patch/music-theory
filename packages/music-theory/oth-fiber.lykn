@@ -254,14 +254,14 @@
     (bind pc (% pitch 12))
     (bind
       index
-      (if
+      (?
         (= pc (get scale:pcs 0))
         0
-        (if (= pc (get scale:pcs 1)) 1 (if (= pc (get scale:pcs 2)) 2 3))))
+        (? (= pc (get scale:pcs 1)) 1 (? (= pc (get scale:pcs 2)) 2 3))))
     (bind
       delta
-      (if upward (get scale:steps index) (get scale:steps (% (+ index 3) 4))))
-    (bind next (+ pitch (if upward delta (- delta))))
+      (? upward (get scale:steps index) (get scale:steps (% (+ index 3) 4))))
+    (bind next (+ pitch (? upward delta (- delta))))
     (if
       (or (< next 0) (> next 127))
       (return
@@ -341,7 +341,7 @@
   (match
     result
     ((Err error)
-      (Err (if (= error:family "Quintal") (quintal-error-to-quartal error) error)))
+      (Err (? (= error:family "Quintal") (quintal-error-to-quartal error) error)))
     ((Ok value) (Ok (quartal-voiced-chord-from-voiced value)))))
 
 (func

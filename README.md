@@ -3524,6 +3524,18 @@ Programmatic construction accepts unsorted input and returns canonical order. St
 
 The value model adapts source getters to readable frozen fields, Rust `Copy` and borrow views to owned immutable copies, `Eq` to validated structural equality, and `Hash` to canonical within-model encoding. No `Ord` or `Display` promise is added for `ChordScale`; JSON keys provide a Map/Set adapter when structural identity is needed. `FiberClass` remains a pair of primitive strings with strict string/singleton wire forms, separate from the existing StackKind case conversion. A class value carries no computed classification.
 
+
+
+For CGDA, the selected C3 quintal root is [48,55,62,69], while the paired quartal root selected from the same PC set is [57,62,67,72]. Wrapping the first pitch array in a QuartalVoicedChord marker only changes its family and is not the selected paired Q4 root. Keep those carriers distinct when checking paired root and closing-cost examples.
+
+At the source boundary, ChordScale::new, pcs, and steps correspond to make-chord-scale and its frozen pcs/steps fields. The value behavior carries Rust Copy/Clone and borrow views into detached immutable snapshots, Eq into validated structural equality, Hash into canonical within-model encoding, and Serialize/Deserialize into the strict map/struct-sequence codec. Rust fiber::chord_scale maps to voiced-chord-to-chord-scale; the separate project operation is the existing VoicedChord::to_pc_chord / Lykn voiced-chord-to-pc-chord. t1, t_minus1, inversion_cycle, and l1_distance retain their source meanings; quartal wrappers map to the corresponding quartal::t_quartal, t_quartal_reverse, quartal_inversion_cycle, and quartal_l1_distances operations and shared physical types. No Ord or Display contract is implied.
+
+The fixed four-slot ChordScale factory is a different ingress from the variable-cardinality make-pc-chord adapter: ChordScale shape failure is InvalidInput(pcs, value, "array of 4 bytes"), while PcChord retains its WrongCardinality source error.
+
+Factory byte/shape validation reports InvalidInput with the original field/value; projection and movement source errors retain their complete family, voice, and signed MIDI pitch, including MidiPitchOutOfRange. Typed object misuse remains a TypeError channel (the message text is not a promise). The decoder distinguishes non-string or raw invalid Unicode input (InvalidInput, including the original text/value) from scalar-valid malformed schema, unsorted/duplicate PC arrays, or stale cache content (InvalidWire with the ChordScale target), without leaking source errors. The required JSON object field set and values are strict, while object key order is accepted; the encoder emits canonical `pcs` then `steps` order. For FiberClass, encoding and decoding receive the kind first; the canonical primitive strings and singleton-null forms are accepted for both values. StackKind keeps its separate case conversion. Native primitive ClassA/ClassB Map/Set keys differ from their quoted JSON text.
+
+Higher-level graph/neighbour queries, computed classification, all-voicing claims, inversions and reversal verification remain Arc04 work; assignment remains Arc05. N01, forwarding declarations and any typed-facade claim remain unproved P06/Arc06 work, and Bitwig host compatibility still requires its sibling-owned host witness.
+
 The complete public consumer below exercises both ChordScale wire forms, programmatic normalization versus strict wire rejection, finite up/down motion and stop boundaries, repeated-PC L1 versus projection errors, quartal direction and closing costs, canonical Map keys, and passive fiber vocabulary values. It imports only `music-theory` and checks every Result tag and own payload before reading it.
 
 ```lykn,run
@@ -3533,6 +3545,9 @@ The complete public consumer below exercises both ChordScale wire forms, program
     Err
     make-pc-chord
     pc-chord-quintal-stack
+    pc-stack-upward-intervals
+    quintal-root
+    quartal-root
     make-chord-scale
     chord-scale-equal?
     voiced-chord-to-chord-scale
@@ -3581,17 +3596,64 @@ The complete public consumer below exercises both ChordScale wire forms, program
     (throw (new Error (template label " did not return Err with own error"))))
   result:error)
 
+(func
+  assert-pitches
+  :args
+  (:array actual :array expected :string label)
+  :returns
+  :void
+  :body
+  (if
+    (or
+      (!= actual:length expected:length)
+      (!= (get actual 0) (get expected 0))
+      (!= (get actual 1) (get expected 1))
+      (!= (get actual 2) (get expected 2))
+      (!= (get actual 3) (get expected 3)))
+    (throw
+      (new
+        Error
+        (template
+          label
+          " expected "
+          (JSON:stringify expected)
+          " got "
+          (JSON:stringify actual)))))
+  null)
+
 (bind chord (take-ok (make-pc-chord (array 9 0 7 2)) "unordered PC set"))
 
-(bind _stack (pc-chord-quintal-stack chord))
+(assert-pitches chord:pcs (array 0 2 7 9) "unordered PC set")
+
+(bind stack (pc-chord-quintal-stack chord))
 
 (if
-  (= _stack null)
+  (= stack null)
   (throw (new Error "this example set has no selected quintal stack")))
+
+(assert-pitches
+  stack:pitch-classes-in-stack-order
+  (array 0 7 2 9)
+  "selected Q5 stack")
+
+(assert-pitches
+  (pc-stack-upward-intervals stack)
+  (array 7 7 7)
+  "three open stack intervals")
 
 (bind scale (take-ok (make-chord-scale (array 9 0 7 2)) "ChordScale factory"))
 
-(bind root (take-ok (make-voiced-chord (array 48 55 62 69)) "physical root"))
+(assert-pitches scale:pcs (array 0 2 7 9) "canonical scale PCs")
+
+(assert-pitches scale:steps (array 2 5 2 3) "four cyclic scale gaps")
+
+(bind root (take-ok (quintal-root chord 3) "scientific C3 quintal root"))
+
+(assert-pitches root:pitches (array 48 55 62 69) "C3 quintal root")
+
+(bind octave-four (take-ok (quintal-root chord 4) "scientific C4 quintal root"))
+
+(assert-pitches octave-four:pitches (array 60 67 74 81) "C4 is MIDI 60")
 
 (if
   (not
@@ -3600,7 +3662,15 @@ The complete public consumer below exercises both ChordScale wire forms, program
       (take-ok (voiced-chord-to-chord-scale root) "physical projection")))
   (throw (new Error "the set and physical projection should agree")))
 
-(bind up (take-ok (inversion-cycle root) "four-member upward cycle"))
+(bind up (take-ok (inversion-cycle root) "root plus three upward moves"))
+
+(assert-pitches (get (get up 0) "pitches") (array 48 55 62 69) "U0")
+
+(assert-pitches (get (get up 1) "pitches") (array 50 57 67 72) "U1")
+
+(assert-pitches (get (get up 2) "pitches") (array 55 60 69 74) "U2")
+
+(assert-pitches (get (get up 3) "pitches") (array 57 62 72 79) "U3")
 
 (bind down-root (take-ok (make-voiced-chord (array 48 55 62 69)) "downward root"))
 
@@ -3610,16 +3680,44 @@ The complete public consumer below exercises both ChordScale wire forms, program
 
 (Reflect:set down 3 (take-ok (t-minus1 (get down 2)) "down 3"))
 
+(assert-pitches (get (get down 0) "pitches") (array 48 55 62 69) "D0")
+
+(assert-pitches (get (get down 1) "pitches") (array 45 50 60 67) "D1")
+
+(assert-pitches (get (get down 2) "pitches") (array 43 48 57 62) "D2")
+
+(assert-pitches (get (get down 3) "pitches") (array 38 45 55 60) "D3")
+
+(bind u4 (take-ok (t1 (get up 3)) "unused U4 action"))
+
+(bind d4 (take-ok (t-minus1 (get down 3)) "unused D4 action"))
+
+(assert-pitches u4:pitches (array 60 67 74 81) "U4 is root plus 12")
+
+(assert-pitches d4:pitches (array 36 43 50 57) "D4 is root minus 12")
+
+(if
+  (!= (l1-distance (get up 3) u4) 12)
+  (throw (new Error "next forward action costs 12")))
+
+(if
+  (!= (l1-distance (get up 3) root) 36)
+  (throw (new Error "cycle closure to original root costs 36")))
+
+(bind selected-q4-root (take-ok (quartal-root chord 3) "selected paired Q4 root"))
+
+(assert-pitches
+  selected-q4-root:pitches
+  (array 57 62 67 72)
+  "paired Q4 root at C3")
+
 (bind
   costs
   (take-ok
-    (quartal-l1-distances
-      (take-ok (make-quartal-voiced-chord (array 48 55 62 69)) "quartal root"))
-    "closed quartal costs"))
+    (quartal-l1-distances selected-q4-root)
+    "paired-root closed quartal costs"))
 
-(if
-  (!= (get costs 3) 36)
-  (throw (new Error "the fourth cost closes to the original root")))
+(assert-pitches costs (array 12 12 12 36) "paired Q4 closing costs")
 
 (bind canonical (take-ok (make-chord-scale (array 0 2 7 9)) "canonical scale"))
 
@@ -3644,16 +3742,24 @@ The complete public consumer below exercises both ChordScale wire forms, program
     "unsorted raw wire"))
 
 (if
-  (!= _unsorted-error:tag "InvalidWire")
-  (throw (new Error "raw unsorted wire must be rejected")))
+  (or
+    (!= _unsorted-error:tag "InvalidWire")
+    (!= _unsorted-error:target "ChordScale"))
+  (throw (new Error "raw unsorted wire has the exact ChordScale wire error")))
 
 (bind
   _factory-copy
   (take-ok (make-chord-scale (array 9 0 7 2)) "unsorted factory"))
 
-(if
-  (!= (get _factory-copy:pcs 0) 0)
-  (throw (new Error "the programmatic factory canonicalizes")))
+(assert-pitches
+  _factory-copy:pcs
+  (array 0 2 7 9)
+  "programmatic factory canonicalizes")
+
+(assert-pitches
+  _factory-copy:steps
+  (array 2 5 2 3)
+  "programmatic factory derives all gaps")
 
 (bind
   edge
@@ -3668,8 +3774,31 @@ The complete public consumer below exercises both ChordScale wire forms, program
   (take-error (t1 (get edge-cycle 3)) "separate unused fourth action"))
 
 (if
-  (!= _edge-error:pitch 128)
-  (throw (new Error "the cycle stops before the unused fourth action")))
+  (!= _edge-error:tag "MidiPitchOutOfRange")
+  (throw (new Error "the unused fourth action has a full range error")))
+
+(if
+  (or
+    (!= _edge-error:family "Quintal")
+    (!= _edge-error:voice 3)
+    (!= _edge-error:pitch 128))
+  (throw (new Error "the cycle stops before Quintal voice 3 reaches 128")))
+
+(bind
+  high-cycle-root
+  (take-ok (make-voiced-chord (array 120 122 124 126)) "high cycle root"))
+
+(bind
+  high-cycle-error
+  (take-error (inversion-cycle high-cycle-root) "high-cycle first required move"))
+
+(if
+  (or
+    (!= high-cycle-error:tag "MidiPitchOutOfRange")
+    (!= high-cycle-error:family "Quintal")
+    (!= high-cycle-error:voice 3)
+    (!= high-cycle-error:pitch 132))
+  (throw (new Error "high cycle preserves the first full Quintal error")))
 
 (bind
   q-edge
@@ -3686,7 +3815,11 @@ The complete public consumer below exercises both ChordScale wire forms, program
   (take-error (t-quartal (get q-cycle 3)) "separate unused quartal action"))
 
 (if
-  (!= _q-error:pitch -1)
+  (or
+    (!= _q-error:tag "MidiPitchOutOfRange")
+    (!= _q-error:family "Quartal")
+    (!= _q-error:voice 0)
+    (!= _q-error:pitch -1))
   (throw (new Error "the quartal cycle stops before the unused fourth action")))
 
 (bind
@@ -3695,9 +3828,7 @@ The complete public consumer below exercises both ChordScale wire forms, program
 
 (bind _non-oth-up (take-ok (t1 non-oth) "non-OTH successor"))
 
-(if
-  (!= (get _non-oth-up:pitches 3) 60)
-  (throw (new Error "finite scale actions also work for non-OTH carriers")))
+(assert-pitches _non-oth-up:pitches (array 49 50 51 60) "non-OTH finite action")
 
 (bind
   repeated
@@ -3710,16 +3841,59 @@ The complete public consumer below exercises both ChordScale wire forms, program
 (bind _repeated-error (take-error (t1 repeated) "projection-dependent action"))
 
 (if
-  (!= _repeated-error:tag "DuplicatePitchClasses")
+  (or
+    (!= _repeated-error:tag "DuplicatePitchClasses")
+    (!= _repeated-error:family "Quintal"))
   (throw (new Error "scale action requires four distinct pitch classes")))
+
+(bind
+  _repeated-down-error
+  (take-error (t-minus1 repeated) "repeated-PC predecessor"))
+
+(if
+  (or
+    (!= _repeated-down-error:tag "DuplicatePitchClasses")
+    (!= _repeated-down-error:family "Quintal"))
+  (throw
+    (new Error "projection-dependent predecessor preserves full family error")))
+
+(bind
+  _repeated-cycle-error
+  (take-error (inversion-cycle repeated) "repeated-PC cycle"))
+
+(if
+  (or
+    (!= _repeated-cycle-error:tag "DuplicatePitchClasses")
+    (!= _repeated-cycle-error:family "Quintal"))
+  (throw (new Error "projection-dependent cycle preserves full family error")))
 
 (bind
   _paired
   (take-ok (make-voiced-chord (array 12 24 36 48)) "paired repeated-PC carrier"))
 
+(assert-pitches _paired:pitches (array 12 24 36 48) "paired repeated-PC carrier")
+
 (if
   (!= (l1-distance repeated _paired) 48)
   (throw (new Error "L1 compares corresponding physical ranks")))
+
+(bind
+  repeated-quartal
+  (take-ok
+    (make-quartal-voiced-chord (array 0 12 24 36))
+    "repeated-PC quartal carrier"))
+
+(bind
+  _q-repeated-error
+  (take-error
+    (quartal-l1-distances repeated-quartal)
+    "quartal projection-dependent costs"))
+
+(if
+  (or
+    (!= _q-repeated-error:tag "DuplicatePitchClasses")
+    (!= _q-repeated-error:family "Quartal"))
+  (throw (new Error "quartal projection reports its full duplicate family")))
 
 (bind
   quartal-root-value
@@ -3729,17 +3903,19 @@ The complete public consumer below exercises both ChordScale wire forms, program
   _quartal-down
   (take-ok (t-quartal quartal-root-value) "quartal predecessor"))
 
-(if
-  (!= (get _quartal-down:pitches 0) 45)
-  (throw (new Error "quartal forward is the generic downward action")))
+(assert-pitches
+  _quartal-down:pitches
+  (array 45 50 60 67)
+  "same-seed marker quartal forward")
 
 (bind
   _quartal-up
   (take-ok (t-quartal-reverse quartal-root-value) "quartal reverse"))
 
-(if
-  (!= (get _quartal-up:pitches 0) 50)
-  (throw (new Error "quartal reverse is the generic upward action")))
+(assert-pitches
+  _quartal-up:pitches
+  (array 50 57 67 72)
+  "same-seed marker quartal reverse")
 
 (bind
   class-a
@@ -3755,6 +3931,41 @@ The complete public consumer below exercises both ChordScale wire forms, program
 
 (if
   (!=
+    (take-ok (decode-oth-vocabulary "FiberClass" "\"ClassA\"") "ClassA string")
+    class-a)
+  (throw (new Error "ClassA string and singleton-null forms agree")))
+
+(if
+  (!=
+    (take-ok
+      (decode-oth-vocabulary "FiberClass" "{\"ClassB\":null}")
+      "ClassB singleton")
+    class-b)
+  (throw (new Error "ClassB string and singleton-null forms agree")))
+
+(for-of
+  value
+  (array class-a class-b)
+  (bind encoded (encode-oth-vocabulary "FiberClass" value))
+  (bind native-map (new Map))
+  (native-map:set value "native primitive")
+  (if
+    (!= (native-map:get value) "native primitive")
+    (throw (new Error "native primitive Map key is retrievable")))
+  (if
+    (native-map:has encoded)
+    (throw (new Error "quoted wire text is a different Map key")))
+  (bind native-set (new Set))
+  (native-set:add value)
+  (if
+    (not (native-set:has value))
+    (throw (new Error "native primitive Set key is retrievable")))
+  (if
+    (native-set:has encoded)
+    (throw (new Error "quoted wire text is a different Set key"))))
+
+(if
+  (!=
     class-a
     (take-ok
       (decode-oth-vocabulary
@@ -3764,6 +3975,32 @@ The complete public consumer below exercises both ChordScale wire forms, program
   (throw (new Error "ClassA wire/native primitive value differs")))
 
 (if (!= class-b "ClassB") (throw (new Error "ClassB is a primitive string")))
+
+(bind mutable-pitches (array 48 55 62 69))
+
+(bind
+  mutable-root
+  (obj :tag "VoicedChord" :pitches mutable-pitches :extra "retained"))
+
+(bind
+  mutable-cycle
+  (take-ok (inversion-cycle mutable-root) "mutable caller cycle"))
+
+(if
+  (or
+    (Object:isFrozen mutable-root)
+    (Object:isFrozen mutable-pitches)
+    (Object:is (get (get mutable-cycle 0) "pitches") mutable-pitches)
+    (not (Object:isFrozen (get mutable-cycle 0)))
+    (not (Object:isFrozen (get (get mutable-cycle 0) "pitches"))))
+  (throw (new Error "cycle copies mutable input into a detached frozen root")))
+
+(Reflect:set mutable-pitches 0 0)
+
+(assert-pitches
+  (get (get mutable-cycle 0) "pitches")
+  (array 48 55 62 69)
+  "detached returned root after caller mutation")
 
 (bind _canonical-map (new Map))
 
