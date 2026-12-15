@@ -113,7 +113,21 @@
     encode-voiced-chord
     decode-voiced-chord
     encode-quartal-voiced-chord
-    decode-quartal-voiced-chord))
+    decode-quartal-voiced-chord
+    make-chord-scale
+    chord-scale-equal?
+    voiced-chord-to-chord-scale
+    t1
+    t-minus1
+    inversion-cycle
+    l1-distance
+    t-quartal
+    t-quartal-reverse
+    quartal-inversion-cycle
+    quartal-l1-distances
+    encode-chord-scale
+    decode-chord-scale
+    FIBER-CLASSES))
 
 (func
   public-value
@@ -577,3 +591,32 @@
     (generic-map:get
       (encode-voiced-chord (public-value (decode-voiced-chord generic-wire))))
     "generic carrier"))
+
+(test
+  "public cyclic scale and fiber surface composes with finite carriers"
+  (bind scale (public-value (make-chord-scale (array 9 0 7 2))))
+  (is-equal scale:pcs (array 0 2 7 9))
+  (is-equal scale:steps (array 2 5 2 3))
+  (bind root (public-value (make-voiced-chord (array 48 55 62 69))))
+  (is-equal
+    (chord-scale-equal? scale (public-value (voiced-chord-to-chord-scale root)))
+    true)
+  (is-equal (voiced-chord-pitches-descending root) (array 69 62 55 48))
+  (is-equal (get (public-value (t1 root)) "pitches") (array 50 57 67 72))
+  (is-equal (get (public-value (t-minus1 root)) "pitches") (array 45 50 60 67))
+  (bind cycle (public-value (inversion-cycle root)))
+  (is-equal (get (get cycle 3) "pitches") (array 57 62 72 79))
+  (is-equal
+    (quartal-l1-distances
+      (public-value (make-quartal-voiced-chord (array 48 55 62 69))))
+    (Ok (array 12 12 12 36)))
+  (is-equal
+    (l1-distance
+      (public-value (make-voiced-chord (array 0 12 24 36)))
+      (public-value (make-voiced-chord (array 12 24 36 48))))
+    48)
+  (is-equal (encode-chord-scale scale) "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+  (is-equal
+    (get (public-value (decode-chord-scale "[[0,2,7,9],[2,5,2,3]]")) "steps")
+    (array 2 5 2 3))
+  (is-equal FIBER-CLASSES (array "ClassA" "ClassB")))

@@ -1,0 +1,475 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (Ok
+    Err
+    FIBER-CLASSES
+    make-chord-scale
+    chord-scale-equal?
+    encode-chord-scale
+    decode-chord-scale
+    encode-oth-vocabulary
+    decode-oth-vocabulary))
+
+(func
+  ok
+  :args
+  (:object r)
+  :returns
+  :any
+  :body
+  (if
+    (or (!= r:tag "Ok") (not (Object:hasOwn r "value")))
+    (throw (new Error (template "expected Ok: " (JSON:stringify r)))))
+  r:value)
+
+(func
+  wire?
+  :args
+  (:object r :string target)
+  :returns
+  :boolean
+  :body
+  (and
+    (= r:tag "Err")
+    (= r:error:tag "InvalidWire")
+    (= r:error:target target)
+    (= (get (Object:keys r:error) "length") 2)))
+
+(func
+  wire-scale
+  :args
+  (:array pcs :array steps)
+  :returns
+  :string
+  :body
+  (template
+    "{\"pcs\":"
+    (JSON:stringify pcs)
+    ",\"steps\":"
+    (JSON:stringify steps)
+    "}"))
+
+(func
+  invoke-scale-entry
+  :args
+  (:string entry :string side :any value)
+  :returns
+  :any
+  :body
+  (cond
+    ((= entry "eq-first")
+      (chord-scale-equal? value (ok (make-chord-scale (array 0 2 7 9)))))
+    ((= entry "eq-second")
+      (chord-scale-equal? (ok (make-chord-scale (array 0 2 7 9))) value))
+    (:else (encode-chord-scale value))))
+
+(func
+  assert-scale-type-error
+  :args
+  (:string entry :string side :any value)
+  :returns
+  :void
+  :body
+  (bind observed (cell null))
+  (try
+    (invoke-scale-entry entry side value)
+    (catch error (reset! observed error)))
+  (if
+    (= (express observed) null)
+    (throw
+      (new
+        Error
+        (template
+          "ChordScale entry did not TypeError: "
+          entry
+          " "
+          (JSON:stringify value)))))
+  (if
+    (!= (get (express observed) "name") "TypeError")
+    (throw (new Error (template "ChordScale entry threw wrong error: " entry))))
+  (is-equal
+    (get (express observed) "message")
+    "Expected a valid ChordScale value")
+  null)
+
+(test
+  "ChordScale strict map and exact struct sequence round trip"
+  (bind map-text "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+  (bind seq-text "[[0,2,7,9],[2,5,2,3]]")
+  (bind a (ok (decode-chord-scale map-text)))
+  (bind b (ok (decode-chord-scale seq-text)))
+  (is-equal a:tag "ChordScale")
+  (is-equal a:pcs (array 0 2 7 9))
+  (is-equal a:steps (array 2 5 2 3))
+  (is-equal (Object:isFrozen a) true)
+  (is-equal (Object:isFrozen a:pcs) true)
+  (is-equal (Object:isFrozen a:steps) true)
+  (is-equal (chord-scale-equal? a b) true)
+  (is-equal (encode-chord-scale a) map-text)
+  (is-equal (encode-chord-scale (ok (decode-chord-scale seq-text))) map-text)
+  (bind keyed (new Map))
+  (keyed:set (encode-chord-scale a) "same")
+  (is-equal
+    (keyed:get (encode-chord-scale (ok (decode-chord-scale map-text))))
+    "same")
+  (bind other-key (encode-chord-scale (ok (make-chord-scale (array 0 1 2 3)))))
+  (is-equal (keyed:has other-key) false)
+  (is-equal (Object:isFrozen FIBER-CLASSES) true)
+  (is-equal FIBER-CLASSES (array "ClassA" "ClassB")))
+
+(test
+  "every ChordScale equality operand and encoder guard uses the same full cache validation"
+  (bind entries (array "eq-first" "eq-second" "encode"))
+  (bind
+    valid
+    (obj
+      :tag
+      "ChordScale"
+      :pcs
+      (array 0 2 7 9)
+      :steps
+      (array 2 5 2 3)
+      :extra
+      "mutable"))
+  (for-of
+    entry
+    entries
+    (bind baseline (invoke-scale-entry entry "first" valid))
+    (if
+      (= entry "encode")
+      (is-equal baseline "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+      (is-equal baseline true)))
+  (bind
+    inherited-tag
+    (Object:create
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 2 3))))
+  (bind
+    inherited-fields
+    (Object:create (obj :pcs (array 0 2 7 9) :steps (array 2 5 2 3))))
+  (Reflect:set inherited-fields "tag" "ChordScale")
+  (bind hole-pcs (array 0 2 7))
+  (Reflect:set hole-pcs "length" 4)
+  (bind hole-steps (array 2 5 2))
+  (Reflect:set hole-steps "length" 4)
+  (bind
+    bad
+    (array
+      (obj :tag "Wrong" :pcs (array 0 2 7 9) :steps (array 2 5 2 3))
+      (obj :pcs (array 0 2 7 9) :steps (array 2 5 2 3))
+      inherited-tag
+      inherited-fields
+      (obj :tag "ChordScale" :pcs hole-pcs :steps (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps hole-steps)
+      (obj :tag "ChordScale" :steps (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9))
+      (obj :tag "ChordScale" :pcs "0,2,7,9" :steps (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 0 2 7) :steps (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9 10) :steps (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 9 0 7 2) :steps (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 0 2 2 9) :steps (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 12) :steps (array 2 5 2 3))
+      (obj
+        :tag
+        "ChordScale"
+        :pcs
+        (array 0 2 7 (Number:parseFloat "NaN"))
+        :steps
+        (array 2 5 2 3))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps "2,5,2,3")
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 2))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 2 3 1))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 0 5 2 5))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 0 4 6))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 0 5))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 2 0))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 2 -1))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 2 1.5))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 2 5 2 256))
+      (obj
+        :tag
+        "ChordScale"
+        :pcs
+        (array 0 2 7 9)
+        :steps
+        (array 2 5 2 (Number:parseFloat "NaN")))
+      (obj :tag "ChordScale" :pcs (array 0 2 7 9) :steps (array 3 4 2 3))))
+  (for-of
+    value
+    bad
+    (for-of entry entries (assert-scale-type-error entry "both" value))))
+
+(test
+  "valid mutable ChordScale carrier hooks are never dispatched or frozen"
+  (bind hits (array 0))
+  (bind
+    blocked
+    (fn
+      ()
+      (Reflect:set hits 0 (+ (get hits 0) 1))
+      (throw (new Error "ChordScale hook called"))))
+  (bind pcs (array 0 2 7 9))
+  (bind steps (array 2 5 2 3))
+  (for-of
+    field
+    (array "map" "sort" "join" "entries" "toJSON")
+    (do (Reflect:set pcs field blocked) (Reflect:set steps field blocked)))
+  (Reflect:set pcs Symbol:iterator blocked)
+  (Reflect:set steps Symbol:iterator blocked)
+  (bind
+    scale
+    (obj :tag "ChordScale" :pcs pcs :steps steps :extra true :toJSON blocked))
+  (is-equal (chord-scale-equal? scale scale) true)
+  (is-equal (encode-chord-scale scale) "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:isFrozen pcs) false)
+  (is-equal (Object:isFrozen steps) false)
+  (is-equal
+    (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3))
+    (array 0 2 7 9))
+  (is-equal
+    (array (get steps 0) (get steps 1) (get steps 2) (get steps 3))
+    (array 2 5 2 3)))
+
+(test
+  "ChordScale codec rejects noncanonical, malformed, duplicate, and noninteger wire"
+  (for-of
+    text
+    (array
+      "{}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3],\"x\":0}"
+      "{\"pcs\":[0,2,7,9],\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"\\u0070cs\":[0,2,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3],\"\\u0073teps\":[2,5,2,3]}"
+      "[[0,2,7,9]]"
+      "[]"
+      "[[]]"
+      "[[0,2,7,9],[2,5,2,3],0]"
+      "[[0,2,7,9],[2,5,2]]"
+      "{\"pcs\":[0,2,7],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9,10],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3,1]}"
+      "{\"pcs\":[9,0,7,2],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,2,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,12],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[3,4,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[1,5,2,4]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,4,3,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5,3,2]}"
+      "{\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9]}"
+      "{\"pcs\":[-0,2,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,1.5,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,-1,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,256],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,1e99999],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[\"0\",2,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2.0,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2e0,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,1.0,2,3],\"steps\":[1,1,1,9]}"
+      "{\"pcs\":[0,1e0,2,3],\"steps\":[1,1,1,9]}"
+      "{\"pcs\":[-0,1,2,3],\"steps\":[1,1,1,9]}"
+      "{\"pcs\":[0,1,2,3],\"steps\":[1.0,1,1,9]}"
+      "{\"pcs\":[0,1,2,3],\"steps\":[1e0,1,1,9]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[-0,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5.0,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5e0,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,1.5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[-1,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[256,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[1e99999,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[\"2\",5,2,3]}"
+      "{\"pcs\":[\"\\uD800\",2,7,9],\"steps\":[2,5,2,3]}"
+      "{\"\\uD800\":null,\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}"
+      "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,12]}"
+      "null"
+      "true"
+      "0"
+      "\"x\""
+      "{")
+    (is-equal (wire? (decode-chord-scale text) "ChordScale") true))
+  (is-equal
+    (decode-chord-scale 42)
+    (Err (obj :tag "InvalidInput" :field "text" :value 42 :expected "string")))
+  (bind
+    raw-unicode
+    (template
+      (String:fromCharCode 34)
+      (String:fromCharCode 55296)
+      (String:fromCharCode 34)))
+  (is-equal
+    (decode-chord-scale raw-unicode)
+    (Err
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "text"
+        :value
+        raw-unicode
+        :expected
+        "Unicode scalar string")))
+  (bind calls (array 0))
+  (bind
+    forged
+    (obj
+      :tag
+      "ChordScale"
+      :pcs
+      (array 0 2 7 9)
+      :steps
+      (array 3 4 2 3)
+      :toJSON
+      (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) null)))
+  (is-thrown (encode-chord-scale forged) TypeError)
+  (bind good (ok (make-chord-scale (array 9 0 7 2))))
+  (Reflect:set
+    good
+    "toJSON"
+    (fn () (Reflect:set calls 0 (+ (get calls 0) 1)) null))
+  (is-equal (encode-chord-scale good) "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+  (is-equal (get calls 0) 0))
+
+(test
+  "every canonical PC set has map and sequence wire forms"
+  (bind count (cell 0))
+  (for-of
+    a
+    (array 0 1 2 3 4 5 6 7 8 9 10 11)
+    (for-of
+      b
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (for-of
+        c
+        (array 0 1 2 3 4 5 6 7 8 9 10 11)
+        (for-of
+          d
+          (array 0 1 2 3 4 5 6 7 8 9 10 11)
+          (if
+            (and (< a b) (< b c) (< c d))
+            (do
+              (bind pcs (array a b c d))
+              (bind steps (array (- b a) (- c b) (- d c) (- (+ a 12) d)))
+              (bind map-text (wire-scale pcs steps))
+              (bind
+                seq-text
+                (template
+                  "[["
+                  a
+                  ","
+                  b
+                  ","
+                  c
+                  ","
+                  d
+                  "],["
+                  (get steps 0)
+                  ","
+                  (get steps 1)
+                  ","
+                  (get steps 2)
+                  ","
+                  (get steps 3)
+                  "]]"))
+              (bind scale (ok (make-chord-scale (array d a c b))))
+              (is-equal (encode-chord-scale scale) map-text)
+              (is-equal
+                (chord-scale-equal? (ok (decode-chord-scale map-text)) scale)
+                true)
+              (is-equal
+                (chord-scale-equal? (ok (decode-chord-scale seq-text)) scale)
+                true)
+              (reset! count (+ (express count) 1))))))))
+  (is-equal (express count) 495))
+
+(test
+  "FiberClass keeps passive primitive runtime values and strict wire vocabulary"
+  (for-of
+    value
+    FIBER-CLASSES
+    (bind text (JSON:stringify value))
+    (is-equal (ok (decode-oth-vocabulary "FiberClass" text)) value)
+    (is-equal
+      (ok (decode-oth-vocabulary "FiberClass" (template "{" text ":null}")))
+      value)
+    (is-equal (encode-oth-vocabulary "FiberClass" value) text)
+    (bind native-map (new Map))
+    (native-map:set value "native class")
+    (is-equal (native-map:get value) "native class")
+    (is-equal (native-map:has text) false)
+    (bind native-set (new Set))
+    (native-set:add value)
+    (is-equal (native-set:has value) true)
+    (is-equal (native-set:has text) false))
+  (is-equal (ok (decode-oth-vocabulary "StackKind" "\"quintal\"")) "Quintal")
+  (is-equal
+    (decode-oth-vocabulary "Other" 42)
+    (Err
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "kind"
+        :value
+        "Other"
+        :expected
+        "OTHVocabulary")))
+  (is-equal
+    (wire? (decode-oth-vocabulary "FiberClass" "\"classA\"") "FiberClass")
+    true)
+  (is-equal
+    (wire? (decode-oth-vocabulary "FiberClass" "{\"ClassA\":1}") "FiberClass")
+    true)
+  (is-equal
+    (wire?
+      (decode-oth-vocabulary "FiberClass" "{\"ClassA\":null,\"ClassB\":null}")
+      "FiberClass")
+    true)
+  (is-equal
+    (wire? (decode-oth-vocabulary "FiberClass" "\"\\uD800\"") "FiberClass")
+    true)
+  (is-equal
+    (wire? (decode-oth-vocabulary "FiberClass" "{\"\\uD800\":null}") "FiberClass")
+    true)
+  (is-equal
+    (decode-oth-vocabulary "FiberClass" 42)
+    (Err (obj :tag "InvalidInput" :field "text" :value 42 :expected "string")))
+  (is-equal
+    (wire? (decode-oth-vocabulary "StackKind" "\"ClassA\"") "StackKind")
+    true)
+  (bind
+    raw-unicode
+    (template
+      (String:fromCharCode 34)
+      (String:fromCharCode 55296)
+      (String:fromCharCode 34)))
+  (is-equal
+    (decode-oth-vocabulary "FiberClass" raw-unicode)
+    (Err
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "text"
+        :value
+        raw-unicode
+        :expected
+        "Unicode scalar string")))
+  (is-equal
+    (decode-oth-vocabulary "Other" (array 1))
+    (Err
+      (obj
+        :tag
+        "InvalidInput"
+        :field
+        "kind"
+        :value
+        "Other"
+        :expected
+        "OTHVocabulary")))
+  (bind map (new Map))
+  (map:set "ClassA" 1)
+  (is-equal (map:get "ClassA") 1)
+  (is-thrown (encode-oth-vocabulary "FiberClass" "Other") TypeError))

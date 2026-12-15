@@ -2847,7 +2847,7 @@ Reference-style `pitches()` becomes the readable frozen `.pitches` field. Rust `
 
 The numeric-factory order is byte validation for every slot, then MIDI range for every slot, then strict ascending order. Thus an invalid byte at slot 3 is reported before an earlier byte that is MIDI-invalid or out of order. Typed physical calls require their own `tag` and `pitches`; root calls instead require a valid `PcChord` with own `tag` and `pcs`. Core `Note` written octaves are `u8`; OTH root octaves are `i8`. These range domains use the same scientific octave convention: C4 is MIDI 60 in both APIs. The former block-4/MIDI-48 root is scientific octave 3. A runtime numeric `-0` is accepted as MIDI zero and canonicalizes to JSON `0`; the JSON lexeme `-0` is not an integer spelling accepted by the strict wire visitor.
 
-The step bands `6..8` for quintal and `4..6` for quartal describe modular pitch-class traversals. They do not name spelled diminished, perfect, or augmented interval qualities. For CGDA, the three open step values sum to 21; they store neither register nor span nor a fourth closing step. The four cyclic pitch-class gaps `[2,5,2,3]` sum to 12 and are a separate observation. Arc02 Slice03 owns fibers; Arc04 geometry and Arc05 assignment remain future work. The inherited N01, typing, host, and publication limits remain in force.
+The step bands `6..8` for quintal and `4..6` for quartal describe modular pitch-class traversals. They do not name spelled diminished, perfect, or augmented interval qualities. For CGDA, the three open step values sum to 21; they store neither register nor span nor a fourth closing step. The four cyclic pitch-class gaps `[2,5,2,3]` sum to 12 and are a separate observation. Arc02 Slice03 delivers these cyclic scales and finite fiber operations; Arc04 geometry and Arc05 assignment remain future work. The inherited N01, typing, host, and publication limits remain in force.
 
 The complete public example below exercises the spelled C4/MIDI-60 boundary, all three selection policies, paired registered roots at octave 4, the asymmetric octave-8 error, physical gap direction, repeated-PC projection, an absolute fourths recipe, copy ownership, and both wire round trips.
 
@@ -3501,3 +3501,295 @@ The complete public example below exercises the spelled C4/MIDI-60 boundary, all
 ```
 
 Run it with `lykn run --no-prompt examples/oth-voicings-and-roots.lykn`.
+
+### Cyclic scales and finite fibers
+
+`ChordScale` is an immutable `{tag:"ChordScale", pcs, steps}` value. Both four-number arrays and the containing record are frozen in returned values. `pcs` is the sorted set of four distinct pitch classes; `steps[i]` is the positive gap from `pcs[i]` to the next PC, including the wrap from the last PC to `pcs[0] + 12`. For CGDA, `[0,2,7,9]` has four cyclic gaps `[2,5,2,3]` summing to twelve. These are not the three open intervals of a quintal or quartal stack, nor the three physical gaps between MIDI voices.
+
+| Public function | Signature | Behavior |
+| --- | --- | --- |
+| `make-chord-scale` | `(pcs) -> Result<ChordScale>` | Accept exactly four byte slots, check every byte before PC range/duplicate validation, then canonicalize the set. Wrong array shape is `InvalidInput(pcs, value, "array of 4 bytes")`; byte slots use `InvalidInput(pcs[i], value, "integer 0..255")`. |
+| `chord-scale-equal?` | `(a, b) -> boolean` | Validate both complete scale values, then compare their canonical PCs. |
+| `voiced-chord-to-chord-scale` | `(VoicedChord) -> Result<ChordScale>` | Project physical voices to the same unordered set as `voiced-chord-to-pc-chord`; repeated PCs fail with the full Quintal duplicate error. |
+| `t1`, `t-minus1` | `(VoicedChord) -> Result<VoicedChord>` | Move every original MIDI voice to its cyclic successor or predecessor, checking the first out-of-range original voice before sorting the owned result. |
+| `inversion-cycle` | `(VoicedChord) -> Result<VoicedChord[4]>` | Return the root plus three required upward moves; do not attempt a separate fourth move. |
+| `l1-distance` | `(VoicedChord, VoicedChord) -> number` | Sum absolute differences of the four corresponding ascending physical ranks, after validating both operands. It does not project to pitch classes. |
+| `t-quartal`, `t-quartal-reverse` | `(QuartalVoicedChord) -> Result<QuartalVoicedChord>` | The forward quartal operation follows the generic downward move; reverse follows upward. Both preserve full Quartal error payloads. |
+| `quartal-inversion-cycle` | `(QuartalVoicedChord) -> Result<QuartalVoicedChord[4]>` | Return its root and three required predecessors, stopping before a separate fourth action. |
+| `quartal-l1-distances` | `(QuartalVoicedChord) -> Result<number[4]>` | Measure the four cycle edges, with the last edge returning to the original root. |
+| `encode-chord-scale`, `decode-chord-scale` | `(ChordScale) -> string`; `(text) -> Result<ChordScale>` | Use the canonical map `{"pcs":[0,2,7,9],"steps":[2,5,2,3]}` or exact struct sequence `[[0,2,7,9],[2,5,2,3]]`. Raw wire must already be sorted and carry the exact cached gaps. |
+| `FIBER-CLASSES` | frozen `string[2]` | The passive vocabulary `ClassA` and `ClassB`; it does not classify a scale or compute graph membership. |
+
+Programmatic construction accepts unsorted input and returns canonical order. Strict decoding rejects that same unsorted order and also rejects a forged same-sum cache such as `[3,4,2,3]`. Direct physical L1 accepts repeated-PC carriers: `[0,12,24,36]` against itself has distance `0`, and against `[12,24,36,48]` has distance `48`. Scale projection, actions, and cycles require four distinct PCs. For the CGDA root `[48,55,62,69]`, the four-member upward cycle is `[[48,55,62,69],[50,57,67,72],[55,60,69,74],[57,62,72,79]]`; the downward cycle is `[[48,55,62,69],[45,50,60,67],[43,48,57,62],[38,45,55,60]]`. Both cycle-cost lists close to the original root as `[12,12,12,36]`; the final `36` is not the next-forward edge cost `12`.
+
+The value model adapts source getters to readable frozen fields, Rust `Copy` and borrow views to owned immutable copies, `Eq` to validated structural equality, and `Hash` to canonical within-model encoding. No `Ord` or `Display` promise is added for `ChordScale`; JSON keys provide a Map/Set adapter when structural identity is needed. `FiberClass` remains a pair of primitive strings with strict string/singleton wire forms, separate from the existing StackKind case conversion. A class value carries no computed classification.
+
+The complete public consumer below exercises both ChordScale wire forms, programmatic normalization versus strict wire rejection, finite up/down motion and stop boundaries, repeated-PC L1 versus projection errors, quartal direction and closing costs, canonical Map keys, and passive fiber vocabulary values. It imports only `music-theory` and checks every Result tag and own payload before reading it.
+
+```lykn,run
+(import
+  "music-theory"
+  (Ok
+    Err
+    make-pc-chord
+    pc-chord-quintal-stack
+    make-chord-scale
+    chord-scale-equal?
+    voiced-chord-to-chord-scale
+    make-voiced-chord
+    make-quartal-voiced-chord
+    t1
+    t-minus1
+    inversion-cycle
+    l1-distance
+    t-quartal
+    t-quartal-reverse
+    quartal-inversion-cycle
+    quartal-l1-distances
+    encode-chord-scale
+    decode-chord-scale
+    encode-oth-vocabulary
+    decode-oth-vocabulary))
+
+(func
+  take-ok
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (template label " did not return Ok with own value"))))
+  result:value)
+
+(func
+  take-error
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error (template label " did not return Err with own error"))))
+  result:error)
+
+(bind chord (take-ok (make-pc-chord (array 9 0 7 2)) "unordered PC set"))
+
+(bind _stack (pc-chord-quintal-stack chord))
+
+(if
+  (= _stack null)
+  (throw (new Error "this example set has no selected quintal stack")))
+
+(bind scale (take-ok (make-chord-scale (array 9 0 7 2)) "ChordScale factory"))
+
+(bind root (take-ok (make-voiced-chord (array 48 55 62 69)) "physical root"))
+
+(if
+  (not
+    (chord-scale-equal?
+      scale
+      (take-ok (voiced-chord-to-chord-scale root) "physical projection")))
+  (throw (new Error "the set and physical projection should agree")))
+
+(bind up (take-ok (inversion-cycle root) "four-member upward cycle"))
+
+(bind down-root (take-ok (make-voiced-chord (array 48 55 62 69)) "downward root"))
+
+(bind down (array down-root (take-ok (t-minus1 down-root) "down 1") null null))
+
+(Reflect:set down 2 (take-ok (t-minus1 (get down 1)) "down 2"))
+
+(Reflect:set down 3 (take-ok (t-minus1 (get down 2)) "down 3"))
+
+(bind
+  costs
+  (take-ok
+    (quartal-l1-distances
+      (take-ok (make-quartal-voiced-chord (array 48 55 62 69)) "quartal root"))
+    "closed quartal costs"))
+
+(if
+  (!= (get costs 3) 36)
+  (throw (new Error "the fourth cost closes to the original root")))
+
+(bind canonical (take-ok (make-chord-scale (array 0 2 7 9)) "canonical scale"))
+
+(bind wire (encode-chord-scale canonical))
+
+(bind _map-copy (take-ok (decode-chord-scale wire) "ChordScale map wire"))
+
+(bind
+  _sequence-copy
+  (take-ok
+    (decode-chord-scale "[[0,2,7,9],[2,5,2,3]]")
+    "ChordScale struct sequence"))
+
+(if
+  (not (chord-scale-equal? _map-copy _sequence-copy))
+  (throw (new Error "both strict wire forms should agree")))
+
+(bind
+  _unsorted-error
+  (take-error
+    (decode-chord-scale "{\"pcs\":[9,0,7,2],\"steps\":[2,5,2,3]}")
+    "unsorted raw wire"))
+
+(if
+  (!= _unsorted-error:tag "InvalidWire")
+  (throw (new Error "raw unsorted wire must be rejected")))
+
+(bind
+  _factory-copy
+  (take-ok (make-chord-scale (array 9 0 7 2)) "unsorted factory"))
+
+(if
+  (!= (get _factory-copy:pcs 0) 0)
+  (throw (new Error "the programmatic factory canonicalizes")))
+
+(bind
+  edge
+  (take-ok (make-voiced-chord (array 108 110 113 116)) "upward boundary root"))
+
+(bind
+  edge-cycle
+  (take-ok (inversion-cycle edge) "required upward four-member cycle"))
+
+(bind
+  _edge-error
+  (take-error (t1 (get edge-cycle 3)) "separate unused fourth action"))
+
+(if
+  (!= _edge-error:pitch 128)
+  (throw (new Error "the cycle stops before the unused fourth action")))
+
+(bind
+  q-edge
+  (take-ok
+    (make-quartal-voiced-chord (array 11 15 17 19))
+    "quartal boundary root"))
+
+(bind
+  q-cycle
+  (take-ok (quartal-inversion-cycle q-edge) "required quartal four-member cycle"))
+
+(bind
+  _q-error
+  (take-error (t-quartal (get q-cycle 3)) "separate unused quartal action"))
+
+(if
+  (!= _q-error:pitch -1)
+  (throw (new Error "the quartal cycle stops before the unused fourth action")))
+
+(bind
+  non-oth
+  (take-ok (make-voiced-chord (array 48 49 50 51)) "non-OTH physical carrier"))
+
+(bind _non-oth-up (take-ok (t1 non-oth) "non-OTH successor"))
+
+(if
+  (!= (get _non-oth-up:pitches 3) 60)
+  (throw (new Error "finite scale actions also work for non-OTH carriers")))
+
+(bind
+  repeated
+  (take-ok (make-voiced-chord (array 0 12 24 36)) "repeated-PC physical carrier"))
+
+(if
+  (!= (l1-distance repeated repeated) 0)
+  (throw (new Error "direct L1 does not project pitch classes")))
+
+(bind _repeated-error (take-error (t1 repeated) "projection-dependent action"))
+
+(if
+  (!= _repeated-error:tag "DuplicatePitchClasses")
+  (throw (new Error "scale action requires four distinct pitch classes")))
+
+(bind
+  _paired
+  (take-ok (make-voiced-chord (array 12 24 36 48)) "paired repeated-PC carrier"))
+
+(if
+  (!= (l1-distance repeated _paired) 48)
+  (throw (new Error "L1 compares corresponding physical ranks")))
+
+(bind
+  quartal-root-value
+  (take-ok (make-quartal-voiced-chord (array 48 55 62 69)) "quartal marker"))
+
+(bind
+  _quartal-down
+  (take-ok (t-quartal quartal-root-value) "quartal predecessor"))
+
+(if
+  (!= (get _quartal-down:pitches 0) 45)
+  (throw (new Error "quartal forward is the generic downward action")))
+
+(bind
+  _quartal-up
+  (take-ok (t-quartal-reverse quartal-root-value) "quartal reverse"))
+
+(if
+  (!= (get _quartal-up:pitches 0) 50)
+  (throw (new Error "quartal reverse is the generic upward action")))
+
+(bind
+  class-a
+  (take-ok
+    (decode-oth-vocabulary "FiberClass" "{\"ClassA\":null}")
+    "passive ClassA wire"))
+
+(bind
+  class-b
+  (take-ok
+    (decode-oth-vocabulary "FiberClass" "\"ClassB\"")
+    "passive ClassB wire"))
+
+(if
+  (!=
+    class-a
+    (take-ok
+      (decode-oth-vocabulary
+        "FiberClass"
+        (encode-oth-vocabulary "FiberClass" class-a))
+      "ClassA native round trip"))
+  (throw (new Error "ClassA wire/native primitive value differs")))
+
+(if (!= class-b "ClassB") (throw (new Error "ClassB is a primitive string")))
+
+(bind _canonical-map (new Map))
+
+(_canonical-map:set (encode-chord-scale canonical) "canonical scale")
+
+(if
+  (!=
+    (_canonical-map:get
+      (encode-chord-scale (take-ok (decode-chord-scale wire) "fresh equal scale")))
+    "canonical scale")
+  (throw (new Error "canonical within-model key should retrieve the map value")))
+
+(console:log
+  (obj
+    :scale
+    scale
+    :upward
+    up
+    :downward
+    down
+    :closed-quartal-costs
+    costs
+    :class-a
+    class-a
+    :class-b
+    class-b))
+```
+
+Run it with `lykn run --no-prompt examples/oth-cyclic-fibers.lykn`.

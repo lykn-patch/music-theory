@@ -236,7 +236,25 @@
     encode-voiced-chord
     decode-voiced-chord
     encode-quartal-voiced-chord
-    decode-quartal-voiced-chord))
+    decode-quartal-voiced-chord
+    encode-chord-scale
+    decode-chord-scale))
+
+(export
+  "./oth-fiber.js"
+  (names
+    FIBER-CLASSES
+    make-chord-scale
+    chord-scale-equal?
+    voiced-chord-to-chord-scale
+    t1
+    t-minus1
+    inversion-cycle
+    l1-distance
+    t-quartal
+    t-quartal-reverse
+    quartal-inversion-cycle
+    quartal-l1-distances))
 
 (export
   "./voiced-chord.js"

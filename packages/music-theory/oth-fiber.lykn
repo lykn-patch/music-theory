@@ -1,0 +1,430 @@
+(import "./result.js" (Ok Err))
+
+(import "./pc-chord.js" (make-pc-chord))
+
+(import "./oth-errors.js" (copy-validated-oth-error quintal-error-to-quartal))
+
+(import
+  "./voiced-chord.js"
+  (voiced-chord-shape?
+    copy-validated-voiced-chord
+    voiced-chord-to-pc-chord
+    voiced-from-signed))
+
+(import
+  "./quartal-voiced-chord.js"
+  (quartal-voiced-chord-shape?
+    copy-validated-quartal-voiced-chord
+    quartal-voiced-chord-to-voiced
+    quartal-voiced-chord-from-voiced))
+
+(exports
+  ChordScale
+  chord-scale-shape?
+  copy-validated-chord-scale
+  make-chord-scale
+  FIBER-CLASSES
+  chord-scale-equal?
+  voiced-chord-to-chord-scale
+  t1
+  t-minus1
+  inversion-cycle
+  l1-distance
+  t-quartal
+  t-quartal-reverse
+  quartal-inversion-cycle
+  quartal-l1-distances)
+
+(type ChordScale (ChordScale :array pcs :array steps))
+
+(bind FIBER-CLASSES (Object:freeze (array "ClassA" "ClassB")))
+
+(func
+  byte-value?
+  :args
+  (:any x)
+  :returns
+  :boolean
+  :body
+  (and
+    (= (js:typeof x) "number")
+    (Number:isFinite x)
+    (Number:isInteger x)
+    (>= x 0)
+    (<= x 255)))
+
+(func
+  invalid-input
+  :args
+  (:string field :any value :string expected)
+  :returns
+  :object
+  :body
+  (Object:freeze
+    (obj :tag "InvalidInput" :field field :value value :expected expected)))
+
+(func
+  valid-number-array?
+  :args
+  (:any xs :number maximum :boolean positive?)
+  :returns
+  :boolean
+  :body
+  (if (or (not (Array:isArray xs)) (!= xs:length 4)) (return false))
+  (for-of
+    i
+    (array 0 1 2 3)
+    (bind x (get xs i))
+    (if
+      (or
+        (not (Object:hasOwn xs i))
+        (!= (js:typeof x) "number")
+        (not (Number:isFinite x))
+        (not (Number:isInteger x))
+        (< x 0)
+        (> x maximum)
+        (and positive? (= x 0)))
+      (return false)))
+  true)
+
+(func
+  known-chord-scale
+  :args
+  (:array pcs :array steps)
+  :returns
+  :object
+  :body
+  (bind p (Object:freeze (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3))))
+  (bind
+    s
+    (Object:freeze
+      (array (get steps 0) (get steps 1) (get steps 2) (get steps 3))))
+  (Object:freeze (ChordScale p s)))
+
+(func
+  chord-scale-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (and
+    (!= value null)
+    (= (js:typeof value) "object")
+    (not (Array:isArray value))
+    (Object:hasOwn value "tag")
+    (= value:tag "ChordScale")
+    (Object:hasOwn value "pcs")
+    (Object:hasOwn value "steps")
+    (Array:isArray value:pcs)
+    (= value:pcs:length 4)
+    (Array:isArray value:steps)
+    (= value:steps:length 4)
+    (Object:hasOwn value:pcs 0)
+    (Object:hasOwn value:pcs 1)
+    (Object:hasOwn value:pcs 2)
+    (Object:hasOwn value:pcs 3)
+    (Object:hasOwn value:steps 0)
+    (Object:hasOwn value:steps 1)
+    (Object:hasOwn value:steps 2)
+    (Object:hasOwn value:steps 3)
+    (valid-number-array? value:pcs 11 false)
+    (< (get value:pcs 0) (get value:pcs 1))
+    (< (get value:pcs 1) (get value:pcs 2))
+    (< (get value:pcs 2) (get value:pcs 3))
+    (valid-number-array? value:steps 11 true)
+    (= (get value:steps 0) (- (get value:pcs 1) (get value:pcs 0)))
+    (= (get value:steps 1) (- (get value:pcs 2) (get value:pcs 1)))
+    (= (get value:steps 2) (- (get value:pcs 3) (get value:pcs 2)))
+    (= (get value:steps 3) (- (+ (get value:pcs 0) 12) (get value:pcs 3)))))
+
+(func
+  assert-chord-scale
+  :args
+  (:object value)
+  :returns
+  :void
+  :body
+  (if
+    (not (chord-scale-shape? value))
+    (throw (new TypeError "Expected a valid ChordScale value")))
+  null)
+
+(func
+  copy-validated-chord-scale
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-chord-scale value)
+  (known-chord-scale value:pcs value:steps))
+
+(func
+  make-chord-scale
+  :args
+  (:any pcs)
+  :returns
+  :any
+  :body
+  (if
+    (or (not (Array:isArray pcs)) (!= pcs:length 4))
+    (return (Err (invalid-input "pcs" pcs "array of 4 bytes"))))
+  (bind owned (array))
+  (for-of
+    index
+    (array 0 1 2 3)
+    (bind x (get pcs index))
+    (if
+      (or (not (Object:hasOwn pcs index)) (not (byte-value? x)))
+      (return
+        (Err (invalid-input (template "pcs[" index "]") x "integer 0..255"))))
+    (owned:push x))
+  (bind result (make-pc-chord owned))
+  (if (= result:tag "Err") (return result))
+  (bind canonical result:value:pcs)
+  (bind
+    steps
+    (array
+      (- (get canonical 1) (get canonical 0))
+      (- (get canonical 2) (get canonical 1))
+      (- (get canonical 3) (get canonical 2))
+      (- (+ (get canonical 0) 12) (get canonical 3))))
+  (Ok (known-chord-scale canonical steps)))
+
+(func
+  chord-scale-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-chord-scale a)
+  (assert-chord-scale b)
+  (and
+    (= (get a:pcs 0) (get b:pcs 0))
+    (= (get a:pcs 1) (get b:pcs 1))
+    (= (get a:pcs 2) (get b:pcs 2))
+    (= (get a:pcs 3) (get b:pcs 3))))
+
+(func
+  voiced-chord-to-chord-scale
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (if
+    (not (voiced-chord-shape? chord))
+    (throw (new TypeError "Expected a valid VoicedChord value")))
+  (bind copied (copy-validated-voiced-chord chord))
+  (match
+    (voiced-chord-to-pc-chord copied)
+    ((Err error) (Err error))
+    ((Ok pc) (make-chord-scale pc:pcs))))
+
+(func
+  scale-for-voiced
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (voiced-chord-to-chord-scale chord))
+
+(func
+  move-voiced
+  :args
+  (:object chord :boolean upward)
+  :returns
+  :any
+  :body
+  (if
+    (not (voiced-chord-shape? chord))
+    (throw (new TypeError "Expected a valid VoicedChord value")))
+  (bind copied (copy-validated-voiced-chord chord))
+  (bind scale-result (scale-for-voiced copied))
+  (if (= scale-result:tag "Err") (return scale-result))
+  (bind scale scale-result:value)
+  (bind pitches (array))
+  (for-of
+    voice
+    (array 0 1 2 3)
+    (bind pitch (get copied:pitches voice))
+    (bind pc (% pitch 12))
+    (bind
+      index
+      (if
+        (= pc (get scale:pcs 0))
+        0
+        (if (= pc (get scale:pcs 1)) 1 (if (= pc (get scale:pcs 2)) 2 3))))
+    (bind
+      delta
+      (if upward (get scale:steps index) (get scale:steps (% (+ index 3) 4))))
+    (bind next (+ pitch (if upward delta (- delta))))
+    (if
+      (or (< next 0) (> next 127))
+      (return
+        (Err
+          (copy-validated-oth-error
+            (obj
+              :tag
+              "MidiPitchOutOfRange"
+              :family
+              "Quintal"
+              :voice
+              voice
+              :pitch
+              next)))))
+    (pitches:push next))
+  (pitches:sort (fn (:number a :number b) (- a b)))
+  (voiced-from-signed pitches))
+
+(func t1 :args (:object chord) :returns :any :body (move-voiced chord true))
+
+(func
+  t-minus1
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (move-voiced chord false))
+
+(func
+  inversion-cycle
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (if
+    (not (voiced-chord-shape? chord))
+    (throw (new TypeError "Expected a valid VoicedChord value")))
+  (bind root (copy-validated-voiced-chord chord))
+  (bind r1 (t1 root))
+  (if (= r1:tag "Err") (return r1))
+  (bind r2 (t1 r1:value))
+  (if (= r2:tag "Err") (return r2))
+  (bind r3 (t1 r2:value))
+  (if (= r3:tag "Err") (return r3))
+  (Ok (Object:freeze (array root r1:value r2:value r3:value))))
+
+(func
+  l1-distance
+  :args
+  (:object a :object b)
+  :returns
+  :number
+  :body
+  (if
+    (not (voiced-chord-shape? a))
+    (throw (new TypeError "Expected a valid VoicedChord value")))
+  (if
+    (not (voiced-chord-shape? b))
+    (throw (new TypeError "Expected a valid VoicedChord value")))
+  (bind x (copy-validated-voiced-chord a))
+  (bind y (copy-validated-voiced-chord b))
+  (+
+    (Math:abs (- (get x:pitches 0) (get y:pitches 0)))
+    (Math:abs (- (get x:pitches 1) (get y:pitches 1)))
+    (Math:abs (- (get x:pitches 2) (get y:pitches 2)))
+    (Math:abs (- (get x:pitches 3) (get y:pitches 3)))))
+
+(func
+  quartal-result
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (match
+    result
+    ((Err error)
+      (Err (if (= error:family "Quintal") (quintal-error-to-quartal error) error)))
+    ((Ok value) (Ok (quartal-voiced-chord-from-voiced value)))))
+
+(func
+  move-quartal
+  :args
+  (:object chord :boolean reverse?)
+  :returns
+  :any
+  :body
+  (if
+    (not (quartal-voiced-chord-shape? chord))
+    (throw (new TypeError "Expected a valid QuartalVoicedChord value")))
+  (bind copied (copy-validated-quartal-voiced-chord chord))
+  (bind generic (quartal-voiced-chord-to-voiced copied))
+  (quartal-result (move-voiced generic reverse?)))
+
+(func
+  t-quartal
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (move-quartal chord false))
+
+(func
+  t-quartal-reverse
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (move-quartal chord true))
+
+(func
+  quartal-inversion-cycle
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (if
+    (not (quartal-voiced-chord-shape? chord))
+    (throw (new TypeError "Expected a valid QuartalVoicedChord value")))
+  (bind root (copy-validated-quartal-voiced-chord chord))
+  (bind r1 (t-quartal root))
+  (if (= r1:tag "Err") (return r1))
+  (bind r2 (t-quartal r1:value))
+  (if (= r2:tag "Err") (return r2))
+  (bind r3 (t-quartal r2:value))
+  (if (= r3:tag "Err") (return r3))
+  (Ok (Object:freeze (array root r1:value r2:value r3:value))))
+
+(func
+  quartal-l1-distances
+  :args
+  (:object chord)
+  :returns
+  :any
+  :body
+  (bind cycle (quartal-inversion-cycle chord))
+  (if (= cycle:tag "Err") (return cycle))
+  (bind xs cycle:value)
+  (bind costs (array))
+  (for-of
+    i
+    (array 0 1 2 3)
+    (bind a (get xs i))
+    (bind b (get xs (% (+ i 1) 4)))
+    (bind av (quartal-voiced-chord-to-voiced a))
+    (bind bv (quartal-voiced-chord-to-voiced b))
+    (costs:push (l1-distance av bv)))
+  (Ok (Object:freeze costs)))
+
+(func
+  encode-chord-scale
+  :args
+  (:object scale)
+  :returns
+  :string
+  :body
+  (if
+    (not (chord-scale-shape? scale))
+    (throw (new TypeError "Expected a valid ChordScale value")))
+  (bind copied (copy-validated-chord-scale scale))
+  (JSON:stringify (obj :pcs copied:pcs :steps copied:steps)))

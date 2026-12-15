@@ -54,6 +54,14 @@
     make-quartal-voiced-chord
     quartal-voiced-chord-shape?))
 
+(import
+  "./oth-fiber.js"
+  (ChordScale
+    chord-scale-shape?
+    copy-validated-chord-scale
+    make-chord-scale
+    FIBER-CLASSES))
+
 (exports
   encode-pc-chord
   decode-pc-chord
@@ -70,7 +78,9 @@
   encode-voiced-chord
   decode-voiced-chord
   encode-quartal-voiced-chord
-  decode-quartal-voiced-chord)
+  decode-quartal-voiced-chord
+  encode-chord-scale
+  decode-chord-scale)
 
 (bind WIRE-STACK-KINDS (Object:freeze (array "quintal" "quartal")))
 
@@ -101,6 +111,61 @@
     (if (= value null) (reset! valid? false) (values:push value)))
   (if (not (express valid?)) (return null))
   values)
+
+(func
+  wire-chord-scale-node
+  :args
+  (:object node)
+  :returns
+  :any
+  :body
+  (bind fields (wire-fields node (array "pcs" "steps") true (array)))
+  (if (not fields:valid?) (return null))
+  (bind raw-pcs (decode-pc-array (get fields:values 0) 4))
+  (bind raw-steps (decode-pc-array (get fields:values 1) 4))
+  (if (or (= raw-pcs null) (= raw-steps null)) (return null))
+  (bind made (make-chord-scale raw-pcs))
+  (if (= made:tag "Err") (return null))
+  (bind value made:value)
+  (if
+    (or
+      (!= (get value:pcs 0) (get raw-pcs 0))
+      (!= (get value:pcs 1) (get raw-pcs 1))
+      (!= (get value:pcs 2) (get raw-pcs 2))
+      (!= (get value:pcs 3) (get raw-pcs 3))
+      (!= (get value:steps 0) (get raw-steps 0))
+      (!= (get value:steps 1) (get raw-steps 1))
+      (!= (get value:steps 2) (get raw-steps 2))
+      (!= (get value:steps 3) (get raw-steps 3)))
+    (return null))
+  (copy-validated-chord-scale value))
+
+(func
+  encode-chord-scale
+  :args
+  (:object value)
+  :returns
+  :string
+  :body
+  (if
+    (not (chord-scale-shape? value))
+    (throw (new TypeError "Expected a valid ChordScale value")))
+  (bind copied (copy-validated-chord-scale value))
+  (JSON:stringify (obj :pcs copied:pcs :steps copied:steps)))
+
+(func
+  decode-chord-scale
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind target "ChordScale")
+  (bind prepared (wire-prepare text target))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind value (wire-chord-scale-node prepared:value))
+  (if (= value null) (return (invalid-wire-result target)))
+  (Ok value))
 
 (func
   wire-kind-to-runtime
@@ -310,12 +375,20 @@
   :string
   :body
   (if
-    (!= kind "StackKind")
+    (not (or (= kind "StackKind") (= kind "FiberClass")))
     (throw (new TypeError "Expected an OTH vocabulary kind")))
   (if
-    (not (STACK-KINDS:includes value))
-    (throw (new TypeError "Expected a StackKind value")))
-  (JSON:stringify (runtime-kind-to-wire value)))
+    (= kind "StackKind")
+    (do
+      (if
+        (not (STACK-KINDS:includes value))
+        (throw (new TypeError "Expected a StackKind value")))
+      (JSON:stringify (runtime-kind-to-wire value)))
+    (do
+      (if
+        (not (FIBER-CLASSES:includes value))
+        (throw (new TypeError "Expected a FiberClass value")))
+      (JSON:stringify value))))
 
 (func
   decode-oth-vocabulary
@@ -325,8 +398,16 @@
   :any
   :body
   (if
-    (!= kind "StackKind")
+    (not (or (= kind "StackKind") (= kind "FiberClass")))
     (return (Err (wire-invalid-input "kind" kind "OTHVocabulary"))))
+  (if
+    (= kind "FiberClass")
+    (do
+      (bind prepared (wire-prepare text "FiberClass"))
+      (if (= prepared:tag "Err") (return prepared))
+      (bind value (wire-string-value prepared:value FIBER-CLASSES false))
+      (if (not value:valid?) (return (invalid-wire-result "FiberClass")))
+      (return (Ok value:value))))
   (bind prepared (wire-prepare text "StackKind"))
   (if (= prepared:tag "Err") (return prepared))
   (bind value (stack-kind-node prepared:value))
