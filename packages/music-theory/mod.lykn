@@ -335,3 +335,17 @@
     decode-secondary-dominant
     encode-pivot-chord
     decode-pivot-chord))
+
+(export
+  "./neo-riemannian.js"
+  (names
+    NR-OPERATIONS
+    nr-transform
+    nr-transform-chain
+    make-nr-error
+    format-nr-error
+    nr-error-cause))
+
+(export
+  "./neo-riemannian-wire.js"
+  (names encode-nr-operation decode-nr-operation))

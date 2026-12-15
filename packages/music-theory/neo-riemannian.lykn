@@ -1,0 +1,190 @@
+(import "./result.js" (Ok Err))
+
+(import "./pitch.js" (pitch-class pitch-from-u8 unicode-scalar-string?))
+
+(import "./chord.js" (make-chord))
+
+(import "./harmony.js" (snapshot-chord))
+
+(import "./core-wire.js" (wire-invalid-input))
+
+(exports
+  NR-OPERATIONS
+  nr-transform
+  nr-transform-chain
+  make-nr-error
+  format-nr-error
+  nr-error-cause)
+
+(bind NR-OPERATIONS (Object:freeze (array "P" "R" "L")))
+
+(func
+  nr-error
+  :args
+  (:string message)
+  :returns
+  :object
+  :body
+  (Object:freeze (obj :tag "NRError" :message message)))
+
+(func
+  make-nr-error
+  :args
+  (:any message)
+  :returns
+  :any
+  :body
+  (if
+    (!= (js:typeof message) "string")
+    (return (Err (wire-invalid-input "message" message "string"))))
+  (if
+    (not (unicode-scalar-string? message))
+    (return (Err (wire-invalid-input "message" message "Unicode scalar string"))))
+  (Ok (nr-error message)))
+
+(func
+  checked-nr-message
+  :args
+  (:any error)
+  :returns
+  :string
+  :body
+  (if
+    (or
+      (!= (js:typeof error) "object")
+      (= error null)
+      (Array:isArray error)
+      (not (Object:hasOwn error "tag"))
+      (not (Object:hasOwn error "message"))
+      (!= error:tag "NRError")
+      (not (unicode-scalar-string? error:message)))
+    (throw (new TypeError "Expected a valid NRError value")))
+  error:message)
+
+(func
+  format-nr-error
+  :args
+  (:object error)
+  :returns
+  :string
+  :body
+  (checked-nr-message error))
+
+(func
+  nr-error-cause
+  :args
+  (:object error)
+  :returns
+  :any
+  :body
+  (checked-nr-message error)
+  null)
+
+(func
+  checked-operation
+  :args
+  (:any operation)
+  :returns
+  :string
+  :body
+  (if
+    (not (NR-OPERATIONS:includes operation))
+    (throw (new TypeError "Expected a valid NROperation value")))
+  operation)
+
+(func
+  internal-value
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new TypeError "Unexpected internal neo-Riemannian result")))
+  result:value)
+
+(func
+  checked-chord
+  :args
+  (:any chord)
+  :returns
+  :object
+  :body
+  (bind copied (snapshot-chord chord))
+  (if (= copied null) (throw (new TypeError "Expected a valid Chord value")))
+  copied)
+
+(func
+  transform-copied
+  :args
+  (:object chord :string operation)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (!= chord:number "Triad")
+      (and (!= chord:quality "Major") (!= chord:quality "Minor")))
+    (return
+      (Err
+        (nr-error "Neo-Riemannian operations only apply to major/minor triads"))))
+  (bind major? (= chord:quality "Major"))
+  (bind
+    delta
+    (?
+      major?
+      (? (= operation "P") 0 (? (= operation "R") 9 4))
+      (? (= operation "P") 0 (? (= operation "R") 3 8))))
+  (bind
+    root
+    (internal-value (pitch-from-u8 (% (+ (pitch-class chord:root) delta) 12))))
+  (Ok
+    (internal-value
+      (make-chord
+        (obj :root root :quality (? major? "Minor" "Major") :number "Triad")))))
+
+(func
+  nr-transform
+  :args
+  (:object chord :string operation)
+  :returns
+  :any
+  :body
+  (bind copied (checked-chord chord))
+  (bind op (checked-operation operation))
+  (transform-copied copied op))
+
+(func
+  nr-transform-chain
+  :args
+  (:object chord :array operations)
+  :returns
+  :any
+  :body
+  (bind copied (checked-chord chord))
+  (if
+    (not (Array:isArray operations))
+    (throw (new TypeError "Expected an array of NROperation values")))
+  (bind ops (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) operations:length)
+    (if
+      (not (Object:hasOwn operations (express index)))
+      (throw (new TypeError "Expected a dense array of NROperation values")))
+    (ops:push (checked-operation (get operations (express index))))
+    (reset! index (+ (express index) 1)))
+  (bind path (array copied))
+  (bind current (cell copied))
+  (for-of
+    op
+    ops
+    (bind result (transform-copied (express current) op))
+    (if (= result:tag "Err") (return result))
+    (reset! current (internal-value result))
+    (path:push (express current)))
+  (Ok (Object:freeze path)))

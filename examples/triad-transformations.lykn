@@ -1,0 +1,343 @@
+(import
+  "music-theory"
+  (make-pitch
+    make-chord
+    chord-equal?
+    chord-pitch-classes
+    make-pitch-class-set
+    pitch-class-set-forte-number
+    make-pc-chord
+    roman-numeral
+    NR-OPERATIONS
+    nr-transform
+    nr-transform-chain
+    make-nr-error
+    format-nr-error
+    nr-error-cause
+    encode-nr-operation
+    decode-nr-operation))
+
+(func
+  take-ok
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (template label " expected Ok with own value"))))
+  result:value)
+
+(func
+  take-error
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error (template label " expected Err with own error"))))
+  result:error)
+
+(func
+  expect
+  :args
+  (:any actual :any expected :string label)
+  :returns
+  :void
+  :body
+  (if
+    (!= (JSON:stringify actual) (JSON:stringify expected))
+    (throw (new Error (template label " did not match"))))
+  null)
+
+(func
+  describe
+  :args
+  (:object chord)
+  :returns
+  :array
+  :body
+  (bind intervals (array))
+  (for-of
+    i
+    chord:intervals
+    (intervals:push (array i:tag i:semitone-count i:quality i:number i:step)))
+  (array
+    chord:tag
+    chord:root:tag
+    chord:root:letter
+    chord:root:accidental
+    chord:octave
+    chord:quality
+    chord:number
+    chord:inversion
+    intervals))
+
+(func
+  literal-triad
+  :args
+  (:string
+    letter
+    :number
+    accidental
+    :number
+    octave
+    :string
+    quality
+    :number
+    inversion)
+  :returns
+  :array
+  :body
+  (bind
+    intervals
+    (?
+      (= quality "Major")
+      (array
+        (array "Interval" 4 "Major" "Third" null)
+        (array "Interval" 3 "Minor" "Third" null))
+      (array
+        (array "Interval" 3 "Minor" "Third" null)
+        (array "Interval" 4 "Major" "Third" null))))
+  (array
+    "Chord"
+    "Pitch"
+    letter
+    accidental
+    octave
+    quality
+    "Triad"
+    inversion
+    intervals))
+
+(func
+  make-triad
+  :args
+  (:object root :string quality :number octave :number inversion)
+  :returns
+  :object
+  :body
+  (take-ok
+    (make-chord
+      (obj
+        :root
+        root
+        :quality
+        quality
+        :number
+        "Triad"
+        :octave
+        octave
+        :inversion
+        inversion))
+    "triad"))
+
+(bind c (take-ok (make-pitch "C" 0) "C"))
+
+(bind major (make-triad c "Major" 4 0))
+
+(expect NR-OPERATIONS (array "P" "R" "L") "operation order")
+
+(bind path (take-ok (nr-transform-chain major NR-OPERATIONS) "P R L"))
+
+(expect path:length 4 "complete path")
+
+(expect (describe (get path 0)) (literal-triad "C" 0 4 "Major" 0) "original")
+
+(expect (describe (get path 1)) (literal-triad "C" 0 4 "Minor" 0) "P")
+
+(expect (describe (get path 2)) (literal-triad "D" 1 4 "Major" 0) "R")
+
+(expect (describe (get path 3)) (literal-triad "G" 0 4 "Minor" 0) "L")
+
+(for-of
+  op
+  NR-OPERATIONS
+  (bind once (take-ok (nr-transform major op) "first operation"))
+  (bind twice (take-ok (nr-transform once op) "second operation"))
+  (expect (chord-equal? major twice) true "canonical involution")
+  (bind
+    expected
+    (?
+      (= op "P")
+      (literal-triad "C" 0 4 "Minor" 0)
+      (?
+        (= op "R")
+        (literal-triad "A" 0 4 "Minor" 0)
+        (literal-triad "E" 0 4 "Minor" 0))))
+  (expect (describe once) expected "standalone operation")
+  (bind wire (encode-nr-operation op))
+  (expect
+    (take-ok (decode-nr-operation wire) "string wire")
+    op
+    "string operation")
+  (bind singleton (template "{" wire ":null}"))
+  (expect
+    (take-ok (decode-nr-operation singleton) "object wire")
+    op
+    "object operation")
+  (expect
+    (encode-nr-operation (take-ok (decode-nr-operation singleton) "canonical"))
+    wire
+    "canonical wire"))
+
+(bind keys (new Map))
+
+(keys:set "P" "parallel")
+
+(expect
+  (keys:get (take-ok (decode-nr-operation "\"P\"") "native key"))
+  "parallel"
+  "direct key")
+
+(bind db (take-ok (make-pitch "D" -1) "D flat"))
+
+(bind custom (make-triad db "Major" 255 2))
+
+(bind
+  custom-path
+  (take-ok (nr-transform-chain custom NR-OPERATIONS) "custom path"))
+
+(expect
+  (describe (get custom-path 0))
+  (literal-triad "D" -1 255 "Major" 2)
+  "written original")
+
+(expect
+  (describe (get custom-path 1))
+  (literal-triad "C" 1 4 "Minor" 0)
+  "canonical P")
+
+(expect
+  (describe (get custom-path 2))
+  (literal-triad "E" 0 4 "Major" 0)
+  "canonical R")
+
+(expect
+  (describe (get custom-path 3))
+  (literal-triad "G" 1 4 "Minor" 0)
+  "canonical L")
+
+(bind twice (take-ok (nr-transform (get custom-path 1) "P") "custom twice"))
+
+(expect (chord-equal? custom twice) false "metadata reset")
+
+(for-of
+  (array accidental targets)
+  (array
+    (array -128 (array (array "E" 0) (array "C" 1) (array "G" 1)))
+    (array 13 (array (array "C" 1) (array "A" 1) (array "F" 0)))
+    (array 127 (array (array "G" 0) (array "E" 0) (array "B" 0))))
+  (bind raw-root (take-ok (make-pitch "C" accidental) "raw pitch"))
+  (bind raw (make-triad raw-root "Major" 255 2))
+  (bind raw-empty (take-ok (nr-transform-chain raw (array)) "raw empty"))
+  (expect (chord-equal? (get raw-empty 0) raw) true "raw original")
+  (for-of
+    (array i op)
+    (NR-OPERATIONS:entries)
+    (bind root (get targets i))
+    (bind result (take-ok (nr-transform raw op) "raw operation"))
+    (expect
+      (describe result)
+      (literal-triad (get root 0) (get root 1) 4 "Minor" 0)
+      "raw reset")))
+
+(bind
+  diminished
+  (take-ok
+    (make-chord (obj :root c :quality "Diminished" :number "Triad"))
+    "diminished"))
+
+(bind
+  seventh
+  (take-ok
+    (make-chord (obj :root c :quality "Minor" :number "Seventh"))
+    "minor seventh"))
+
+(for-of
+  unsupported
+  (array diminished seventh)
+  (bind
+    empty
+    (take-ok (nr-transform-chain unsupported (array)) "empty unsupported"))
+  (expect (chord-equal? (get empty 0) unsupported) true "empty retains chord")
+  (bind
+    err
+    (take-error (nr-transform-chain unsupported (array "P")) "unsupported"))
+  (expect (Object:isFrozen err) true "frozen error")
+  (expect
+    err
+    (obj
+      :tag
+      "NRError"
+      :message
+      "Neo-Riemannian operations only apply to major/minor triads")
+    "whole error")
+  (expect
+    (format-nr-error err)
+    "Neo-Riemannian operations only apply to major/minor triads"
+    "display")
+  (expect (nr-error-cause err) null "source"))
+
+(bind diagnostic (take-ok (make-nr-error "  arbitrary 𝄞 text  ") "diagnostic"))
+
+(expect (format-nr-error diagnostic) "  arbitrary 𝄞 text  " "verbatim display")
+
+(expect (nr-error-cause diagnostic) null "diagnostic source")
+
+(bind offender (obj :message "caller"))
+
+(bind invalid (take-error (make-nr-error offender) "invalid message"))
+
+(expect
+  (array invalid:tag invalid:field invalid:expected)
+  (array "InvalidInput" "message" "string")
+  "input channel")
+
+(expect (Object:is invalid:value offender) true "input identity")
+
+(expect (Object:isFrozen offender) false "caller remains mutable")
+
+(bind
+  invalid-wire
+  (take-error (decode-nr-operation "{\"P\":null,\"R\":null}") "invalid wire"))
+
+(expect
+  (array invalid-wire:tag invalid-wire:target)
+  (array "InvalidWire" "NROperation")
+  "wire channel")
+
+(bind minor (get path 1))
+
+(bind
+  pcs
+  (take-ok (make-pitch-class-set (chord-pitch-classes minor)) "minor set"))
+
+(expect (pitch-class-set-forte-number pcs) "3-11" "Forte class")
+
+(bind roman (roman-numeral c "Ionian" minor))
+
+(if (= roman null) (throw (new Error "Expected a Roman numeral")))
+
+(expect (array roman:degree roman:label) (array 1 "i") "root-degree label")
+
+(bind
+  four
+  (take-ok (make-pc-chord (chord-pitch-classes seventh)) "four distinct PCs"))
+
+(expect four:pcs (array 0 3 7 10) "unregistered four-class chord")
+
+(expect (Object:isFrozen path) true "frozen path")
+
+(expect (Object:isFrozen minor:intervals) true "frozen interval cache")
+
+(console:log "Triad transformations completed")

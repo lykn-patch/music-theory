@@ -1,0 +1,32 @@
+(import "./result.js" (Ok Err))
+
+(import "./neo-riemannian.js" (NR-OPERATIONS))
+
+(import "./core-wire.js" (wire-prepare wire-string-value wire-invalid))
+
+(exports encode-nr-operation decode-nr-operation)
+
+(func
+  encode-nr-operation
+  :args
+  (:string operation)
+  :returns
+  :string
+  :body
+  (if
+    (not (NR-OPERATIONS:includes operation))
+    (throw (new TypeError "Expected a valid NROperation value")))
+  (JSON:stringify operation))
+
+(func
+  decode-nr-operation
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind prepared (wire-prepare text "NROperation"))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind decoded (wire-string-value prepared:value NR-OPERATIONS false))
+  (if (not decoded:valid?) (return (Err (wire-invalid "NROperation"))))
+  (Ok decoded:value))

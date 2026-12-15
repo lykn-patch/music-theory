@@ -774,3 +774,32 @@
   (is-equal passive-s:target-degree 0)
   (is-equal passive-p:roman-in-a:degree 255)
   (is-equal (Object:isFrozen passive-p:chord:intervals) true))
+
+(import
+  "music-theory"
+  (NR-OPERATIONS
+    nr-transform
+    nr-transform-chain
+    make-nr-error
+    format-nr-error
+    nr-error-cause
+    encode-nr-operation
+    decode-nr-operation))
+
+(test
+  "public transformations compose with accepted chord and analysis contracts"
+  (bind c (public-value (make-pitch "C" 0)))
+  (bind
+    major
+    (public-value (make-chord (obj :root c :quality "Major" :number "Triad"))))
+  (bind minor (public-value (nr-transform major "P")))
+  (bind path (public-value (nr-transform-chain major NR-OPERATIONS)))
+  (is-equal path:length 4)
+  (is-equal (get path 1) minor)
+  (bind roman (roman-numeral c "Ionian" minor))
+  (is-equal (= roman null) false)
+  (is-equal (array roman:degree roman:label) (array 1 "i"))
+  (bind diagnostic (public-value (make-nr-error "independent")))
+  (is-equal (format-nr-error diagnostic) "independent")
+  (is-equal (nr-error-cause diagnostic) null)
+  (is-equal (public-value (decode-nr-operation (encode-nr-operation "L"))) "L"))

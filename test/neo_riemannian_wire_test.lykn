@@ -1,0 +1,133 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import "music-theory" (NR-OPERATIONS encode-nr-operation decode-nr-operation))
+
+(func
+  wire-ok
+  :args
+  (:object r)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn r "tag"))
+      (!= r:tag "Ok")
+      (not (Object:hasOwn r "value")))
+    (throw (new Error "Expected Ok with own value")))
+  r:value)
+
+(func
+  wire-err
+  :args
+  (:object r)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn r "tag"))
+      (!= r:tag "Err")
+      (not (Object:hasOwn r "error")))
+    (throw (new Error "Expected Err with own error")))
+  r:error)
+
+(func
+  invalid-operation-wire
+  :args
+  (:string text)
+  :returns
+  :void
+  :body
+  (bind err (wire-err (decode-nr-operation text)))
+  (is-equal err (obj :tag "InvalidWire" :target "NROperation"))
+  (is-equal (Object:isFrozen err) true))
+
+(test
+  "unit operations accept exactly string or singleton null and encode as strings"
+  (for-of
+    op
+    NR-OPERATIONS
+    (bind canonical (JSON:stringify op))
+    (bind singleton (template "{" canonical ":null}"))
+    (is-equal (encode-nr-operation op) canonical)
+    (is-equal (wire-ok (decode-nr-operation canonical)) op)
+    (is-equal (wire-ok (decode-nr-operation singleton)) op)
+    (is-equal
+      (encode-nr-operation (wire-ok (decode-nr-operation singleton)))
+      canonical)
+    (is-equal
+      (wire-ok (decode-nr-operation (template " \t" singleton "\n\n")))
+      op))
+  (bind slash (String:fromCharCode 92))
+  (is-equal (wire-ok (decode-nr-operation (template "\"" slash "u0050\""))) "P")
+  (is-equal
+    (wire-ok (decode-nr-operation (template "{\"" slash "u0052\":null}")))
+    "R")
+  (is-equal
+    (encode-nr-operation
+      (wire-ok (decode-nr-operation (template "{\"" slash "u004c\":null}"))))
+    "\"L\""))
+
+(test
+  "invalid domain values and malformed JSON are InvalidWire"
+  (bind slash (String:fromCharCode 92))
+  (bind digit "9")
+  (for-of
+    text
+    (array
+      ""
+      "P"
+      "\"p\""
+      "\"Parallel\""
+      "\" P\""
+      "\"P \""
+      "null"
+      "0"
+      "true"
+      "[]"
+      "[\"P\"]"
+      "{}"
+      "{\"P\":false}"
+      "{\"P\":0}"
+      "{\"P\":\"null\"}"
+      "{\"P\":{}}"
+      "{\"P\":null,\"R\":null}"
+      "{\"X\":null}"
+      "{\"P\":null,\"P\":null}"
+      (template "{\"P\":null,\"extra\":" (digit:repeat 512) "}")
+      (template "{\"P\":null,\"" slash "u0050\":null}")
+      (template "\"" slash "ud800\"")
+      (template "{\"" slash "ud800\":null}")
+      (template "{\"P\":null,\"extra\":\"" slash "ud800\"}")
+      (template "\"" slash "x50\"")
+      "\"P\" trailing"
+      " \"P\""
+      "{\"P\":null,}")
+    (invalid-operation-wire text)))
+
+(test
+  "raw invalid input retains identity and scalar checks precede JSON"
+  (bind offender (obj :x 1))
+  (for-of
+    value
+    (array null undefined false 42 1n offender (array) (Symbol "x"))
+    (bind err (wire-err (decode-nr-operation value)))
+    (is-equal
+      (array err:tag err:field err:expected)
+      (array "InvalidInput" "text" "string"))
+    (is-equal (Object:is err:value value) true)
+    (is-equal (Object:isFrozen err) true)
+    (is-thrown (encode-nr-operation value) TypeError))
+  (is-equal (Object:isFrozen offender) false)
+  (for-of
+    value
+    (array "" "p" "Parallel" " P" (String:fromCharCode 55296))
+    (is-thrown (encode-nr-operation value) TypeError))
+  (for-of
+    text
+    (array (String:fromCharCode 55296) (String:fromCharCode 56320))
+    (bind err (wire-err (decode-nr-operation text)))
+    (is-equal
+      (array err:tag err:field err:value err:expected)
+      (array "InvalidInput" "text" text "Unicode scalar string"))))

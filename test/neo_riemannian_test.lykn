@@ -1,0 +1,613 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pitch
+    pitch-from-u8
+    make-chord
+    chord-equal?
+    CHORD-QUALITIES
+    CHORD-NUMBERS
+    NR-OPERATIONS
+    nr-transform
+    nr-transform-chain
+    make-nr-error
+    format-nr-error
+    nr-error-cause))
+
+(func
+  nr-ok
+  :args
+  (:object r)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn r "tag"))
+      (!= r:tag "Ok")
+      (not (Object:hasOwn r "value")))
+    (throw (new Error "Expected Ok with own value")))
+  r:value)
+
+(func
+  nr-err
+  :args
+  (:object r)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn r "tag"))
+      (!= r:tag "Err")
+      (not (Object:hasOwn r "error")))
+    (throw (new Error "Expected Err with own error")))
+  r:error)
+
+(bind
+  ROOTS
+  (array
+    (array "C" 0)
+    (array "C" 1)
+    (array "D" 0)
+    (array "D" 1)
+    (array "E" 0)
+    (array "F" 0)
+    (array "F" 1)
+    (array "G" 0)
+    (array "G" 1)
+    (array "A" 0)
+    (array "A" 1)
+    (array "B" 0)))
+
+(bind
+  MAJOR-TARGETS
+  (array
+    (array 0 1 2 3 4 5 6 7 8 9 10 11)
+    (array 9 10 11 0 1 2 3 4 5 6 7 8)
+    (array 4 5 6 7 8 9 10 11 0 1 2 3)))
+
+(bind
+  MINOR-TARGETS
+  (array
+    (array 0 1 2 3 4 5 6 7 8 9 10 11)
+    (array 3 4 5 6 7 8 9 10 11 0 1 2)
+    (array 8 9 10 11 0 1 2 3 4 5 6 7)))
+
+(func
+  nr-chord
+  :args
+  (:number pc :string quality :string number)
+  :returns
+  :object
+  :body
+  (nr-ok
+    (make-chord
+      (obj :root (nr-ok (pitch-from-u8 pc)) :quality quality :number number))))
+
+(func
+  nr-description
+  :args
+  (:object chord)
+  :returns
+  :array
+  :body
+  (bind intervals (array))
+  (for-of
+    i
+    chord:intervals
+    (intervals:push (array i:tag i:semitone-count i:quality i:number i:step)))
+  (array
+    chord:tag
+    chord:root:tag
+    chord:root:letter
+    chord:root:accidental
+    chord:octave
+    chord:quality
+    chord:number
+    chord:inversion
+    intervals))
+
+(func
+  expected-nr
+  :args
+  (:number pc :string quality)
+  :returns
+  :array
+  :body
+  (bind root (get ROOTS pc))
+  (bind
+    intervals
+    (?
+      (= quality "Major")
+      (array
+        (array "Interval" 4 "Major" "Third" null)
+        (array "Interval" 3 "Minor" "Third" null))
+      (array
+        (array "Interval" 3 "Minor" "Third" null)
+        (array "Interval" 4 "Major" "Third" null))))
+  (array "Chord" "Pitch" (get root 0) (get root 1) 4 quality "Triad" 0 intervals))
+
+(func
+  frozen-nr?
+  :args
+  (:object chord)
+  :returns
+  :boolean
+  :body
+  (if
+    (or
+      (not (Object:isFrozen chord))
+      (not (Object:isFrozen chord:root))
+      (not (Object:isFrozen chord:intervals)))
+    (return false))
+  (for-of i chord:intervals (if (not (Object:isFrozen i)) (return false)))
+  true)
+
+(test
+  "all 72 source transformations preserve complete canonical metadata"
+  (bind qualities (array "Major" "Minor"))
+  (for-of
+    (array qi quality)
+    (qualities:entries)
+    (for-of
+      pc
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (bind original (nr-chord pc quality "Triad"))
+      (for-of
+        (array oi op)
+        (NR-OPERATIONS:entries)
+        (bind targets (? (= qi 0) MAJOR-TARGETS MINOR-TARGETS))
+        (bind target (get (get targets oi) pc))
+        (bind other (? (= qi 0) "Minor" "Major"))
+        (bind transformed (nr-ok (nr-transform original op)))
+        (is-equal (nr-description transformed) (expected-nr target other))
+        (is-equal (frozen-nr? transformed) true)
+        (is-equal
+          (chord-equal? original (nr-ok (nr-transform transformed op)))
+          true))))
+  (is-equal NR-OPERATIONS (array "P" "R" "L")))
+
+(test
+  "unsupported kinds produce only the exact error and empty chains retain originals"
+  (bind message "Neo-Riemannian operations only apply to major/minor triads")
+  (for-of
+    quality
+    CHORD-QUALITIES
+    (for-of
+      number
+      CHORD-NUMBERS
+      (if
+        (not
+          (and (= number "Triad") (or (= quality "Major") (= quality "Minor"))))
+        (do
+          (bind chord (nr-chord 0 quality number))
+          (bind empty (nr-ok (nr-transform-chain chord (array))))
+          (is-equal empty:length 1)
+          (is-equal (chord-equal? chord (get empty 0)) true)
+          (is-equal (Object:isFrozen empty) true)
+          (is-equal (frozen-nr? (get empty 0)) true)
+          (for-of
+            op
+            NR-OPERATIONS
+            (bind err (nr-err (nr-transform chord op)))
+            (is-equal err (obj :tag "NRError" :message message))
+            (is-equal (format-nr-error err) message)
+            (is-equal (nr-error-cause err) null)
+            (is-equal (nr-err (nr-transform-chain chord (array op))) err)))))))
+
+(test
+  "chains preserve order, full initial metadata and canonical reset"
+  (bind c (nr-chord 0 "Major" "Triad"))
+  (bind path (nr-ok (nr-transform-chain c (array "P" "R" "L"))))
+  (is-equal path:length 4)
+  (is-equal (nr-description (get path 0)) (expected-nr 0 "Major"))
+  (is-equal (nr-description (get path 1)) (expected-nr 0 "Minor"))
+  (is-equal (nr-description (get path 2)) (expected-nr 3 "Major"))
+  (is-equal (nr-description (get path 3)) (expected-nr 7 "Minor"))
+  (bind
+    db
+    (nr-ok
+      (make-chord
+        (obj
+          :root
+          (nr-ok (make-pitch "D" -1))
+          :quality
+          "Major"
+          :number
+          "Triad"
+          :octave
+          255
+          :inversion
+          2))))
+  (bind custom (nr-ok (nr-transform-chain db (array "P" "R" "L"))))
+  (is-equal (chord-equal? (get custom 0) db) true)
+  (is-equal (Object:is (get custom 0) db) false)
+  (is-equal (nr-description (get custom 1)) (expected-nr 1 "Minor"))
+  (is-equal (nr-description (get custom 2)) (expected-nr 4 "Major"))
+  (is-equal (nr-description (get custom 3)) (expected-nr 8 "Minor"))
+  (bind twice (nr-ok (nr-transform (nr-ok (nr-transform db "P")) "P")))
+  (is-equal (nr-description twice) (expected-nr 1 "Major"))
+  (is-equal (chord-equal? db twice) false))
+
+(test
+  "raw accidental spellings and registers survive only the initial step"
+  (for-of
+    (array accidental major-targets minor-targets)
+    (array
+      (array -128 (array 4 1 8) (array 4 7 0))
+      (array 13 (array 1 10 5) (array 1 4 9))
+      (array 127 (array 7 4 11) (array 7 10 3)))
+    (for-of
+      (array quality targets)
+      (array (array "Major" major-targets) (array "Minor" minor-targets))
+      (bind
+        raw
+        (nr-ok
+          (make-chord
+            (obj
+              :root
+              (nr-ok (make-pitch "C" accidental))
+              :quality
+              quality
+              :number
+              "Triad"
+              :octave
+              255
+              :inversion
+              2))))
+      (bind empty (nr-ok (nr-transform-chain raw (array))))
+      (is-equal (chord-equal? (get empty 0) raw) true)
+      (is-equal (Object:is (get empty 0) raw) false)
+      (for-of
+        (array index op)
+        (NR-OPERATIONS:entries)
+        (bind output (nr-ok (nr-transform raw op)))
+        (is-equal
+          (nr-description output)
+          (expected-nr
+            (get targets index)
+            (? (= quality "Major") "Minor" "Major")))
+        (is-equal (frozen-nr? output) true))))
+  (is-equal NR-OPERATIONS (array "P" "R" "L")))
+
+(test
+  "all typed inputs are checked before eligibility including an empty chain"
+  (bind major (nr-chord 0 "Major" "Triad"))
+  (bind unsupported (nr-chord 0 "Diminished" "Triad"))
+  (for-of
+    bad
+    (array null undefined 0 false "Chord" (obj :tag "Chord") (array))
+    (is-thrown (nr-transform bad "P") TypeError)
+    (is-thrown (nr-transform-chain bad (array)) TypeError))
+  (for-of
+    bad
+    (array null undefined 0 false "p" "Parallel" (obj) (array))
+    (is-thrown (nr-transform major bad) TypeError)
+    (is-thrown (nr-transform unsupported bad) TypeError)
+    (is-thrown (nr-transform-chain unsupported (array "P" bad)) TypeError))
+  (for-of
+    bad
+    (array null undefined "P" (new Set (array "P")) (obj :length 0) (new Array 1))
+    (is-thrown (nr-transform-chain major bad) TypeError)
+    (is-thrown (nr-transform-chain unsupported bad) TypeError))
+  (bind inherited (new Array 1))
+  (Object:setPrototypeOf inherited (obj :0 "P"))
+  (is-thrown (nr-transform-chain major inherited) TypeError)
+  (is-thrown (nr-transform-chain unsupported inherited) TypeError)
+  (bind broken (Object:assign (obj) major))
+  (Reflect:set broken "octave" 256)
+  (is-thrown (nr-transform broken "P") TypeError)
+  (is-thrown (nr-transform-chain broken (array)) TypeError)
+  (bind bad-cache (Object:assign (obj) major))
+  (Reflect:set bad-cache "intervals" (array))
+  (is-thrown (nr-transform bad-cache "P") TypeError)
+  (is-thrown (nr-transform-chain bad-cache (array "P")) TypeError)
+  (bind inherited-chord (Object:create major))
+  (is-equal
+    (nr-description (nr-ok (nr-transform inherited-chord "P")))
+    (expected-nr 0 "Minor")))
+
+(test
+  "owned snapshots ignore foreign hooks and detach before caller mutation"
+  (bind root (obj :tag "Pitch" :letter "C" :accidental 0 :extra "keep"))
+  (bind original (nr-chord 0 "Major" "Triad"))
+  (bind intervals (array))
+  (for-of i original:intervals (intervals:push (Object:assign (obj) i)))
+  (bind chord (Object:assign (obj) original))
+  (Reflect:set chord "root" root)
+  (Reflect:set chord "intervals" intervals)
+  (Reflect:set chord "extra" "keep")
+  (bind ops (array "P" "R" "L"))
+  (bind hits (array 0))
+  (bind blocked (fn () (Reflect:set hits 0 1) (throw (new Error "foreign hook"))))
+  (for-of
+    key
+    (array
+      "map"
+      "sort"
+      "join"
+      "entries"
+      "slice"
+      "toJSON"
+      "toString"
+      Symbol:iterator)
+    (Reflect:set intervals key blocked)
+    (Reflect:set ops key blocked))
+  (bind first (get intervals 0))
+  (bind second (get intervals 1))
+  (bind result (nr-ok (nr-transform-chain chord ops)))
+  (bind single (nr-ok (nr-transform chord "P")))
+  (bind empty (nr-ok (nr-transform-chain chord (array))))
+  (bind unsupported (Object:assign (obj) chord))
+  (Reflect:set unsupported "quality" "Diminished")
+  (bind dim (nr-chord 0 "Diminished" "Triad"))
+  (bind dim-first (Object:assign (obj) (get dim:intervals 0)))
+  (bind dim-second (Object:assign (obj) (get dim:intervals 1)))
+  (bind dim-intervals (array dim-first dim-second))
+  (Reflect:set dim-first "extra" "keep")
+  (Reflect:set dim-second "extra" "keep")
+  (for-of
+    key
+    (array
+      "map"
+      "sort"
+      "join"
+      "entries"
+      "slice"
+      "toJSON"
+      "toString"
+      Symbol:iterator)
+    (Reflect:set dim-intervals key blocked))
+  (Reflect:set unsupported "intervals" dim-intervals)
+  (is-equal
+    (nr-err (nr-transform unsupported "P"))
+    (nr-err (nr-transform dim "P")))
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:is chord:root root) true)
+  (is-equal
+    (array chord:tag chord:octave chord:quality chord:number chord:inversion)
+    (array "Chord" 4 "Major" "Triad" 0))
+  (is-equal (array root:tag root:letter root:accidental) (array "Pitch" "C" 0))
+  (is-equal (array (get ops 0) (get ops 1) (get ops 2)) (array "P" "R" "L"))
+  (is-equal (Object:is (get intervals 1) second) true)
+  (is-equal
+    (array
+      first:tag
+      first:semitone-count
+      first:quality
+      first:number
+      first:step
+      second:tag
+      second:semitone-count
+      second:quality
+      second:number
+      second:step)
+    (array "Interval" 4 "Major" "Third" null "Interval" 3 "Minor" "Third" null))
+  (for-of
+    value
+    (array chord root intervals first second ops)
+    (is-equal (Object:isFrozen value) false))
+  (is-equal
+    (nr-err (nr-transform-chain unsupported ops))
+    (obj
+      :tag
+      "NRError"
+      :message
+      "Neo-Riemannian operations only apply to major/minor triads"))
+  (is-equal
+    (array
+      unsupported:tag
+      unsupported:octave
+      unsupported:quality
+      unsupported:number
+      unsupported:inversion)
+    (array "Chord" 4 "Diminished" "Triad" 0))
+  (is-equal (Object:is unsupported:root root) true)
+  (is-equal (Object:is unsupported:intervals dim-intervals) true)
+  (is-equal (Object:is (get dim-intervals 0) dim-first) true)
+  (is-equal (Object:is (get dim-intervals 1) dim-second) true)
+  (is-equal
+    (array
+      dim-first:tag
+      dim-first:semitone-count
+      dim-first:quality
+      dim-first:number
+      dim-first:step
+      dim-first:extra
+      dim-second:tag
+      dim-second:semitone-count
+      dim-second:quality
+      dim-second:number
+      dim-second:step
+      dim-second:extra)
+    (array
+      "Interval"
+      3
+      "Minor"
+      "Third"
+      null
+      "keep"
+      "Interval"
+      3
+      "Minor"
+      "Third"
+      null
+      "keep"))
+  (for-of
+    value
+    (array unsupported dim-intervals dim-first dim-second)
+    (is-equal (Object:isFrozen value) false))
+  (is-equal (Object:is chord:intervals intervals) true)
+  (is-equal (Object:is (get intervals 0) first) true)
+  (is-equal
+    (array root:letter root:accidental first:semitone-count (get ops 0))
+    (array "C" 0 4 "P"))
+  (is-equal (array chord:extra root:extra) (array "keep" "keep"))
+  (for-of
+    value
+    (array chord root intervals first ops)
+    (is-equal (Object:isFrozen value) false))
+  (is-equal (Reflect:set root "accidental" 1) true)
+  (is-equal (Reflect:set first "semitoneCount" 99) true)
+  (is-equal (Reflect:set ops 0 "L") true)
+  (is-equal (Reflect:set dim-first "semitoneCount" 99) true)
+  (is-equal dim-first:semitone-count 99)
+  (is-equal
+    (array root:accidental first:semitone-count (get ops 0))
+    (array 1 99 "L"))
+  (is-equal (nr-description (get result 0)) (expected-nr 0 "Major"))
+  (is-equal (nr-description single) (expected-nr 0 "Minor"))
+  (is-equal (nr-description (get empty 0)) (expected-nr 0 "Major"))
+  (is-equal (Object:isFrozen result) true)
+  (for-of c result (is-equal (frozen-nr? c) true)))
+
+(test
+  "arbitrary error messages and persistent own-field guards"
+  (for-of
+    message
+    (array "" "  \n\t" "é" "é" "𝄞" (String:fromCharCode 0))
+    (bind err (nr-ok (make-nr-error message)))
+    (is-equal err (obj :tag "NRError" :message message))
+    (is-equal (Object:isFrozen err) true)
+    (is-equal (format-nr-error err) message)
+    (is-equal (nr-error-cause err) null))
+  (bind offender (obj :extra 1))
+  (for-of
+    value
+    (array null undefined false 42 1n offender (array) (Symbol "x"))
+    (bind err (nr-err (make-nr-error value)))
+    (is-equal
+      (array err:tag err:field err:expected)
+      (array "InvalidInput" "message" "string"))
+    (is-equal (Object:is err:value value) true)
+    (is-equal (Object:isFrozen err) true))
+  (is-equal (Object:isFrozen offender) false)
+  (for-of
+    lone
+    (array (String:fromCharCode 55296) (String:fromCharCode 56320))
+    (bind err (nr-err (make-nr-error lone)))
+    (is-equal
+      (array err:field err:value err:expected)
+      (array "message" lone "Unicode scalar string")))
+  (bind hits (array 0))
+  (bind hook (fn () (Reflect:set hits 0 1) (throw (new Error "hook"))))
+  (bind
+    valid
+    (obj
+      :tag
+      "NRError"
+      :message
+      "literal"
+      :toJSON
+      hook
+      :toString
+      hook
+      :cause
+      hook))
+  (is-equal (format-nr-error valid) "literal")
+  (is-equal (nr-error-cause valid) null)
+  (is-equal (get hits 0) 0)
+  (is-equal (Object:isFrozen valid) false)
+  (is-equal (array valid:tag valid:message) (array "NRError" "literal"))
+  (is-equal (Object:hasOwn valid "toJSON") true)
+  (is-equal (Reflect:set valid "message" "changed") true)
+  (is-equal valid:message "changed")
+  (is-equal (get hits 0) 0)
+  (for-of
+    bad
+    (array
+      null
+      undefined
+      false
+      "x"
+      (array)
+      (obj)
+      (obj :tag "NRError")
+      (obj :message "x")
+      (obj :tag "Other" :message "x")
+      (obj :tag "NRError" :message 1)
+      (obj :tag "NRError" :message (String:fromCharCode 55296))
+      (Object:create valid)
+      (Object:assign
+        (Object:create (obj :tag "NRError"))
+        (obj :message "literal"))
+      (Object:assign
+        (Object:create (obj :message "literal"))
+        (obj :tag "NRError")))
+    (is-thrown (format-nr-error bad) TypeError)
+    (is-thrown (nr-error-cause bad) TypeError)))
+
+(test
+  "operations are primitive equal values suitable for direct keys"
+  (is-equal NR-OPERATIONS (array "P" "R" "L"))
+  (is-equal (Object:isFrozen NR-OPERATIONS) true)
+  (bind keys (new Map))
+  (bind set (new Set))
+  (for-of op NR-OPERATIONS (keys:set op op) (set:add op))
+  (is-equal (keys:get "P") "P")
+  (is-equal (set:has "R") true)
+  (is-equal set:size 3))
+
+(test
+  "each malformed full Chord field and interval is rejected in both paths"
+  (bind valid (nr-chord 0 "Major" "Triad"))
+  (is-equal
+    (nr-description (nr-ok (nr-transform valid "P")))
+    (expected-nr 0 "Minor"))
+  (for-of
+    (array field value)
+    (array
+      (array "tag" "Other")
+      (array "root" null)
+      (array "root" (obj :tag "Pitch" :letter "H" :accidental 0))
+      (array "root" (obj :tag "Pitch" :letter "C" :accidental 128))
+      (array "quality" "Unknown")
+      (array "number" "Unknown")
+      (array "octave" -1)
+      (array "octave" 1.5)
+      (array "octave" 256)
+      (array "inversion" -1)
+      (array "inversion" 256)
+      (array "inversion" 0.5)
+      (array "inversion" 3)
+      (array "intervals" (array))
+      (array "intervals" (array null null))
+      (array "intervals" (array (get valid:intervals 1) (get valid:intervals 0))))
+    (bind broken (Object:assign (obj) valid))
+    (is-equal (Reflect:set broken field value) true)
+    (is-thrown (nr-transform broken "P") TypeError)
+    (is-thrown (nr-transform-chain broken (array)) TypeError)
+    (is-thrown (nr-transform-chain broken (array "P")) TypeError))
+  (for-of
+    (array field value)
+    (array
+      (array "tag" "Other")
+      (array "semitoneCount" 3)
+      (array "quality" "Minor")
+      (array "number" "Second")
+      (array "step" "Half"))
+    (bind interval (Object:assign (obj) (get valid:intervals 0)))
+    (is-equal (Reflect:set interval field value) true)
+    (bind broken (Object:assign (obj) valid))
+    (Reflect:set broken "intervals" (array interval (get valid:intervals 1)))
+    (is-thrown (nr-transform broken "R") TypeError)
+    (is-thrown (nr-transform-chain broken (array)) TypeError))
+  (is-equal (nr-description valid) (expected-nr 0 "Major")))
+
+(test
+  "inherited numeric interval slots retain the accepted Chord contract"
+  (bind valid (nr-chord 0 "Major" "Triad"))
+  (bind intervals (new Array 2))
+  (Reflect:set intervals 1 (get valid:intervals 1))
+  (Object:setPrototypeOf intervals (obj :0 (get valid:intervals 0)))
+  (is-equal (Object:hasOwn intervals 0) false)
+  (bind chord (Object:assign (obj) valid))
+  (Reflect:set chord "intervals" intervals)
+  (is-equal
+    (nr-description (nr-ok (nr-transform chord "P")))
+    (expected-nr 0 "Minor"))
+  (bind path (nr-ok (nr-transform-chain chord (array))))
+  (is-equal (nr-description (get path 0)) (expected-nr 0 "Major"))
+  (is-equal (Object:isFrozen intervals) false))
