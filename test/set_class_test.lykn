@@ -1,0 +1,589 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pitch-class-set
+    pitch-class-set-equal?
+    pitch-class-set-size
+    pitch-class-set-empty?
+    pitch-class-set-contains?
+    transpose-pitch-class-set
+    invert-pitch-class-set
+    pitch-class-set-normal-form
+    pitch-class-set-prime-form
+    pitch-class-set-interval-vector
+    pitch-class-set-forte-number
+    encode-pitch-class-set
+    decode-pitch-class-set))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "Expected Ok with own value")))
+  result:value)
+
+(func
+  input-matches?
+  :args
+  (:object result :string field :any value :string expected)
+  :returns
+  :boolean
+  :body
+  (if
+    (or (!= result:tag "Err") (not (Object:hasOwn result "error")))
+    (return false))
+  (bind error result:error)
+  (and
+    (= error:tag "InvalidInput")
+    (= error:field field)
+    (Object:is error:value value)
+    (= error:expected expected)
+    (Object:isFrozen error)))
+
+(func
+  make-set
+  :args
+  (:array pcs)
+  :returns
+  :object
+  :body
+  (value-of (make-pitch-class-set pcs)))
+
+(test
+  "general sets normalize every byte and retain no stack or spelling"
+  (bind set (make-set (array 0 7 2 9 12 255 7)))
+  (is-equal set (obj :tag "PitchClassSet" :pcs (array 0 2 3 7 9)))
+  (is-equal (pitch-class-set-size set) 5)
+  (is-equal (pitch-class-set-empty? set) false)
+  (is-equal (pitch-class-set-contains? set 255) true)
+  (is-equal (pitch-class-set-equal? set (make-set (array 9 3 2 7 0))) true)
+  (is-equal (pitch-class-set-equal? set (make-set (array 9 3 2 7))) false)
+  (is-equal (Object:isFrozen set) true)
+  (is-equal (Object:isFrozen set:pcs) true)
+  (bind edge (make-set (array 0 11)))
+  (bind edge-t (transpose-pitch-class-set edge 255))
+  (bind edge-i (invert-pitch-class-set edge 255))
+  (bind byte-set (make-set (array 255)))
+  (is-equal edge-t:pcs (array 2 3))
+  (is-equal edge-i:pcs (array 3 4))
+  (is-equal byte-set:pcs (array 3))
+  (is-equal (pitch-class-set-empty? (make-set (array))) true)
+  (for-of
+    n
+    (Array:from (obj :length 256) (fn (:any ignored :number i) i))
+    (bind singleton (make-set (array n)))
+    (is-equal singleton:pcs (array (% n 12)))
+    (is-equal
+      (pitch-class-set-contains? edge n)
+      (or (= (% n 12) 0) (= (% n 12) 11)))
+    (bind actual-t (transpose-pitch-class-set edge n))
+    (bind actual-i (invert-pitch-class-set edge n))
+    (bind expected-t (array (% n 12) (% (+ 11 n) 12)))
+    (bind expected-i (array (% n 12) (% (+ n 1) 12)))
+    (expected-t:sort (fn (:number a :number b) (- a b)))
+    (expected-i:sort (fn (:number a :number b) (- a b)))
+    (is-equal actual-t:pcs expected-t)
+    (is-equal actual-i:pcs expected-i)
+    (is-equal (Object:isFrozen actual-t:pcs) true)
+    (is-equal (Object:isFrozen actual-i) true)))
+
+(test
+  "normal order, prime and interval classes keep their distinct policies"
+  (bind
+    items
+    (array
+      (array (array) (array) (array) (array 0 0 0 0 0 0) null)
+      (array (array 7) (array 7) (array 0) (array 0 0 0 0 0 0) null)
+      (array (array 0 5 7) (array 5 7 0) (array 0 2 7) (array 0 1 0 0 2 0) "3-9")
+      (array
+        (array 1 4 8 9)
+        (array 8 9 1 4)
+        (array 0 1 5 8)
+        (array 1 0 1 2 2 0)
+        "4-20")
+      (array
+        (array 0 1 5 6 8)
+        (array 5 6 8 0 1)
+        (array 0 1 3 7 8)
+        (array 2 1 1 2 3 1)
+        null)
+      (array
+        (array 0 2 7 9)
+        (array 7 9 0 2)
+        (array 0 2 5 7)
+        (array 0 2 1 0 3 0)
+        "4-23")
+      (array (array 0 4 7) (array 0 4 7) (array 0 3 7) (array 0 0 1 1 1 0) "3-11")
+      (array (array 0 3 7) (array 0 3 7) (array 0 3 7) (array 0 0 1 1 1 0) "3-11")
+      (array
+        (array 0 3 6 9)
+        (array 0 3 6 9)
+        (array 0 3 6 9)
+        (array 0 0 4 0 0 2)
+        "4-28")
+      (array
+        (array 0 1 2 3 4 5 6 7 8 9 10 11)
+        (array 0 1 2 3 4 5 6 7 8 9 10 11)
+        (array 0 1 2 3 4 5 6 7 8 9 10 11)
+        (array 12 12 12 12 12 6)
+        null)))
+  (for-of
+    row
+    items
+    (bind set (make-set (get row 0)))
+    (is-equal (pitch-class-set-normal-form set) (get row 1))
+    (is-equal (pitch-class-set-prime-form set) (get row 2))
+    (is-equal (pitch-class-set-interval-vector set) (get row 3))
+    (is-equal (pitch-class-set-forte-number set) (get row 4))
+    (is-equal (Object:isFrozen (pitch-class-set-normal-form set)) true)
+    (is-equal (Object:isFrozen (pitch-class-set-prime-form set)) true)
+    (is-equal (Object:isFrozen (pitch-class-set-interval-vector set)) true))
+  (bind a (make-set (array 0 1 4 6)))
+  (bind b (make-set (array 0 1 3 7)))
+  (is-equal (pitch-class-set-interval-vector a) (array 1 1 1 1 1 1))
+  (is-equal (pitch-class-set-interval-vector b) (array 1 1 1 1 1 1))
+  (is-equal (pitch-class-set-prime-form a) (array 0 1 4 6))
+  (is-equal (pitch-class-set-prime-form b) (array 0 1 3 7))
+  (is-equal (pitch-class-set-forte-number a) "4-z15")
+  (is-equal (pitch-class-set-forte-number b) "4-z29")
+  (for-of
+    n
+    (array 0 1 2 3 4 5 6 7 8 9 10 11)
+    (is-equal (pitch-class-set-equal? (transpose-pitch-class-set a n) b) false)
+    (is-equal (pitch-class-set-equal? (invert-pitch-class-set a n) b) false)))
+
+(test
+  "all 4096 independent normal, prime and interval-vector cases"
+  (bind
+    raw
+    (await (Deno:read-text-file "test/fixtures/normal-order-expected.json")))
+  (bind fixture (JSON:parse raw))
+  (is-equal (Object:keys fixture) (array "definition" "cases"))
+  (is-equal
+    fixture:definition
+    "Minimum outer span, then lexicographically smallest ascending offsets from the first PC; identical offsets tie by smallest starting PC. PC order is a cyclic ascending rotation, not physical register or chord stack. Prime is the smallest zero-based normal across the complete T/I group.")
+  (is-equal fixture:cases:length 4096)
+  (bind forms (new Set))
+  (bind forms-by-size (Array:from (Array 13) (fn (:any ignored) (new Set))))
+  (bind labelled (cell 0))
+  (bind index (cell 0))
+  (while
+    (< (express index) fixture:cases:length)
+    (bind mask (express index))
+    (bind row (get fixture:cases mask))
+    (is-equal (Object:keys row) (array "mask" "normal" "prime" "interval_vector"))
+    (is-equal row:mask mask)
+    (bind pcs (array))
+    (for-of
+      pc
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (if (= (% (Math:floor (/ mask (Math:pow 2 pc))) 2) 1) (pcs:push pc)))
+    (bind set (make-set pcs))
+    (bind normal (pitch-class-set-normal-form set))
+    (bind prime (pitch-class-set-prime-form set))
+    (bind vector (pitch-class-set-interval-vector set))
+    (is-equal normal row:normal)
+    (is-equal prime row:prime)
+    (is-equal vector (get row "interval_vector"))
+    (is-equal normal:length pcs:length)
+    (is-equal prime:length pcs:length)
+    (is-equal vector:length 6)
+    (bind actual-mask (cell 0))
+    (bind wraps (cell 0))
+    (for-of
+      pc
+      normal
+      (is-equal (and (Number:isInteger pc) (>= pc 0) (<= pc 11)) true)
+      (reset! actual-mask (+ (express actual-mask) (Math:pow 2 pc))))
+    (for-of
+      i
+      (array 1 2 3 4 5 6 7 8 9 10 11)
+      (if
+        (and (< i normal:length) (<= (get normal i) (get normal (- i 1))))
+        (reset! wraps (+ (express wraps) 1))))
+    (is-equal (express actual-mask) mask)
+    (is-equal (<= (express wraps) 1) true)
+    (bind sum (cell 0))
+    (for-of
+      count
+      vector
+      (is-equal (and (Number:isInteger count) (>= count 0) (<= count 12)) true)
+      (reset! sum (+ (express sum) count)))
+    (is-equal (express sum) (/ (* pcs:length (- pcs:length 1)) 2))
+    (bind key (JSON:stringify prime))
+    (forms:add key)
+    (bind size-forms (get forms-by-size pcs:length))
+    (size-forms:add key)
+    (if
+      (!= (pitch-class-set-forte-number set) null)
+      (reset! labelled (+ (express labelled) 1)))
+    (reset! index (+ mask 1)))
+  (is-equal forms:size 224)
+  (is-equal
+    (forms-by-size:map (fn (:object group) group:size))
+    (array 1 1 6 12 29 38 50 38 29 12 6 1 1))
+  (is-equal (express labelled) 715)
+  (is-equal (- 4096 (express labelled)) 3381))
+
+(test
+  "all source Forte labels and the fourteen representative controls"
+  (bind
+    items
+    (array
+      (array (array 0 1 2) "3-1")
+      (array (array 0 1 2 3) "4-1")
+      (array (array 0 1 2 4) "4-2")
+      (array (array 0 1 2 5) "4-4")
+      (array (array 0 1 2 6) "4-5")
+      (array (array 0 1 2 7) "4-6")
+      (array (array 0 1 3) "3-2")
+      (array (array 0 1 3 4) "4-3")
+      (array (array 0 1 3 5) "4-11")
+      (array (array 0 1 3 6) "4-13")
+      (array (array 0 1 3 7) "4-z29")
+      (array (array 0 1 4) "3-3")
+      (array (array 0 1 4 5) "4-7")
+      (array (array 0 1 4 6) "4-z15")
+      (array (array 0 1 4 7) "4-18")
+      (array (array 0 1 4 8) "4-19")
+      (array (array 0 1 5) "3-4")
+      (array (array 0 1 5 6) "4-8")
+      (array (array 0 1 5 7) "4-16")
+      (array (array 0 1 5 8) "4-20")
+      (array (array 0 1 6) "3-5")
+      (array (array 0 1 6 7) "4-9")
+      (array (array 0 2 3 5) "4-10")
+      (array (array 0 2 3 6) "4-12")
+      (array (array 0 2 3 7) "4-14")
+      (array (array 0 2 4) "3-6")
+      (array (array 0 2 4 6) "4-21")
+      (array (array 0 2 4 7) "4-22")
+      (array (array 0 2 4 8) "4-24")
+      (array (array 0 2 5) "3-7")
+      (array (array 0 2 5 7) "4-23")
+      (array (array 0 2 5 8) "4-27")
+      (array (array 0 2 6) "3-8")
+      (array (array 0 2 6 8) "4-25")
+      (array (array 0 2 7) "3-9")
+      (array (array 0 3 4 7) "4-17")
+      (array (array 0 3 5 8) "4-26")
+      (array (array 0 3 6) "3-10")
+      (array (array 0 3 6 9) "4-28")
+      (array (array 0 3 7) "3-11")
+      (array (array 0 4 8) "3-12")))
+  (for-of
+    row
+    items
+    (bind set (make-set (get row 0)))
+    (is-equal (pitch-class-set-prime-form set) (get row 0))
+    (is-equal (pitch-class-set-forte-number set) (get row 1))))
+
+(test
+  "source representative PCs retain their prime and Forte labels"
+  (bind
+    items
+    (array
+      (array "Q777" (array 0 2 7 9) (array 0 2 5 7) "4-23")
+      (array "Q767" (array 0 1 7 8) (array 0 1 5 6) "4-8")
+      (array "Q787" (array 0 3 7 10) (array 0 3 5 8) "4-26")
+      (array "Q676" (array 0 1 6 7) (array 0 1 6 7) "4-9")
+      (array "Q686" (array 0 2 6 8) (array 0 2 6 8) "4-25")
+      (array "Q878" (array 0 3 8 11) (array 0 3 4 7) "4-17")
+      (array "Q868" (array 0 2 8 10) (array 0 2 4 6) "4-21")
+      (array "Q776" (array 0 2 7 8) (array 0 1 5 7) "4-16")
+      (array "Q877" (array 0 3 8 10) (array 0 2 4 7) "4-22")
+      (array "Q867" (array 0 2 8 9) (array 0 1 4 6) "4-z15")
+      (array "Q876" (array 0 3 8 9) (array 0 1 4 7) "4-18")
+      (array "Q788" (array 0 3 7 11) (array 0 1 4 8) "4-19")
+      (array "Q786" (array 0 3 7 9) (array 0 2 5 8) "4-27")
+      (array "Q688" (array 0 2 6 10) (array 0 2 4 8) "4-24")))
+  (for-of
+    row
+    items
+    (bind set (make-set (get row 1)))
+    (is-equal (pitch-class-set-prime-form set) (get row 2))
+    (is-equal (pitch-class-set-forte-number set) (get row 3))))
+
+(test
+  "factory validates every original own byte before reducing or deduplicating"
+  (is-equal
+    (input-matches? (make-pitch-class-set null) "pitches" null "array")
+    true)
+  (bind negative-zero (* -1 0))
+  (bind positive-infinity (/ 1 0))
+  (is-equal (/ 1 negative-zero) (* -1 positive-infinity))
+  (is-equal positive-infinity Infinity)
+  (bind zero-set (make-set (array negative-zero)))
+  (is-equal (pitch-class-set-size zero-set) 1)
+  (is-equal (= (get zero-set:pcs 0) 0) true)
+  (is-equal (pitch-class-set-contains? zero-set 0) true)
+  (is-equal (encode-pitch-class-set zero-set) "{\"pcs\":[0]}")
+  (is-equal
+    (input-matches?
+      (make-pitch-class-set (array 256 1 2))
+      "pitches[0]"
+      256
+      "integer 0..255")
+    true)
+  (is-equal
+    (input-matches?
+      (make-pitch-class-set (array 0 256 2))
+      "pitches[1]"
+      256
+      "integer 0..255")
+    true)
+  (is-equal
+    (input-matches?
+      (make-pitch-class-set (array 0 1 256))
+      "pitches[2]"
+      256
+      "integer 0..255")
+    true)
+  (is-equal
+    (input-matches?
+      (make-pitch-class-set (array 0 256 -1))
+      "pitches[1]"
+      256
+      "integer 0..255")
+    true)
+  (bind invalid (obj :bad true))
+  (for-of
+    bad
+    (array undefined null "1" false -1 256 1.5 NaN Infinity invalid)
+    (bind pitches (array 0 1 2 3 4 5 6 7 8 9 10 11))
+    (pitches:push bad)
+    (bind result (make-pitch-class-set pitches))
+    (is-equal (input-matches? result "pitches[12]" bad "integer 0..255") true)
+    (is-equal (Object:isFrozen pitches) false))
+  (is-equal (Object:isFrozen invalid) false)
+  (bind hole (array 0 1 2))
+  (Reflect:set hole "length" 4)
+  (is-equal
+    (input-matches?
+      (make-pitch-class-set hole)
+      "pitches[3]"
+      undefined
+      "integer 0..255")
+    true)
+  (bind inherited (array 0 1 2))
+  (Reflect:set inherited "length" 4)
+  (bind proto (Object:create Array:prototype))
+  (Reflect:set proto 3 7)
+  (Object:setPrototypeOf inherited proto)
+  (is-equal
+    (input-matches?
+      (make-pitch-class-set inherited)
+      "pitches[3]"
+      undefined
+      "integer 0..255")
+    true)
+  (bind repeated (make-set (array 12 12 12 12 12 12 12 12 12 12 12 12 12 12)))
+  (is-equal repeated:pcs (array 0)))
+
+(func
+  invoke-set-entry
+  :args
+  (:string entry :any value)
+  :returns
+  :any
+  :body
+  (cond
+    ((= entry "eq-first")
+      (pitch-class-set-equal? value (obj :tag "PitchClassSet" :pcs (array 0))))
+    ((= entry "eq-second")
+      (pitch-class-set-equal? (obj :tag "PitchClassSet" :pcs (array 0)) value))
+    ((= entry "size") (pitch-class-set-size value))
+    ((= entry "empty") (pitch-class-set-empty? value))
+    ((= entry "contains") (pitch-class-set-contains? value 12))
+    ((= entry "transpose") (transpose-pitch-class-set value 255))
+    ((= entry "invert") (invert-pitch-class-set value 255))
+    ((= entry "normal") (pitch-class-set-normal-form value))
+    ((= entry "prime") (pitch-class-set-prime-form value))
+    ((= entry "vector") (pitch-class-set-interval-vector value))
+    ((= entry "forte") (pitch-class-set-forte-number value))
+    (:else (encode-pitch-class-set value))))
+
+(func
+  assert-entry-type-error
+  :args
+  (:string entry :any value)
+  :returns
+  :void
+  :body
+  (bind observed (cell null))
+  (try (invoke-set-entry entry value) (catch error (reset! observed error)))
+  (if
+    (= (express observed) null)
+    (throw (new Error (template "Missing TypeError: " entry))))
+  (is-equal (get (express observed) "name") "TypeError"))
+
+(test
+  "every typed entry guards full own set shape before comparison or output"
+  (bind
+    entries
+    (array
+      "eq-first"
+      "eq-second"
+      "size"
+      "empty"
+      "contains"
+      "transpose"
+      "invert"
+      "normal"
+      "prime"
+      "vector"
+      "forte"
+      "encode"))
+  (bind valid (obj :tag "PitchClassSet" :pcs (array 0 2 7) :extra "caller"))
+  (bind
+    expected
+    (array
+      false
+      false
+      3
+      false
+      true
+      (obj :tag "PitchClassSet" :pcs (array 3 5 10))
+      (obj :tag "PitchClassSet" :pcs (array 1 3 8))
+      (array 0 2 7)
+      (array 0 2 7)
+      (array 0 1 0 0 2 0)
+      "3-9"
+      "{\"pcs\":[0,2,7]}"))
+  (for-of
+    pair
+    (entries:entries)
+    (bind i (get pair 0))
+    (bind entry (get pair 1))
+    (is-equal (invoke-set-entry entry valid) (get expected i)))
+  (bind hole (array 0 2))
+  (Reflect:set hole "length" 3)
+  (bind proto-tag (Object:create (obj :tag "PitchClassSet")))
+  (Reflect:set proto-tag "pcs" (array 0 2))
+  (bind proto-pcs (Object:create (obj :pcs (array 0 2))))
+  (Reflect:set proto-pcs "tag" "PitchClassSet")
+  (bind
+    malformed
+    (array
+      null
+      3
+      (array)
+      (obj)
+      proto-tag
+      proto-pcs
+      (obj :tag "Wrong" :pcs (array 0 2))
+      (obj :tag "PitchClassSet")
+      (obj :tag "PitchClassSet" :pcs "0,2")
+      (obj :tag "PitchClassSet" :pcs hole)
+      (obj :tag "PitchClassSet" :pcs (array 2 0))
+      (obj :tag "PitchClassSet" :pcs (array 0 0))
+      (obj :tag "PitchClassSet" :pcs (array 0 12))
+      (obj :tag "PitchClassSet" :pcs (array 0 -1))
+      (obj :tag "PitchClassSet" :pcs (array 0 1.5))
+      (obj :tag "PitchClassSet" :pcs (array 0 NaN))
+      (obj :tag "PitchClassSet" :pcs (array 0 Infinity))
+      (obj :tag "PitchClassSet" :pcs (array 0 "1"))
+      (obj :tag "PitchClassSet" :pcs (array 0 1 2 3 4 5 6 7 8 9 10 11 12))))
+  (for-of
+    entry
+    entries
+    (for-of bad malformed (assert-entry-type-error entry bad)))
+  (is-equal (Object:isFrozen valid) false)
+  (is-equal (Object:isFrozen valid:pcs) false)
+  (is-equal valid:pcs (array 0 2 7))
+  (is-equal valid:extra "caller"))
+
+(test
+  "typed byte queries reject invalid numbers and primitives"
+  (bind set (make-set (array 0 11)))
+  (for-of
+    bad
+    (array -1 256 1.5 NaN Infinity "12" null undefined false)
+    (is-thrown (pitch-class-set-contains? set bad) TypeError)
+    (is-thrown (transpose-pitch-class-set set bad) TypeError)
+    (is-thrown (invert-pitch-class-set set bad) TypeError)))
+
+(test
+  "foreign hooks are never dispatched or frozen and outputs are detached"
+  (bind hits (array 0))
+  (bind
+    blocked
+    (fn
+      ()
+      (Reflect:set hits 0 (+ (get hits 0) 1))
+      (throw (new Error "foreign hook"))))
+  (bind raw (array 9 0 7 2 12 255))
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON")
+    (Reflect:set raw key blocked))
+  (Reflect:set raw Symbol:iterator blocked)
+  (bind made (make-set raw))
+  (is-equal
+    (array
+      (get raw 0)
+      (get raw 1)
+      (get raw 2)
+      (get raw 3)
+      (get raw 4)
+      (get raw 5))
+    (array 9 0 7 2 12 255))
+  (is-equal (Object:isFrozen raw) false)
+  (is-equal (Object:is raw:toJSON blocked) true)
+  (is-equal (get hits 0) 0)
+  (bind pcs (array 0 2 3 7 9))
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON")
+    (Reflect:set pcs key blocked))
+  (Reflect:set pcs Symbol:iterator blocked)
+  (bind
+    caller
+    (obj :tag "PitchClassSet" :pcs pcs :extra "caller" :toJSON blocked))
+  (bind normal (pitch-class-set-normal-form caller))
+  (bind prime (pitch-class-set-prime-form caller))
+  (bind vector (pitch-class-set-interval-vector caller))
+  (bind moved (transpose-pitch-class-set caller 1))
+  (bind encoded (encode-pitch-class-set caller))
+  (is-equal encoded "{\"pcs\":[0,2,3,7,9]}")
+  (is-equal (pitch-class-set-equal? caller made) true)
+  (is-equal (Object:is caller:pcs pcs) true)
+  (is-equal (Object:is caller:toJSON blocked) true)
+  (is-equal caller:tag "PitchClassSet")
+  (is-equal caller:extra "caller")
+  (is-equal
+    (array (get pcs 0) (get pcs 1) (get pcs 2) (get pcs 3) (get pcs 4))
+    (array 0 2 3 7 9))
+  (is-equal (Object:isFrozen caller) false)
+  (is-equal (Object:isFrozen pcs) false)
+  (is-equal (get hits 0) 0)
+  (bind
+    before-normal
+    (array
+      (get normal 0)
+      (get normal 1)
+      (get normal 2)
+      (get normal 3)
+      (get normal 4)))
+  (bind before-prime (JSON:stringify prime))
+  (bind before-vector (JSON:stringify vector))
+  (Reflect:set raw 0 4)
+  (Reflect:set pcs 0 1)
+  (Reflect:set caller "extra" "changed")
+  (is-equal made:pcs (array 0 2 3 7 9))
+  (is-equal normal before-normal)
+  (is-equal (JSON:stringify prime) before-prime)
+  (is-equal (JSON:stringify vector) before-vector)
+  (is-equal moved:pcs (array 1 3 4 8 10))
+  (is-equal (Object:isFrozen moved) true)
+  (is-equal (Object:isFrozen moved:pcs) true)
+  (is-equal (Reflect:set normal 0 11) false))

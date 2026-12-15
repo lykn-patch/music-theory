@@ -1,0 +1,40 @@
+(import "./result.js" (Ok Err))
+
+(import "./set-class.js" (make-pitch-class-set copy-validated-pitch-class-set))
+
+(import "./core-wire.js" (wire-prepare wire-fields wire-integer wire-invalid))
+
+(exports encode-pitch-class-set decode-pitch-class-set)
+
+(func
+  encode-pitch-class-set
+  :args
+  (:object set)
+  :returns
+  :string
+  :body
+  (bind owned (copy-validated-pitch-class-set set))
+  (JSON:stringify (obj :pcs owned:pcs)))
+
+(func
+  decode-pitch-class-set
+  :args
+  (:any text)
+  :returns
+  :any
+  :body
+  (bind prepared (wire-prepare text "PitchClassSet"))
+  (if (= prepared:tag "Err") (return prepared))
+  (bind fields (wire-fields prepared:value (array "pcs") false (array false)))
+  (if (not fields:valid?) (return (Err (wire-invalid "PitchClassSet"))))
+  (bind pcs-node (get fields:values 0))
+  (if (!= pcs-node:kind "array") (return (Err (wire-invalid "PitchClassSet"))))
+  (bind pcs (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) pcs-node:items:length)
+    (bind pc (wire-integer (get pcs-node:items (express index)) 0 11))
+    (if (= pc null) (return (Err (wire-invalid "PitchClassSet"))))
+    (pcs:push pc)
+    (reset! index (+ (express index) 1)))
+  (make-pitch-class-set pcs))

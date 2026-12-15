@@ -1,0 +1,211 @@
+(import-macros "testing" (test is-equal is-thrown))
+
+(import
+  "music-theory"
+  (make-pitch-class-set
+    pitch-class-set-equal?
+    encode-pitch-class-set
+    decode-pitch-class-set))
+
+(func
+  value-of
+  :args
+  (:object result)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error "Expected Ok with own value")))
+  result:value)
+
+(func
+  wire-error?
+  :args
+  (:object result)
+  :returns
+  :boolean
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (return false))
+  (bind keys (Object:keys result:error))
+  (and
+    (= result:error:tag "InvalidWire")
+    (= result:error:target "PitchClassSet")
+    (= keys:length 2)
+    (Object:isFrozen result:error)))
+
+(func
+  input-error?
+  :args
+  (:object result :any value :string expected)
+  :returns
+  :boolean
+  :body
+  (and
+    (= result:tag "Err")
+    (= result:error:tag "InvalidInput")
+    (= result:error:field "text")
+    (Object:is result:error:value value)
+    (= result:error:expected expected)))
+
+(test
+  "map and sequence accept unordered repeated PCs and produce a complete canonical value"
+  (bind expected (value-of (make-pitch-class-set (array 0 2 7))))
+  (for-of
+    text
+    (array
+      "{\"pcs\":[7,0,7,2],\"ignored\":true}"
+      "[[7,0,7,2]]"
+      "{\"\\u0070cs\":[7,0,7,2],\"unknown\":1,\"unknown\":2}"
+      "{\"pcs\":[0,2,7]}")
+    (bind decoded (value-of (decode-pitch-class-set text)))
+    (is-equal decoded (obj :tag "PitchClassSet" :pcs (array 0 2 7)))
+    (is-equal (pitch-class-set-equal? decoded expected) true)
+    (is-equal (Object:isFrozen decoded) true)
+    (is-equal (Object:isFrozen decoded:pcs) true)
+    (is-equal (encode-pitch-class-set decoded) "{\"pcs\":[0,2,7]}"))
+  (bind modulo (value-of (make-pitch-class-set (array 12 255))))
+  (is-equal modulo:pcs (array 0 3))
+  (is-equal (wire-error? (decode-pitch-class-set "{\"pcs\":[12]}")) true)
+  (is-equal (wire-error? (decode-pitch-class-set "[[255]]")) true)
+  (bind
+    repeated
+    (value-of (decode-pitch-class-set "[[0,0,0,0,0,0,0,0,0,0,0,0,0]]")))
+  (is-equal repeated:pcs (array 0))
+  (bind empty (value-of (decode-pitch-class-set "{\"pcs\":[]}")))
+  (is-equal empty:pcs (array))
+  (is-equal (encode-pitch-class-set empty) "{\"pcs\":[]}"))
+
+(test
+  "typed integer lexemes, shape, duplicate keys and malformed JSON reject"
+  (bind
+    items
+    (array
+      "{}"
+      "[]"
+      "[[] , []]"
+      "[0,1]"
+      "null"
+      "true"
+      "0"
+      "\"x\""
+      "{\"pcs\":null}"
+      "{\"pcs\":{}}"
+      "{\"pcs\":[true]}"
+      "{\"pcs\":[\"1\"]}"
+      "{\"pcs\":[-0]}"
+      "{\"pcs\":[1.0]}"
+      "{\"pcs\":[1e0]}"
+      "{\"pcs\":[1.5]}"
+      "{\"pcs\":[-1]}"
+      "{\"pcs\":[12]}"
+      "{\"pcs\":[255]}"
+      "{\"pcs\":[256]}"
+      "{\"pcs\":[1e99999]}"
+      "{\"pcs\":[01]}"
+      "{\"pcs\":[1,]}"
+      "{\"pcs\":[],\"pcs\":[0]}"
+      "{\"pcs\":[],\"\\u0070cs\":[0]}"
+      "{\"pcs\":[]"
+      "{\"pcs\":[]} trailing"
+      "{\"pcs\":[0],\"bad\":\"\\q\"}"
+      "{\"\\uD800\":0,\"pcs\":[]}"
+      " {\"pcs\":[]}"
+      "﻿{\"pcs\":[]}"))
+  (for-of text items (is-equal (wire-error? (decode-pitch-class-set text)) true))
+  (is-equal (input-error? (decode-pitch-class-set 42) 42 "string") true)
+  (bind raw (String:fromCharCode 55296))
+  (is-equal
+    (input-error? (decode-pitch-class-set raw) raw "Unicode scalar string")
+    true))
+
+(test
+  "ignored values stay opaque while typed outer keys and JSON syntax are validated"
+  (bind expected "{\"pcs\":[0]}")
+  (bind open "[")
+  (bind close "]")
+  (for-of
+    text
+    (array
+      "{\"pcs\":[0],\"ignored\":1e99999}"
+      "{\"pcs\":[0],\"ignored\":\"\\uD800\"}"
+      "{\"pcs\":[0],\"ignored\":{\"\\uD800\":\"\\uDC00\"}}"
+      (template
+        "{\"pcs\":[0],\"ignored\":"
+        (open:repeat 600)
+        "0"
+        (close:repeat 600)
+        "}")
+      " \t\n{\"pcs\":[0]}\n")
+    (bind decoded (value-of (decode-pitch-class-set text)))
+    (is-equal decoded:pcs (array 0))
+    (is-equal (encode-pitch-class-set decoded) expected))
+  (is-equal
+    (wire-error? (decode-pitch-class-set "{\"pcs\":[0],\"ignored\":\"\\q\"}"))
+    true))
+
+(test
+  "every subset round trips through both forms with complete frozen values"
+  (bind items (Array:from (obj :length 4096) (fn (:any ignored :number i) i)))
+  (for-of
+    mask
+    items
+    (bind pcs (array))
+    (for-of
+      pc
+      (array 0 1 2 3 4 5 6 7 8 9 10 11)
+      (if (= (% (Math:floor (/ mask (Math:pow 2 pc))) 2) 1) (pcs:push pc)))
+    (bind original (value-of (make-pitch-class-set pcs)))
+    (bind canonical (JSON:stringify (obj :pcs pcs)))
+    (bind sequence (JSON:stringify (array pcs)))
+    (is-equal (encode-pitch-class-set original) canonical)
+    (for-of
+      text
+      (array canonical sequence)
+      (bind decoded (value-of (decode-pitch-class-set text)))
+      (is-equal decoded (obj :tag "PitchClassSet" :pcs pcs))
+      (is-equal (pitch-class-set-equal? decoded original) true)
+      (is-equal (Object:isFrozen decoded) true)
+      (is-equal (Object:isFrozen decoded:pcs) true)
+      (is-equal (encode-pitch-class-set decoded) canonical))))
+
+(test
+  "canonical keys compare by value and ignore caller hooks"
+  (bind a (value-of (make-pitch-class-set (array 7 0 2))))
+  (bind b (value-of (make-pitch-class-set (array 14 7 12))))
+  (bind other (value-of (make-pitch-class-set (array 0 3 7))))
+  (bind keys (new Map))
+  (keys:set (encode-pitch-class-set a) "same")
+  (is-equal (keys:get (encode-pitch-class-set b)) "same")
+  (is-equal (keys:has (encode-pitch-class-set other)) false)
+  (bind hits (array 0))
+  (bind
+    hook
+    (fn () (Reflect:set hits 0 (+ (get hits 0) 1)) (throw (new Error "hook"))))
+  (bind pcs (array 0 2 7))
+  (for-of
+    key
+    (array "map" "sort" "join" "entries" "toJSON")
+    (Reflect:set pcs key hook))
+  (Reflect:set pcs Symbol:iterator hook)
+  (bind caller (obj :tag "PitchClassSet" :pcs pcs :extra true :toJSON hook))
+  (is-equal (encode-pitch-class-set caller) "{\"pcs\":[0,2,7]}")
+  (is-equal (Object:is caller:pcs pcs) true)
+  (is-equal (Object:is caller:toJSON hook) true)
+  (is-equal caller:extra true)
+  (is-equal (array (get pcs 0) (get pcs 1) (get pcs 2)) (array 0 2 7))
+  (is-equal (Object:isFrozen caller) false)
+  (is-equal (Object:isFrozen pcs) false)
+  (is-equal (get hits 0) 0)
+  (is-thrown
+    (encode-pitch-class-set (obj :tag "PitchClassSet" :pcs (array 2 0)))
+    TypeError)
+  (is-equal (get hits 0) 0))

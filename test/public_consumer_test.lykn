@@ -620,3 +620,27 @@
     (get (public-value (decode-chord-scale "[[0,2,7,9],[2,5,2,3]]")) "steps")
     (array 2 5 2 3))
   (is-equal FIBER-CLASSES (array "ClassA" "ClassB")))
+
+(import
+  "music-theory"
+  (make-pitch-class-set
+    pitch-class-set-equal?
+    pitch-class-set-normal-form
+    pitch-class-set-prime-form
+    pitch-class-set-interval-vector
+    pitch-class-set-forte-number
+    encode-pitch-class-set
+    decode-pitch-class-set))
+
+(test
+  "public set class analysis preserves canonical wire and musical views"
+  (bind set (public-value (make-pitch-class-set (array 0 7 2 9 12 255))))
+  (is-equal set:pcs (array 0 2 3 7 9))
+  (bind cgda (public-value (make-pitch-class-set (array 0 7 2 9))))
+  (is-equal (pitch-class-set-normal-form cgda) (array 7 9 0 2))
+  (is-equal (pitch-class-set-prime-form cgda) (array 0 2 5 7))
+  (is-equal (pitch-class-set-interval-vector cgda) (array 0 2 1 0 3 0))
+  (is-equal (pitch-class-set-forte-number cgda) "4-23")
+  (bind decoded (public-value (decode-pitch-class-set "[[7,0,7,2,9]]")))
+  (is-equal (pitch-class-set-equal? cgda decoded) true)
+  (is-equal (encode-pitch-class-set decoded) "{\"pcs\":[0,2,7,9]}"))

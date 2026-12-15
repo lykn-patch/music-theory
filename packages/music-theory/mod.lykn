@@ -281,3 +281,22 @@
     quartal-voiced-chord-to-pc-chord
     from-stacked-fourths-voiced
     quartal-root))
+
+(export
+  "./set-class.js"
+  (names
+    make-pitch-class-set
+    pitch-class-set-equal?
+    pitch-class-set-size
+    pitch-class-set-empty?
+    pitch-class-set-contains?
+    transpose-pitch-class-set
+    invert-pitch-class-set
+    pitch-class-set-normal-form
+    pitch-class-set-prime-form
+    pitch-class-set-interval-vector
+    pitch-class-set-forte-number))
+
+(export
+  "./set-class-wire.js"
+  (names encode-pitch-class-set decode-pitch-class-set))

@@ -1,0 +1,474 @@
+(import "./result.js" (Ok Err))
+
+(import "./oth-intervals.js" (valid-byte?))
+
+(exports
+  pitch-class-set-shape?
+  copy-validated-pitch-class-set
+  make-pitch-class-set
+  pitch-class-set-equal?
+  pitch-class-set-size
+  pitch-class-set-empty?
+  pitch-class-set-contains?
+  transpose-pitch-class-set
+  invert-pitch-class-set
+  pitch-class-set-normal-form
+  pitch-class-set-prime-form
+  pitch-class-set-interval-vector
+  pitch-class-set-forte-number)
+
+(type PitchClassSet (PitchClassSet :array pcs))
+
+(func
+  pitch-class-set-shape?
+  :args
+  (:any value)
+  :returns
+  :boolean
+  :body
+  (if
+    (or
+      (= value null)
+      (!= (js:typeof value) "object")
+      (Array:isArray value)
+      (not (Object:hasOwn value "tag"))
+      (!= value:tag "PitchClassSet")
+      (not (Object:hasOwn value "pcs")))
+    (return false))
+  (bind pcs value:pcs)
+  (if (or (not (Array:isArray pcs)) (> pcs:length 12)) (return false))
+  (bind index (cell 0))
+  (while
+    (< (express index) pcs:length)
+    (bind i (express index))
+    (if
+      (or
+        (not (Object:hasOwn pcs i))
+        (not (valid-byte? (get pcs i)))
+        (> (get pcs i) 11))
+      (return false))
+    (if (and (> i 0) (>= (get pcs (- i 1)) (get pcs i))) (return false))
+    (reset! index (+ i 1)))
+  true)
+
+(func
+  assert-pitch-class-set
+  :args
+  (:any value)
+  :returns
+  :void
+  :body
+  (if
+    (not (pitch-class-set-shape? value))
+    (throw (new TypeError "Expected a valid PitchClassSet value"))))
+
+(func
+  copy-pcs
+  :args
+  (:array pcs)
+  :returns
+  :array
+  :body
+  (bind copied (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) pcs:length)
+    (copied:push (get pcs (express index)))
+    (reset! index (+ (express index) 1)))
+  (Object:freeze copied))
+
+(func
+  owned-set
+  :args
+  (:array pcs)
+  :returns
+  :object
+  :body
+  (Object:freeze (PitchClassSet (copy-pcs pcs))))
+
+(func
+  copy-validated-pitch-class-set
+  :args
+  (:object value)
+  :returns
+  :object
+  :body
+  (assert-pitch-class-set value)
+  (owned-set value:pcs))
+
+(func
+  normalize-owned
+  :args
+  (:array raw)
+  :returns
+  :object
+  :body
+  (bind present (Array:from (Array 12) (fn (:any ignored) false)))
+  (bind index (cell 0))
+  (while
+    (< (express index) raw:length)
+    (Reflect:set present (% (get raw (express index)) 12) true)
+    (reset! index (+ (express index) 1)))
+  (bind pcs (array))
+  (reset! index 0)
+  (while
+    (< (express index) 12)
+    (if (get present (express index)) (pcs:push (express index)))
+    (reset! index (+ (express index) 1)))
+  (owned-set pcs))
+
+(func
+  make-pitch-class-set
+  :args
+  (:any pitches)
+  :returns
+  :any
+  :body
+  (if
+    (not (Array:isArray pitches))
+    (return
+      (Err
+        (Object:freeze
+          (obj
+            :tag
+            "InvalidInput"
+            :field
+            "pitches"
+            :value
+            pitches
+            :expected
+            "array")))))
+  (bind raw (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) pitches:length)
+    (bind i (express index))
+    (bind value (? (Object:hasOwn pitches i) (get pitches i) undefined))
+    (if
+      (not (valid-byte? value))
+      (return
+        (Err
+          (Object:freeze
+            (obj
+              :tag
+              "InvalidInput"
+              :field
+              (template "pitches[" i "]")
+              :value
+              value
+              :expected
+              "integer 0..255")))))
+    (raw:push value)
+    (reset! index (+ i 1)))
+  (Ok (normalize-owned raw)))
+
+(func
+  lex-compare
+  :args
+  (:array a :array b)
+  :returns
+  :number
+  :body
+  (bind index (cell 0))
+  (while
+    (< (express index) (Math:min a:length b:length))
+    (bind i (express index))
+    (if (< (get a i) (get b i)) (return -1))
+    (if (> (get a i) (get b i)) (return 1))
+    (reset! index (+ i 1)))
+  (- a:length b:length))
+
+(func
+  pitch-class-set-equal?
+  :args
+  (:object a :object b)
+  :returns
+  :boolean
+  :body
+  (assert-pitch-class-set a)
+  (assert-pitch-class-set b)
+  (= (lex-compare a:pcs b:pcs) 0))
+
+(func
+  pitch-class-set-size
+  :args
+  (:object set)
+  :returns
+  :number
+  :body
+  (assert-pitch-class-set set)
+  set:pcs:length)
+
+(func
+  pitch-class-set-empty?
+  :args
+  (:object set)
+  :returns
+  :boolean
+  :body
+  (assert-pitch-class-set set)
+  (= set:pcs:length 0))
+
+(func
+  assert-byte
+  :args
+  (:any value)
+  :returns
+  :void
+  :body
+  (if
+    (not (valid-byte? value))
+    (throw (new TypeError "Expected an integer byte"))))
+
+(func
+  pitch-class-set-contains?
+  :args
+  (:object set :number pc)
+  :returns
+  :boolean
+  :body
+  (assert-pitch-class-set set)
+  (assert-byte pc)
+  (bind index (cell 0))
+  (while
+    (< (express index) set:pcs:length)
+    (if (= (get set:pcs (express index)) (% pc 12)) (return true))
+    (reset! index (+ (express index) 1)))
+  false)
+
+(func
+  transform-set
+  :args
+  (:array pcs :number n :boolean invert?)
+  :returns
+  :object
+  :body
+  (bind raw (array))
+  (bind index (cell 0))
+  (bind shift (% n 12))
+  (while
+    (< (express index) pcs:length)
+    (bind pc (get pcs (express index)))
+    (raw:push (? invert? (% (+ (- shift pc) 12) 12) (% (+ pc shift) 12)))
+    (reset! index (+ (express index) 1)))
+  (normalize-owned raw))
+
+(func
+  transpose-pitch-class-set
+  :args
+  (:object set :number n)
+  :returns
+  :object
+  :body
+  (assert-pitch-class-set set)
+  (assert-byte n)
+  (transform-set set:pcs n false))
+
+(func
+  invert-pitch-class-set
+  :args
+  (:object set :number n)
+  :returns
+  :object
+  :body
+  (assert-pitch-class-set set)
+  (assert-byte n)
+  (transform-set set:pcs n true))
+
+(func
+  rotation
+  :args
+  (:array pcs :number start)
+  :returns
+  :array
+  :body
+  (bind rotated (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) pcs:length)
+    (rotated:push (get pcs (% (+ start (express index)) pcs:length)))
+    (reset! index (+ (express index) 1)))
+  rotated)
+
+(func
+  zero-based
+  :args
+  (:array pcs)
+  :returns
+  :array
+  :body
+  (if (= pcs:length 0) (return (array)))
+  (bind base (get pcs 0))
+  (bind offsets (array))
+  (bind index (cell 0))
+  (while
+    (< (express index) pcs:length)
+    (offsets:push (% (+ (- (get pcs (express index)) base) 12) 12))
+    (reset! index (+ (express index) 1)))
+  offsets)
+
+(func
+  normal-order
+  :args
+  (:array pcs)
+  :returns
+  :array
+  :body
+  (if (= pcs:length 0) (return (array)))
+  (bind best (cell (rotation pcs 0)))
+  (bind best-offsets (cell (zero-based (express best))))
+  (bind index (cell 1))
+  (while
+    (< (express index) pcs:length)
+    (bind rotated (rotation pcs (express index)))
+    (bind offsets (zero-based rotated))
+    (bind span (get offsets (- offsets:length 1)))
+    (bind best-span (get (express best-offsets) (- offsets:length 1)))
+    (bind comparison (lex-compare offsets (express best-offsets)))
+    (if
+      (or
+        (< span best-span)
+        (and
+          (= span best-span)
+          (or
+            (< comparison 0)
+            (and (= comparison 0) (< (get rotated 0) (get (express best) 0))))))
+      (do (reset! best rotated) (reset! best-offsets offsets)))
+    (reset! index (+ (express index) 1)))
+  (express best))
+
+(func
+  prime-order
+  :args
+  (:array pcs)
+  :returns
+  :array
+  :body
+  (if (= pcs:length 0) (return (array)))
+  (bind best (cell null))
+  (bind index (cell 0))
+  (while
+    (< (express index) 24)
+    (bind n (% (express index) 12))
+    (bind transformed (transform-set pcs n (>= (express index) 12)))
+    (bind offsets (zero-based (normal-order transformed:pcs)))
+    (if
+      (or (= (express best) null) (< (lex-compare offsets (express best)) 0))
+      (reset! best offsets))
+    (reset! index (+ (express index) 1)))
+  (express best))
+
+(func
+  pitch-class-set-normal-form
+  :args
+  (:object set)
+  :returns
+  :array
+  :body
+  (assert-pitch-class-set set)
+  (Object:freeze (normal-order set:pcs)))
+
+(func
+  pitch-class-set-prime-form
+  :args
+  (:object set)
+  :returns
+  :array
+  :body
+  (assert-pitch-class-set set)
+  (Object:freeze (prime-order set:pcs)))
+
+(func
+  pitch-class-set-interval-vector
+  :args
+  (:object set)
+  :returns
+  :array
+  :body
+  (assert-pitch-class-set set)
+  (bind counts (array 0 0 0 0 0 0))
+  (bind i (cell 0))
+  (while
+    (< (express i) set:pcs:length)
+    (bind j (cell (+ (express i) 1)))
+    (while
+      (< (express j) set:pcs:length)
+      (bind diff (- (get set:pcs (express j)) (get set:pcs (express i))))
+      (bind ic (Math:min diff (- 12 diff)))
+      (Reflect:set counts (- ic 1) (+ (get counts (- ic 1)) 1))
+      (reset! j (+ (express j) 1)))
+    (reset! i (+ (express i) 1)))
+  (Object:freeze counts))
+
+(func
+  forte-row
+  :args
+  (:array pcs :string label)
+  :returns
+  :array
+  :body
+  (Object:freeze (array (Object:freeze pcs) label)))
+
+(bind
+  FORTE-TABLE
+  (Object:freeze
+    (array
+      (forte-row (array 0 1 2) "3-1")
+      (forte-row (array 0 1 3) "3-2")
+      (forte-row (array 0 1 4) "3-3")
+      (forte-row (array 0 1 5) "3-4")
+      (forte-row (array 0 1 6) "3-5")
+      (forte-row (array 0 2 4) "3-6")
+      (forte-row (array 0 2 5) "3-7")
+      (forte-row (array 0 2 6) "3-8")
+      (forte-row (array 0 2 7) "3-9")
+      (forte-row (array 0 3 6) "3-10")
+      (forte-row (array 0 3 7) "3-11")
+      (forte-row (array 0 4 8) "3-12")
+      (forte-row (array 0 1 2 3) "4-1")
+      (forte-row (array 0 1 2 4) "4-2")
+      (forte-row (array 0 1 3 4) "4-3")
+      (forte-row (array 0 1 2 5) "4-4")
+      (forte-row (array 0 1 2 6) "4-5")
+      (forte-row (array 0 1 2 7) "4-6")
+      (forte-row (array 0 1 4 5) "4-7")
+      (forte-row (array 0 1 5 6) "4-8")
+      (forte-row (array 0 1 6 7) "4-9")
+      (forte-row (array 0 2 3 5) "4-10")
+      (forte-row (array 0 1 3 5) "4-11")
+      (forte-row (array 0 2 3 6) "4-12")
+      (forte-row (array 0 1 3 6) "4-13")
+      (forte-row (array 0 2 3 7) "4-14")
+      (forte-row (array 0 1 4 6) "4-z15")
+      (forte-row (array 0 1 5 7) "4-16")
+      (forte-row (array 0 3 4 7) "4-17")
+      (forte-row (array 0 1 4 7) "4-18")
+      (forte-row (array 0 1 4 8) "4-19")
+      (forte-row (array 0 1 5 8) "4-20")
+      (forte-row (array 0 2 4 6) "4-21")
+      (forte-row (array 0 2 4 7) "4-22")
+      (forte-row (array 0 2 5 7) "4-23")
+      (forte-row (array 0 2 4 8) "4-24")
+      (forte-row (array 0 2 6 8) "4-25")
+      (forte-row (array 0 3 5 8) "4-26")
+      (forte-row (array 0 2 5 8) "4-27")
+      (forte-row (array 0 3 6 9) "4-28")
+      (forte-row (array 0 1 3 7) "4-z29"))))
+
+(func
+  pitch-class-set-forte-number
+  :args
+  (:object set)
+  :returns
+  :any
+  :body
+  (assert-pitch-class-set set)
+  (if (and (!= set:pcs:length 3) (!= set:pcs:length 4)) (return null))
+  (bind prime (prime-order set:pcs))
+  (bind index (cell 0))
+  (while
+    (< (express index) FORTE-TABLE:length)
+    (bind row (get FORTE-TABLE (express index)))
+    (if (= (lex-compare prime (get row 0)) 0) (return (get row 1)))
+    (reset! index (+ (express index) 1)))
+  null)

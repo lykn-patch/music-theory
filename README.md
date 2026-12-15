@@ -4030,3 +4030,292 @@ The complete public consumer below exercises both ChordScale wire forms, program
 ```
 
 Run it with `lykn run --no-prompt examples/oth-cyclic-fibers.lykn`.
+
+## Pitch-class sets and set classes
+
+A pitch-class set records which classes occur, with sorted unique classes in
+`pcs`. The factory accepts integer bytes 0..255, reduces them modulo 12, and
+returns an owned frozen value in an Ok/Err result. It accepts any array length.
+A PcChord instead requires four distinct classes in 0..11. A selected stack
+orders those classes by fifths or fourths, a voiced chord retains finite pitches
+and register, and a chord scale retains cyclic gaps. The example follows
+CGDA through each view.
+
+The normal form chooses a rotation by span and then the complete successive
+offsets from its first class, with the starting class breaking a tie. Prime
+form compares transposed normal forms of the set and its inversion. The
+six-entry interval vector counts unordered pairs by interval class 1..6.
+Forte lookup covers the 41 source trichord and tetrachord labels and returns
+null for other classes. Major and minor triads can share a prime form while
+their written chords differ. Z-related sets can share a vector without sharing
+a prime form.
+
+`make-pitch-class-set(pitches)` returns a Result. The direct queries
+`pitch-class-set-equal?(a, b)`, `pitch-class-set-size(set)`,
+`pitch-class-set-empty?(set)`, and `pitch-class-set-contains?(set, byte)`
+return a boolean, number, boolean, and boolean respectively. The byte
+operations `transpose-pitch-class-set(set, byte)` and
+`invert-pitch-class-set(set, byte)` return owned sets. The normal, prime,
+and vector functions above are named `pitch-class-set-normal-form(set)`,
+`pitch-class-set-prime-form(set)`, and `pitch-class-set-interval-vector(set)`
+and return frozen arrays. `pitch-class-set-forte-number(set)` returns a
+string or null. Invalid direct arguments throw TypeError. Valid values may be
+copied structurally. Returned arrays and sets are detached and frozen.
+
+`encode-pitch-class-set(set)` returns canonical JSON text.
+`decode-pitch-class-set(text)` returns a Result with a set or a wire error.
+The factory requires an Array with own entries and validates every byte
+before reducing or deduplicating. Invalid input returns InvalidInput with
+field pitches or pitches[i], the original value, and expected array or integer
+0..255 respectively. Invalid arguments to direct typed operations throw
+TypeError with assertions enabled or stripped.
+
+The decoder accepts an object with a required pcs array or the one-element
+sequence containing that array. A non-string input or a raw unpaired UTF-16
+surrogate returns InvalidInput for text, with expected string or Unicode scalar
+string respectively. Scalar-valid text with malformed JSON or invalid wire
+data returns InvalidWire with target PitchClassSet. Known duplicate pcs keys,
+including escaped spellings, fail. Unknown object fields are ignored after JSON
+validation. Wire integers must use integer lexemes in 0..11, excluding -0,
+decimal and exponent forms. A direct input of 12 reduces to 0 while wire 12
+fails. Duplicates within pcs are normalized. Canonical
+encoded text can serve as a Map key for separately constructed equal sets.
+The Lykn value provides its tag and pcs fields and the named operations above.
+The Rust reference derives Debug, Clone, PartialEq, Eq and Serde for this
+value. No Hash, Ord, Display or Default API is provided here.
+
+The runnable example uses the public package. Native compilation and Deno
+execution do not establish Bitwig host compatibility or package publication.
+
+```lykn,run
+(import
+  "music-theory"
+  (make-pitch-class-set
+    pitch-class-set-equal?
+    pitch-class-set-size
+    pitch-class-set-empty?
+    pitch-class-set-contains?
+    transpose-pitch-class-set
+    invert-pitch-class-set
+    pitch-class-set-normal-form
+    pitch-class-set-prime-form
+    pitch-class-set-interval-vector
+    pitch-class-set-forte-number
+    encode-pitch-class-set
+    decode-pitch-class-set
+    make-pc-chord
+    pc-chord-quintal-stack
+    pc-stack-upward-intervals
+    quintal-root
+    make-chord-scale
+    make-pitch
+    make-chord
+    chord-pitch-classes
+    chord-equal?))
+
+(func
+  take-ok
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Ok")
+      (not (Object:hasOwn result "value")))
+    (throw (new Error (template label " did not return Ok with own value"))))
+  result:value)
+
+(func
+  take-error
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (if
+    (or
+      (not (Object:hasOwn result "tag"))
+      (!= result:tag "Err")
+      (not (Object:hasOwn result "error")))
+    (throw (new Error (template label " did not return Err with own error"))))
+  result:error)
+
+(func
+  expect
+  :args
+  (:any actual :any expected :string label)
+  :returns
+  :void
+  :body
+  (if
+    (!= (JSON:stringify actual) (JSON:stringify expected))
+    (throw
+      (new
+        Error
+        (template
+          label
+          " expected "
+          (JSON:stringify expected)
+          " got "
+          (JSON:stringify actual)))))
+  null)
+
+(bind raw (array 0 7 2 9 12 255))
+
+(bind normalized (take-ok (make-pitch-class-set raw) "normalize bytes"))
+
+(expect normalized:pcs (array 0 2 3 7 9) "modulo and deduplication")
+
+(expect (Reflect:set raw 0 11) true "caller remains writable")
+
+(expect (get raw 0) 11 "caller mutation")
+
+(expect (Object:isFrozen raw) false "caller remains unfrozen")
+
+(expect normalized:pcs (array 0 2 3 7 9) "owned snapshot")
+
+(expect (pitch-class-set-size normalized) 5 "size")
+
+(expect (pitch-class-set-empty? normalized) false "nonempty")
+
+(expect (pitch-class-set-contains? normalized 255) true "byte membership")
+
+(bind cgda (take-ok (make-pitch-class-set (array 0 7 2 9)) "CGDA set"))
+
+(expect cgda:pcs (array 0 2 7 9) "unordered set")
+
+(expect (pitch-class-set-normal-form cgda) (array 7 9 0 2) "normal order")
+
+(expect (pitch-class-set-prime-form cgda) (array 0 2 5 7) "prime form")
+
+(expect
+  (pitch-class-set-interval-vector cgda)
+  (array 0 2 1 0 3 0)
+  "interval vector")
+
+(bind label (pitch-class-set-forte-number cgda))
+
+(if (= label null) (throw (new Error "CGDA has no Forte number")))
+
+(expect label "4-23" "Forte number")
+
+(bind pc-chord (take-ok (make-pc-chord (array 0 7 2 9)) "four distinct PCs"))
+
+(bind stack (pc-chord-quintal-stack pc-chord))
+
+(if (= stack null) (throw (new Error "CGDA has no quintal stack")))
+
+(expect stack:pitch-classes-in-stack-order (array 0 7 2 9) "fifths order")
+
+(expect (pc-stack-upward-intervals stack) (array 7 7 7) "stack intervals")
+
+(bind voiced (take-ok (quintal-root pc-chord 4) "C4 quintal root"))
+
+(expect voiced:pitches (array 60 67 74 81) "registered pitches")
+
+(bind scale (take-ok (make-chord-scale (array 0 7 2 9)) "cyclic scale"))
+
+(expect scale:steps (array 2 5 2 3) "cyclic gaps")
+
+(bind c (take-ok (make-pitch "C" 0) "C spelling"))
+
+(bind
+  major
+  (take-ok (make-chord (obj :root c :quality "Major" :number "Triad")) "C major"))
+
+(bind
+  minor
+  (take-ok (make-chord (obj :root c :quality "Minor" :number "Triad")) "C minor"))
+
+(bind
+  major-set
+  (take-ok (make-pitch-class-set (chord-pitch-classes major)) "major PCs"))
+
+(bind
+  minor-set
+  (take-ok (make-pitch-class-set (chord-pitch-classes minor)) "minor PCs"))
+
+(expect (chord-equal? major minor) false "written chords differ")
+
+(expect
+  (pitch-class-set-prime-form major-set)
+  (pitch-class-set-prime-form minor-set)
+  "shared prime")
+
+(bind tie (take-ok (make-pitch-class-set (array 0 1 5 6 8)) "deep tie"))
+
+(expect
+  (pitch-class-set-normal-form tie)
+  (array 5 6 8 0 1)
+  "whole-offset normal order")
+
+(expect (pitch-class-set-prime-form tie) (array 0 1 3 7 8) "prime of deep tie")
+
+(bind za (take-ok (make-pitch-class-set (array 0 1 4 6)) "Z first"))
+
+(bind zb (take-ok (make-pitch-class-set (array 0 1 3 7)) "Z second"))
+
+(expect (pitch-class-set-interval-vector za) (array 1 1 1 1 1 1) "Z vector")
+
+(expect (pitch-class-set-interval-vector zb) (array 1 1 1 1 1 1) "other Z vector")
+
+(bind za-label (pitch-class-set-forte-number za))
+
+(bind zb-label (pitch-class-set-forte-number zb))
+
+(if
+  (or (= za-label null) (= zb-label null))
+  (throw (new Error "Missing Z labels")))
+
+(expect za-label "4-z15" "first Z class")
+
+(expect zb-label "4-z29" "second Z class")
+
+(bind edge (take-ok (make-pitch-class-set (array 0 11)) "byte edge"))
+
+(bind t255 (transpose-pitch-class-set edge 255))
+
+(bind i255 (invert-pitch-class-set edge 255))
+
+(expect t255:pcs (array 2 3) "T255")
+
+(expect i255:pcs (array 3 4) "I255")
+
+(bind direct (take-ok (make-pitch-class-set (array 12)) "direct modulo"))
+
+(expect direct:pcs (array 0) "direct 12")
+
+(bind
+  rejected
+  (take-error (decode-pitch-class-set "{\"pcs\":[12]}") "wire range"))
+
+(expect
+  rejected
+  (obj :tag "InvalidWire" :target "PitchClassSet")
+  "wire rejects 12")
+
+(bind
+  from-map
+  (take-ok (decode-pitch-class-set "{\"pcs\":[7,0,7,2],\"ignored\":true}") "map"))
+
+(bind from-sequence (take-ok (decode-pitch-class-set "[[7,0,7,2]]") "sequence"))
+
+(expect from-map:pcs (array 0 2 7) "map normalization")
+
+(expect (pitch-class-set-equal? from-map from-sequence) true "sequence agrees")
+
+(expect (encode-pitch-class-set from-map) "{\"pcs\":[0,2,7]}" "canonical wire")
+
+(bind index (new Map))
+
+(index:set (encode-pitch-class-set from-map) "same set")
+
+(bind fresh (take-ok (make-pitch-class-set (array 7 2 0)) "fresh equal"))
+
+(expect (index:get (encode-pitch-class-set fresh)) "same set" "canonical map key")
+
+(console:log "Pitch-class set analysis completed")
+```
