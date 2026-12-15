@@ -900,3 +900,125 @@ Author readiness is source-grounded, design-complete, guideline-applied, executa
 
 
 Final unissued correction02 readback: CDC read the COMPLETE54-line prompt in1–27/28–EOF, checking all four exact fixture cells, current-versus-pinned guide boundary, coherent retained manifest, all15 protected fences, complete independent oracles and unchanged floor/release ordering. Actual machine identity: {"bytes": 17565, "lf": 54, "sha256": "5926a452a7a6cdbc73d3722e94494eeb9d526fbb2fa3f6a825807720069ad312"}. Final read-only guards pass all original first-SIX fields/statuses, prior two prompts, strict design/review/execution prefixes, full current notes/project contracts unchanged from their genuine cdd cutoff, exact eight P paths and clean source35d3a107. Whitespace check passes. No consequential input/decision unavailable, source/native process, dispatch or grant. The eight-path packet is stable for Root scoped commit; only proportional held intake follows.
+
+## Correction02 / refinement2of5 — actual held Phase I intake
+
+I resumed as the same selected Luna6/high contributor after Root committed P09bfb3bc. This is read-only intake with sole existing execution EOF append. S35d3a107 remains unaccepted and clean, all six rows OPEN, and no source/native/build/test/loader/stage/outside action or grant is claimed. Root retains Git and setup.
+
+### Actual coverage and retained cutoffs
+
+The complete 54-line iteration02 prompt was read. Both complete current focused tests were read at model1–1223 and wire1–577, including the entire model935–1110 and wire291–324 fixtures. The full fiber1–430 and wire1–169/361–416 CS and vocabulary bodies were read. The complete whole example1–488 and README3505–3542 teaching plus exact complete fence body were read. Production, facade, public consumer, other tests and tasks remain unchanged from35d. The original complete source and test readings at the initial execution Groups8–11 and correction01 current35d deltas remain applicable to unchanged dependencies. Immutable R b5fc fiber239, quartal voicing147, types/facades and full required tests and locked Serde ranges retain those actual initial cutoffs.
+
+Current own plan1–166, ledger31, verification113 and closing report75 and execution correction01 audit/attempt/renewal/release500–622 and current author/RETURN/EOF882–902 were reviewed. The generated closeout identities623–881 retain the previous actual closeout cutoff. Current arc plan1–191 and ledger12 and project selected1–66/311–344 plus ledger15 were read. Full notes1–285 were recovered in bounded spans after combined output clipped. Design1–81/348–447/449–721 retains the actual complete initial Group3 recovered cutoff, with current design722–EOF including correction02 read here. The aborted design501–550 attempt supplied no credit. Prior shorter readbacks and late recovery claims remain at their original cutoffs.
+
+Framework entrypoint, methodology/Autonomous and PM README/FIRST/01–03, work-verification/testing/close guidance retain the initial Groups5–6 and correction01 close-specific complete cutoffs. Author07 was freshly read in1–190/191–385/386–532. Its author must resolve binding behavior, while I may improve local assertion mechanics with source-backed justification. Testing requires observation after the actual call and before deliberate mutation. Current b247 values04 ID12/13/24/25 and CLI15 fmt/check/dist were read, with the original skill/01/02/05/06/09/14 relevant complete prior bodies and CDC b247 reconciliation retained. Live later guide changes are recorded in the identity audit below. The b247 contract and immutable T99 remain distinct. The later function-tail try and CLI/lint additions do not change these four checks. No new let, typed guard, promise, console dependency or sibling change is adopted.
+
+### Four binding observations
+
+In the existing model fixture, after chord-scale-equal?, mutable-model must be unfrozen, own tag/pcs/steps/extra, retain tag ChordScale and extra model-caller, and keep the identical model-pcs/model-steps references with full [0,2,7,9]/[2,5,2,3], unfrozen arrays and zero hooks. Structural equality alone cannot detect replacement with an equal array. After all generic projection/action/cycle/L1 calls and before the deliberate write, physical must own pitches and retain the identical physical-pitches reference, tag VoicedChord, extra caller, unfrozen record/array and full [48,55,62,69]. After the write, caller is [0,55,62,69] and the detached frozen root stays [48,55,62,69].
+
+For quartal, add extra quartal-caller. After forward/reverse/cycle/cost and output-freeze checks, before slot0 is overwritten, assert own tag/pitches/extra, tag QuartalVoicedChord, same quartal-pitches reference, complete [48,55,62,69], both caller objects unfrozen and zero hooks. A snapshot before calls misses mutation, and a snapshot after the deliberate write can conceal a changed first slot. Preserve the later [0,55,62,69] caller and [48,55,62,69] detached root. In the wire fixture, after Eq and encode, assert the scale record unfrozen, own tag/pcs/steps/extra/toJSON, tag ChordScale, identical pcs and steps arrays and blocked toJSON function, extra true, original full arrays and unfrozen state, zero hooks. Keep all existing result, root separation, output-freezing and oracle assertions. These are missing discriminators, not established runtime defects.
+
+### Scope, proof and release
+
+Only the two focused test files may change after a separate Root grant. All production, public consumer, docs, examples, config, MIT, all fifteen fences and the exact whole raw task remain protected, along with every existing assertion and full495/228/earlier oracle. Direct repeated-PC L1 remains self0/pair48; projection-dependent APIs return full duplicate errors. A cycle is root plus THREE required moves. Separate fourth ±12 actions may fail at the boundary. Next-forward cost12 and original-root closure36 remain distinct. Same-seed quartal direction and selected paired Q4 root [57,62,67,72] remain distinct.
+
+After actual grant, append receipt before work, perform the actual two-test source/cell audit before expensive gates, then focused and full pinned normal floor. Each actual source strips to its SAME normal import path, with full suite and both whole RAW tasks and all post-loader hashes. Awaited finally explicitly recompiles ALL sources normally to the same paths, verifies fresh baseline equality before/after retests and raw loaders, then dist/stage, all declarations/graph/README/MIT and NEW outside sole-public-map check+run of BOTH complete raw tasks. Fully release all custody/no process and request the exact TWO-test commit before Root commits. Separate P-only close follows the pin and grant, then independent committed review/actual retrospective. Whole Arc02 composition, NEW separate fresh final gate and formal close remain required.
+
+The first final data guard failed before append because it counted supplementary ledger rows as original rows. The corrected guard selects eight-field original rows and compares all first-six fields/statuses against the opening. No source or native operation occurred.
+
+Machine-generated read-only identities follow. They establish data identity, not reading or native proof.
+
+```json
+{
+  "prompt": {
+    "bytes": 17565,
+    "lf": 54,
+    "sha256": "5926a452a7a6cdbc73d3722e94494eeb9d526fbb2fa3f6a825807720069ad312"
+  },
+  "planning_head": "09bfb3bc8b91cb6a54a5176672adb02dd3f9ff00",
+  "source_head": "35d3a10790e2ae9758bd9c1803e580a4a0efb1ba",
+  "source_clean_index_empty": true,
+  "reference_head": "b5fc62a80ecf242abe8596e52b31655f44e3589a",
+  "source_map": {
+    "rows": 154,
+    "selected": 24,
+    "excluded": 130,
+    "selected_reference_hashes_match": true,
+    "sha256": "f72ab34b895ae1f65be7bd525f7fca37f142bdee48c90fd948c1cee844785b13"
+  },
+  "original_six_fields_statuses_equal": true,
+  "source_delta_from_35d": [],
+  "fences": 15,
+  "all_full_fences_equal_35d": true,
+  "whole_example_equals_full_fence": true,
+  "example": {
+    "bytes": 12584,
+    "lf": 488,
+    "sha256": "36f4c6f7c3ea8efaa56fbc6930bf7efa6553033126efd148f4db423e458f35bc"
+  },
+  "guide_live_head": "cd99f102428e10174636ee9945181d1bc93321aa",
+  "guide_b247_comparison": {
+    "skills/lykn/SKILL.md": {
+      "b247_sha256": "363cc362af25092d602cc451a4ad4b91a05d6e2abae90e3cb7afe14185a95dfb",
+      "live_matches": false
+    },
+    "docs/guides/01-core-idioms.md": {
+      "b247_sha256": "4b14b61700145a232f252d64ecbb3e89c869f1274c800c8ba4623afd3298029e",
+      "live_matches": true
+    },
+    "docs/guides/02-api-design.md": {
+      "b247_sha256": "d34c8058e2a5784dd63ca8ae81949ba490299a16cbe409181f8f5242dc575d0f",
+      "live_matches": true
+    },
+    "docs/guides/04-values-references.md": {
+      "b247_sha256": "e914b4880f6d9bb58c4324d6e0c1d62b9dd41971bc6a23ddf721edd4ce2f0464",
+      "live_matches": true
+    },
+    "docs/guides/05-type-discipline.md": {
+      "b247_sha256": "e60e9b6029f878d018245aae9ee8e794352ed702df3b654ac64782cbcce29b74",
+      "live_matches": false
+    },
+    "docs/guides/06-functions-closures.md": {
+      "b247_sha256": "633bff6b2d9b915418951b318994e229ac5b818b395af330e65eefba4f263e89",
+      "live_matches": false
+    },
+    "docs/guides/09-anti-patterns.md": {
+      "b247_sha256": "6815de4f1843bff7b57c295ee846ece64c692602ea265a45fd0e08c3482664fe",
+      "live_matches": true
+    },
+    "docs/guides/14-no-node-boundary.md": {
+      "b247_sha256": "dd0bc893fe4a96e93699ebf30bb366f5a101a97a6b4814e48451be2680e36803",
+      "live_matches": true
+    },
+    "docs/guides/15-lykn-cli.md": {
+      "b247_sha256": "362cb5a65bb31e8d930f716724aec3d803e9b38f95c2dcd5e3bd7ffca0b66c93",
+      "live_matches": false
+    }
+  },
+  "toolchain_json_sha256": "a94c43c77b1d9babab352efb01f132b7b693729be7402264a05387799a40f76c"
+}
+```
+
+I FULLY RELEASE execution with no owned process. No source/native custody was taken. CDC concordance and separate Root transfer remain pending.
+
+### Bounded guide coverage qualification after release
+
+The prior guide account's “CDC b247 reconciliation retained” described CDC evidence, and supplied no CC body credit for the changed spans. Before this supplement I had actually read the current values guide ID-12/13/24/25 and the CLI ID-04a and formatting/check/dist sections as recorded above. The first broad pinned 99a09c7f to b2473502 diff output clipped; a second broad diff output also exceeded the available context. Neither establishes complete reading of the clipped bodies. The following targeted pinned reads occurred after the earlier release, under this qualification only.
+
+At b2473502, `skills/lykn/SKILL.md` 165–225 and 629–629 give sequential immutable bindings, explicit cell mutation, runtime annotation checks and the hard DD-50 expression `?` versus statement `if` rule. `docs/guides/01-core-idioms.md` 50–84, 519–543 and 719–732 give binding scope, initializer order, and literal import resolution. `02-api-design.md` 1–36 and the changed constructor form at 886–891 distinguish typed positional arguments and the constructor parameter form. `04-values-references.md` 262–316 and 559–618 explicitly distinguish shared identity, defensive copying, `===` identity and `Object:is` edge cases. These support the two record-reference/mutability checks and the generic pitches-field identity check, including the quartal snapshot before deliberate mutation. `09-anti-patterns.md` 245–282 explicitly warns that mutating an argument changes the caller's array and recommends non-destructive sorting. The wire fixture's `toJSON` identity and zero-hook checks preserve the caller's object without invoking its hook.
+
+The pinned `05-type-discipline.md` 40–64 distinguishes runtime annotation domains and `:any` forwarding. `06-functions-closures.md` 55–105 describes generated-name protection and callback boundaries. `14-no-node-boundary.md` 210–235 identifies its Deno command example and explicit permission. The changed console examples in these guides use an explicitly imported optional local `consl` package, as described in `SKILL.md` and `02-api-design.md`'s module section. The pinned compiler/toolchain remains T99. This targeted recovery does not claim complete reading of every unrelated console migration, new local command feature, or full diff. No new syntax, dependency, compiler behavior or production change follows. The prior actual four-cell and proof-floor account remains at its original cutoff.
+
+
+## CDC correction02 held-intake concordance — before source grant
+
+CDC read the COMPLETE actual9056-byte intake append after committed line902 and complete bounded guide supplement through1011. First read attempts were aborted before dispatch and supplied no credit; successful replacements supplied the actual bodies. The shorter guide sentence attributed CDC reconciliation, not CC changed-body loading; first broad diffs clipped and supplied no complete credit. Actual later targeted pinned b247 relevant-body recovery is qualified at its later pregrant cutoff. Original claims remain history, without retroactive completeness. SAME selected CC FULLY released execution/no process. All current record endpoints166/31/113/75/arc191 independently match; no consequential required span or design decision remains unavailable.
+
+The readback distinguishes ALL FOUR actual fixture observations: model ChordScale record unfrozen/own/tag/extra/same pcs+steps references; generic physical original pitches reference and existing correct pre-mutation tuple; quartal full original tuple AFTER all calls and BEFORE deliberate slot0 overwrite with same field reference/tag/extra/unfrozen state; wire record mutability/known refs/extra/toJSON identity after Eq+encode. Structural equality alone misses equal-content field replacement; later deliberate mutation can mask an earlier slot0 mutation. Existing callback0, complete outputs/detached frozen roots/all oracles remain protected. Exact TWO tests only. Full native floor, same-path ALL-source strip/post-loader hashes/awaited finally ALL-source normal restoration/fresh equality, BOTH exact RAW whole tasks, final dist/stage/new sole-public-map outside CHECK+RUN and FULL release/no process+two-test commit request BEFORE Root commit are coherent. No second intake after eventual separate grant.
+
+Current data guards independently confirm clean S35d3a107/Rb5fc62a/index-empty, original first-SIX fields/statuses9/6/6, all THREE preserved prompts, unchanged full notes/source-map and strict09b execution prefix. Released pre-concordance execution is142620B/1011LF SHA85d6d4bc126190192958a2a2c09c00b190d9ed69b252fa5f146afd069259265e. All15 complete raw fence triples remain exact35d; FULL final fence=whole example12584B SHA36f4c6f7c3ea8efaa56fbc6930bf7efa6553033126efd148f4db423e458f35bc. Existing complete154/select24/exclude130 projection retains applicability by unchanged inputs; CC also reports actual full24 hash check. These are data/attestation checks, not native proof or cognition.
+
+Later guide observation is Root-attributed: Root read COMPLETE b247→cd99f102 six-guide deltas (00/03/05/06/SKILL function-tail try/finalizer settled-return/check-order;15 native new/lint/no-method-on-expression/test staging/externalroot/collision/docs details). CC's four differing files are within its NINE-file audit, not a conflicting total-delta count. None of the four assertion cells uses those features. Required b247 bodies and immutable T99 remain the assignment authority; no prompt amendment, repin, sibling edit, new console package or moving-target intake restart. CDC does not claim to have independently read those six later full deltas from Root's report.
+
+Exact FOUR P paths ready: own slice-plan.md, existing artifacts/execution.md, arc-plan.md and arc ledger.md. Request Root scoped commit, then SEPARATE explicit sole S/native/build/test/loader/stage/outside/execution transfer to SAME selected Luna6/high oth_fiber_cc for preserved09bfb3bc/5926a452 correction02/refinement2of5, exact TWO tests. All custody currently released/no process, all own6/A03–A06/project9 OPEN and A01/A02 DONE. No source grant or acceptance is implied by concordance. Whole Arc02 remains active through accepted03/actual retrospective, actual arc composition/method map, NEW separate fresh final gate and formal close.
