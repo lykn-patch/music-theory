@@ -1,7 +1,7 @@
 ---
 arc: arc02-oth-representations
 status: active
-version: 1.23
+version: 1.24
 depends-on: [arc01-core-theory]
 ---
 
@@ -205,3 +205,10 @@ Slice03 correction02 released current-candidate checkpoint — Source99381c6b ex
 All six original Slice03 rows DONE at source99381c6b after complete static review, actual independent290-command current floor and actual CDC retrospective. All210 tests pass in normal/stripped/restored modes; all23 same-path outputs restored and stage/new public-only full raw tasks verified. A01/A02/A03 DONE, A04–A06 OPEN. Scope/silent-drop/trait/method ownership and N01/typed/host boundaries are reconciled in the child closing records. No architecture/decomposition/resequencing change is needed; this tracked update records the delivered increment, not arc composition. Next: actual coupled task/capability map/execution using applicable unchanged independent child evidence at its original scope, then Root NEW separate fresh selected Sol6.1/high gate and formal Arc02 close/retrospective. No next arc is opened. All source/native/capture custody FULLY released/no owned process; Root Git/setup.
 
 - 2026-12-14 v1.23 — Slice03 actual independent acceptance/retrospective; three children accepted, actual arc composition/method map/new fresh final gate still required.
+
+
+## Actual Arc02 assembly proposal — 2026-12-14 v1.24
+
+After Root formal child03 close42327a86, selected CDC assembled canonical artifacts/oth-capability-map.md, WHOLE oth-composition.lykn and execution.md plus provisional closing-report.md. ALL24/13production11test inputs and complete methods/traits/errors/wires/aliases/later owners are reconciled as assembler proposal. Actual coupled raw task879LF/22719B/d4799bf6 passes86 native commands/all0, full210 eachmode, ALL23 same-path normal/strip/awaited finally-normal/post-loader hashes, stage23JS/23forwarders/51files/97edges and NEW sole-public-map outside check+run. Retained independent child evidence keeps original scope/revision; no duplicated unrelated floors or product edits. A01–A03 DONE; A04/A05/A06 all OPEN/proposed until Root commits ACTUAL assembly and obtains NEW fork-none selected Sol6.1/high independent final gate. No selfacceptance or final-success account is prewritten. Required cdc-retrospective.md analyses completed child histories and actual86-command assembly with NEW fresh final gate explicitly PENDING; factual final outcome remains to append. All custody FULLY released/no process, normal outputs exact. Whole Arc02 remains active through actual fresh findings/retro/bubble-up/formal close, no Arc03.
+
+- 2026-12-14 v1.24 — Actual assembled map/task/current-scale proof ready for NEW fresh gate; all composition/final rows remain OPEN, no architecture/decomposition/criterion change.

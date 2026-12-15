@@ -1,0 +1,879 @@
+(import
+  "music-theory"
+  (make-pitch
+    pitch-class
+    format-pitch
+    make-note
+    note-equal?
+    absolute-semitones
+    midi-pitch
+    format-note
+    interval-between
+    encode-note
+    decode-note
+    make-pc-chord
+    pc-chord-equal?
+    pc-chord-legal?
+    pc-chord-quintal-stack
+    pc-chord-quartal-stack
+    pc-chord-quartal-stack-from-quintal
+    pc-stack-upward-intervals
+    pc-stack-to-pc-chord
+    dual-pc-stack
+    pc-stack-equal?
+    make-pc-stack
+    pc-stack-from-intervals
+    encode-pc-chord
+    decode-pc-chord
+    encode-pc-stack
+    decode-pc-stack
+    pc-to-note-name
+    render-pcset-dashed
+    render-chord-dashed
+    render-quartal-chord-dashed
+    make-interval-structure
+    interval-structure-legal?
+    interval-structure-equal?
+    quintal-to-quartal-structure
+    quartal-to-quintal-structure
+    render-quartal-is
+    quintal-root
+    quartal-root
+    make-voiced-chord
+    voiced-chord-to-pc-chord
+    voiced-chord-adjacent-intervals-upward
+    voiced-chord-pitch-classes-in-voice-order
+    voiced-chord-signed-intervals-descending
+    quartal-voiced-chord-from-voiced
+    quartal-voiced-chord-to-voiced
+    quartal-voiced-chord-to-pc-chord
+    from-stacked-fourths
+    from-stacked-fourths-voiced
+    pure-quartal-stack
+    encode-voiced-chord
+    decode-voiced-chord
+    encode-quartal-voiced-chord
+    decode-quartal-voiced-chord
+    make-chord-scale
+    chord-scale-equal?
+    voiced-chord-to-chord-scale
+    t1
+    t-minus1
+    inversion-cycle
+    l1-distance
+    t-quartal
+    t-quartal-reverse
+    quartal-inversion-cycle
+    quartal-l1-distances
+    encode-chord-scale
+    decode-chord-scale
+    STACK-KINDS
+    FIBER-CLASSES
+    encode-oth-vocabulary
+    decode-oth-vocabulary
+    format-oth-error
+    oth-error-cause
+    oth-error-equal?
+    quintal-error-to-quartal
+    stack-error-to-quartal
+    encode-oth-error
+    decode-oth-error))
+
+(func
+  require
+  :args
+  (:boolean condition :string label)
+  :returns
+  :void
+  :body
+  (if (not condition) (throw (new Error label)))
+  null)
+
+(func
+  take-ok
+  :args
+  (:object result :string label)
+  :returns
+  :any
+  :body
+  (require
+    (and
+      (Object:hasOwn result "tag")
+      (= result:tag "Ok")
+      (Object:hasOwn result "value"))
+    (template label " requires Ok with own value"))
+  result:value)
+
+(func
+  take-error
+  :args
+  (:object result :string label)
+  :returns
+  :object
+  :body
+  (require
+    (and
+      (Object:hasOwn result "tag")
+      (= result:tag "Err")
+      (Object:hasOwn result "error"))
+    (template label " requires Err with own error"))
+  result:error)
+
+(func
+  assert-array
+  :args
+  (:array actual :array expected :string label)
+  :returns
+  :void
+  :body
+  (require (= actual:length expected:length) (template label " length"))
+  (for-of
+    (array index value)
+    (expected:entries)
+    (require (= (get actual index) value) (template label " slot " index)))
+  null)
+
+(func
+  assert-cycle
+  :args
+  (:array actual :array expected :string tag :string label)
+  :returns
+  :void
+  :body
+  (require (= actual:length 4) (template label " has root plus three"))
+  (require (Object:isFrozen actual) (template label " frozen cycle"))
+  (for-of
+    index
+    (array 0 1 2 3)
+    (bind member (get actual index))
+    (require
+      (and
+        (Object:hasOwn member "tag")
+        (= member:tag tag)
+        (Object:hasOwn member "pitches")
+        (Object:isFrozen member)
+        (Object:isFrozen member:pitches))
+      (template label " known frozen member " index))
+    (assert-array member:pitches (get expected index) (template label " " index)))
+  null)
+
+(func
+  assert-midi-error
+  :args
+  (:object error :string family :number voice :number pitch)
+  :returns
+  :void
+  :body
+  (require
+    (and
+      (Object:hasOwn error "tag")
+      (= error:tag "MidiPitchOutOfRange")
+      (Object:hasOwn error "family")
+      (= error:family family)
+      (Object:hasOwn error "voice")
+      (= error:voice voice)
+      (Object:hasOwn error "pitch")
+      (= error:pitch pitch))
+    (template family " full finite error"))
+  null)
+
+(bind c-flat (take-ok (make-pitch "C" -1) "Cb spelling"))
+
+(bind b-natural (take-ok (make-pitch "B" 0) "B spelling"))
+
+(bind cb4 (take-ok (make-note c-flat 4) "Cb4"))
+
+(bind b3 (take-ok (make-note b-natural 3) "B3"))
+
+(require (not (note-equal? cb4 b3)) "enharmonic notes keep written identities")
+
+(require (= (absolute-semitones cb4) 59) "Cb4 signed sound59")
+
+(require (= (absolute-semitones b3) 59) "B3 signed sound59")
+
+(require (= (take-ok (midi-pitch cb4) "Cb4 MIDI") 59) "finite Cb4")
+
+(require (= (take-ok (midi-pitch b3) "B3 MIDI") 59) "finite B3")
+
+(require (= (format-note cb4) "Cb") "Note Display omits written register")
+
+(require (= (format-pitch c-flat) "Cb") "written spelling survives")
+
+(require
+  (= (pc-to-note-name (pitch-class c-flat)) "B")
+  "PC display forgets spelling")
+
+(bind written-keys (new Map))
+
+(written-keys:set (encode-note cb4) "written Cb4")
+
+(bind cb-copy (take-ok (decode-note (encode-note cb4)) "Note wire"))
+
+(require (note-equal? cb4 cb-copy) "Note wire preserves written fields")
+
+(require
+  (= (written-keys:get (encode-note cb-copy)) "written Cb4")
+  "within-Note key")
+
+(require
+  (not (written-keys:has (encode-note b3)))
+  "equal sound is not equal Note key")
+
+(bind f-natural (take-ok (make-pitch "F" 0) "F"))
+
+(bind aug-fourth (take-ok (interval-between f-natural b-natural) "F to B"))
+
+(bind dim-fifth (take-ok (interval-between f-natural c-flat) "F to Cb"))
+
+(require
+  (and
+    (= aug-fourth:semitone-count 6)
+    (= aug-fourth:quality "Augmented")
+    (= aug-fourth:number "Fourth")
+    (= aug-fourth:step "Tritone")
+    (= dim-fifth:semitone-count 6)
+    (= dim-fifth:quality "Diminished")
+    (= dim-fifth:number "Fifth")
+    (= dim-fifth:step "Tritone"))
+  "same PC distance retains two written interval identities")
+
+(bind c-natural (take-ok (make-pitch "C" 0) "C"))
+
+(bind c-sharp (take-ok (make-pitch "C" 1) "C#"))
+
+(bind f-sharp (take-ok (make-pitch "F" 1) "F#"))
+
+(bind g-natural (take-ok (make-pitch "G" 0) "G"))
+
+(bind c4 (take-ok (make-note c-natural 4) "C4"))
+
+(require (= (absolute-semitones c4) 60) "scientific C4 is60")
+
+(bind low-written (take-error (make-note c-natural -1) "written u8 octave"))
+
+(require
+  (and
+    (= low-written:tag "InvalidInput")
+    (= low-written:field "octave")
+    (= low-written:value -1)
+    (= low-written:expected "integer 0..255"))
+  "core written octave range differs from signed OTH octave range")
+
+(bind extreme-pitch (take-ok (make-pitch "C" -128) "signed accidental"))
+
+(bind
+  extreme-note
+  (take-ok (make-note extreme-pitch 0) "symbolic note below MIDI"))
+
+(require
+  (= (absolute-semitones extreme-note) -116)
+  "signed sound precedes modulo/MIDI")
+
+(bind
+  core-midi-error
+  (take-error (midi-pitch extreme-note) "core finite conversion"))
+
+(require
+  (and
+    (= core-midi-error:tag "MidiPitchOutOfRange")
+    (= core-midi-error:absolute-semitones -116))
+  "core MIDI error owns signed coordinate, not an OTH voice payload")
+
+(bind
+  raw-pcs
+  (array
+    (pitch-class g-natural)
+    (pitch-class c-sharp)
+    (pitch-class f-sharp)
+    (pitch-class c-natural)))
+
+(bind hook-hits (array 0))
+
+(bind
+  blocked
+  (fn
+    ()
+    (Reflect:set hook-hits 0 (+ (get hook-hits 0) 1))
+    (throw (new Error "foreign input hook was dispatched"))))
+
+(for-of
+  name
+  (array "map" "sort" "entries" "join" "toJSON")
+  (Reflect:set raw-pcs name blocked))
+
+(Reflect:set raw-pcs Symbol:iterator blocked)
+
+(bind asymmetric (take-ok (make-pc-chord raw-pcs) "core PCs to set"))
+
+(assert-array raw-pcs (array 7 1 6 0) "caller order retained")
+
+(require (not (Object:isFrozen raw-pcs)) "caller array remains mutable")
+
+(require (not (Object:is asymmetric:pcs raw-pcs)) "owned canonical PC copy")
+
+(require (= (get hook-hits 0) 0) "no collection hook in checked ingress")
+
+(assert-array asymmetric:pcs (array 0 1 6 7) "unordered canonical set")
+
+(Reflect:set raw-pcs 0 11)
+
+(assert-array asymmetric:pcs (array 0 1 6 7) "later caller mutation detached")
+
+(require (pc-chord-legal? asymmetric) "asymmetric set has legal named walks")
+
+(bind q5 (pc-chord-quintal-stack asymmetric))
+
+(bind q4 (pc-chord-quartal-stack asymmetric))
+
+(bind paired (pc-chord-quartal-stack-from-quintal asymmetric))
+
+(require
+  (and (!= q5 null) (!= q4 null) (!= paired null))
+  "all selected walks exist")
+
+(assert-array q5:pitch-classes-in-stack-order (array 0 6 1 7) "selected Q5")
+
+(assert-array q4:pitch-classes-in-stack-order (array 1 7 0 6) "independent Q4")
+
+(assert-array
+  paired:pitch-classes-in-stack-order
+  (array 7 1 6 0)
+  "paired Q5 dual")
+
+(require
+  (pc-stack-equal? paired (dual-pc-stack q5))
+  "explicit dual preserves Q5 policy")
+
+(require
+  (not (pc-stack-equal? q4 paired))
+  "independent Q4 is a different selection")
+
+(require
+  (pc-chord-equal? (pc-stack-to-pc-chord q4) asymmetric)
+  "projection forgets order")
+
+(assert-array
+  (pc-stack-upward-intervals q5)
+  (array 6 7 6)
+  "three Q5 modular steps")
+
+(require
+  (= (render-pcset-dashed asymmetric) "C–C#–F#–G")
+  "sorted set renderer")
+
+(require (= (render-chord-dashed asymmetric) "C–F#–C#–G") "Q5 renderer")
+
+(require
+  (= (render-quartal-chord-dashed asymmetric) "C#–G–C–F#")
+  "independent Q4 renderer")
+
+(bind
+  q5-root
+  (take-ok (quintal-root asymmetric 4) "asymmetric scientific4 Q5 root"))
+
+(bind q4-root (take-ok (quartal-root asymmetric 4) "asymmetric paired Q4 root"))
+
+(assert-array q5-root:pitches (array 60 66 73 79) "registered Q5")
+
+(assert-array q4-root:pitches (array 67 73 78 84) "registered PAIRED Q4")
+
+(require
+  (and
+    (= (get q4:pitch-classes-in-stack-order 0) 1)
+    (= (get q4-root:pitches 0) 67))
+  "Q4 renderer starts C# while paired scientific root starts G4")
+
+(require
+  (pc-chord-equal?
+    (take-ok (quartal-voiced-chord-to-pc-chord q4-root) "Q4 projection")
+    asymmetric)
+  "different registered root still projects to same set")
+
+(bind
+  physical-notes
+  (array
+    c4
+    (take-ok (make-note c-sharp 4) "C#4")
+    (take-ok (make-note f-sharp 4) "F#4")
+    (take-ok (make-note g-natural 4) "G4")))
+
+(bind
+  physical
+  (take-ok
+    (make-voiced-chord
+      (array
+        (take-ok (midi-pitch (get physical-notes 0)) "voice0")
+        (take-ok (midi-pitch (get physical-notes 1)) "voice1")
+        (take-ok (midi-pitch (get physical-notes 2)) "voice2")
+        (take-ok (midi-pitch (get physical-notes 3)) "voice3")))
+    "registered core realization"))
+
+(assert-array
+  physical:pitches
+  (array 60 61 66 67)
+  "finite carrier preserves register")
+
+(assert-array
+  (voiced-chord-adjacent-intervals-upward physical)
+  (array 1 5 1)
+  "physical gaps")
+
+(assert-array
+  (voiced-chord-pitch-classes-in-voice-order physical)
+  (array 0 1 6 7)
+  "voice-order PCs")
+
+(require
+  (pc-chord-equal?
+    (take-ok (voiced-chord-to-pc-chord physical) "physical projection")
+    asymmetric)
+  "set projection is not selected registered rooting")
+
+(bind
+  physical-scale
+  (take-ok (voiced-chord-to-chord-scale physical) "physical scalar projection"))
+
+(assert-array physical-scale:steps (array 1 5 1 5) "four cyclic gaps")
+
+(bind
+  raw-triple
+  (take-ok (make-interval-structure (array 255 17 0)) "raw byte triple"))
+
+(assert-array raw-triple:intervals (array 255 17 0) "raw bytes remain raw")
+
+(require
+  (not (interval-structure-legal? raw-triple))
+  "raw construction is not legality")
+
+(bind altered (take-ok (make-interval-structure (array 6 7 8)) "altered Q5"))
+
+(bind altered-dual (quintal-to-quartal-structure altered))
+
+(assert-array altered-dual:intervals (array 4 5 6) "reverse THEN complement")
+
+(require (= (render-quartal-is altered-dual) "4–5–6") "raw Q4 tuple renderer")
+
+(require
+  (interval-structure-equal? altered (quartal-to-quintal-structure altered-dual))
+  "legal modular tuple duality")
+
+(bind
+  fourths
+  (take-ok (make-pc-stack "Quartal" (array 0 5 10 3)) "open fourth stack"))
+
+(assert-array
+  (pc-stack-upward-intervals fourths)
+  (array 5 5 5)
+  "three open fourth steps")
+
+(require
+  (pc-chord-equal?
+    (pc-stack-to-pc-chord fourths)
+    (take-ok (from-stacked-fourths 0 (array 5 5 5)) "fourth recipe"))
+  "ordered recipe projects to its unordered set")
+
+(require
+  (pc-chord-equal? (pc-stack-to-pc-chord fourths) (pure-quartal-stack 0))
+  "valid pure-quarter convenience constructor")
+
+(bind
+  absolute-fourths
+  (take-ok (from-stacked-fourths-voiced 60 (array 5 5 5)) "absolute C4 fourths"))
+
+(assert-array
+  absolute-fourths:pitches
+  (array 60 65 70 75)
+  "absolute root register retained")
+
+(bind stack-wire (encode-pc-stack fourths))
+
+(require
+  (pc-stack-equal? fourths (take-ok (decode-pc-stack stack-wire) "stack wire"))
+  "stack kind/order wire survives")
+
+(bind cgda (take-ok (make-pc-chord (array 9 0 7 2)) "CGDA set"))
+
+(bind root (take-ok (quintal-root cgda 3) "scientific C3 root"))
+
+(bind root4 (take-ok (quintal-root cgda 4) "scientific C4 root"))
+
+(assert-array root:pitches (array 48 55 62 69) "CGDA scientific3")
+
+(assert-array root4:pitches (array 60 67 74 81) "CGDA scientific4")
+
+(require
+  (= (get root4:pitches 0) (absolute-semitones c4))
+  "core and OTH C4 agree")
+
+(assert-array
+  (get (take-ok (quintal-root cgda -1) "signed scientific -1") "pitches")
+  (array 0 7 14 21)
+  "signed root range admits C-1")
+
+(bind mutable-pitches (array 48 55 62 69))
+
+(bind
+  mutable-root
+  (obj :tag "VoicedChord" :pitches mutable-pitches :extra "caller"))
+
+(bind up (take-ok (inversion-cycle mutable-root) "whole generic cycle"))
+
+(assert-cycle
+  up
+  (array
+    (array 48 55 62 69)
+    (array 50 57 67 72)
+    (array 55 60 69 74)
+    (array 57 62 72 79))
+  "VoicedChord"
+  "generic upward")
+
+(assert-array mutable-pitches (array 48 55 62 69) "post-call before mutation")
+
+(require
+  (and
+    (not (Object:isFrozen mutable-root))
+    (not (Object:isFrozen mutable-pitches))
+    (Object:is mutable-root:pitches mutable-pitches)
+    (= mutable-root:extra "caller")
+    (not (Object:is (get up 0) mutable-root)))
+  "caller record ownership retained")
+
+(bind copied-root (get up 0))
+
+(require
+  (not (Object:is copied-root:pitches mutable-pitches))
+  "root array is detached")
+
+(Reflect:set mutable-pitches 0 0)
+
+(assert-array
+  copied-root:pitches
+  (array 48 55 62 69)
+  "later caller mutation cannot change returned root")
+
+(bind marker (quartal-voiced-chord-from-voiced root))
+
+(bind down (take-ok (quartal-inversion-cycle marker) "same-seed quartal cycle"))
+
+(assert-cycle
+  down
+  (array
+    (array 48 55 62 69)
+    (array 45 50 60 67)
+    (array 43 48 57 62)
+    (array 38 45 55 60))
+  "QuartalVoicedChord"
+  "same-seed downward")
+
+(assert-array
+  (get (take-ok (t-quartal marker) "Q4 forward") "pitches")
+  (array 45 50 60 67)
+  "Q4 forward is generic down")
+
+(assert-array
+  (get (take-ok (t-quartal-reverse marker) "Q4 reverse") "pitches")
+  (array 50 57 67 72)
+  "Q4 reverse is generic up")
+
+(assert-array
+  (get (take-ok (t-minus1 root) "generic down") "pitches")
+  (array 45 50 60 67)
+  "shared opposite direction")
+
+(bind costs (take-ok (quartal-l1-distances marker) "closed edge costs"))
+
+(assert-array costs (array 12 12 12 36) "four costs close to ORIGINAL root")
+
+(bind u3 (get up 3))
+
+(bind d3 (get down 3))
+
+(bind u4 (take-ok (t1 u3) "separate fourth successor"))
+
+(bind d4 (take-ok (t-quartal d3) "separate fourth predecessor"))
+
+(assert-array u4:pitches (array 60 67 74 81) "separate U4 is root+12")
+
+(assert-array d4:pitches (array 36 43 50 57) "separate D4 is root-12")
+
+(require (= (l1-distance u3 u4) 12) "next-forward edge12")
+
+(require (= (l1-distance u3 root) 36) "closure to original root36")
+
+(bind selected-q4 (take-ok (quartal-root cgda 3) "selected paired Q4 root3"))
+
+(assert-array
+  selected-q4:pitches
+  (array 57 62 67 72)
+  "paired root differs from same-seed marker")
+
+(assert-array
+  (voiced-chord-signed-intervals-descending root)
+  (array -7 -7 -7)
+  "signed descending gaps")
+
+(require
+  (pc-chord-equal?
+    (take-ok
+      (voiced-chord-to-pc-chord (quartal-voiced-chord-to-voiced marker))
+      "marker projection")
+    cgda)
+  "shared physical conversion preserves set")
+
+(require
+  (=
+    (encode-voiced-chord root)
+    (encode-voiced-chord
+      (take-ok (decode-voiced-chord (encode-voiced-chord root)) "generic wire")))
+  "generic finite codec")
+
+(require
+  (=
+    (encode-quartal-voiced-chord marker)
+    (encode-quartal-voiced-chord
+      (take-ok
+        (decode-quartal-voiced-chord (encode-quartal-voiced-chord marker))
+        "marker wire")))
+  "quartal finite codec")
+
+(bind
+  repeated
+  (take-ok (make-voiced-chord (array 0 12 24 36)) "repeated-PC carrier"))
+
+(bind shifted (take-ok (make-voiced-chord (array 12 24 36 48)) "shifted carrier"))
+
+(require (= (l1-distance repeated repeated) 0) "direct L1 self0")
+
+(require (= (l1-distance repeated shifted) 48) "direct rank distance48")
+
+(bind
+  duplicate-error
+  (take-error (voiced-chord-to-chord-scale repeated) "scalar projection"))
+
+(require
+  (and
+    (= duplicate-error:tag "DuplicatePitchClasses")
+    (= duplicate-error:family "Quintal"))
+  "projection is a separate fallible boundary")
+
+(bind
+  high-root
+  (take-ok (quintal-root asymmetric 8) "last finite asymmetric Q5 root"))
+
+(assert-array high-root:pitches (array 108 114 121 127) "finite selected root8")
+
+(bind high-action-error (take-error (t1 high-root) "finite successor overflow"))
+
+(assert-midi-error high-action-error "Quintal" 3 132)
+
+(bind
+  high-paired-error
+  (take-error (quartal-root asymmetric 8) "paired root overflow"))
+
+(assert-midi-error high-paired-error "Quartal" 3 132)
+
+(require
+  (oth-error-equal?
+    (quintal-error-to-quartal high-action-error)
+    high-paired-error)
+  "family conversion preserves full finite payload")
+
+(bind finite-wire (encode-oth-error high-action-error))
+
+(require
+  (= finite-wire "{\"MidiPitchOutOfRange\":{\"voice\":3,\"pitch\":132}}")
+  "exact finite wire")
+
+(require
+  (oth-error-equal?
+    high-action-error
+    (take-ok (decode-oth-error "Quintal" finite-wire) "finite error transport"))
+  "error family is explicit outside the enum JSON")
+
+(require
+  (not (oth-error-equal? high-action-error high-paired-error))
+  "identical wire payload does not erase runtime family")
+
+(bind no-stack-set (take-ok (make-pc-chord (array 0 1 2 3)) "non-OTH set"))
+
+(require
+  (not (pc-chord-legal? no-stack-set))
+  "set validity is not named-stack legality")
+
+(bind
+  no-stack
+  (take-error
+    (quintal-root no-stack-set -128)
+    "illegal set before finite arithmetic"))
+
+(require
+  (and (= no-stack:tag "NoLegalStacking") (= no-stack:family "Quintal"))
+  "no stacking precedes finite root arithmetic")
+
+(bind
+  non-oth
+  (take-ok (make-voiced-chord (array 48 49 50 51)) "non-OTH physical"))
+
+(assert-array
+  (get (take-ok (t1 non-oth) "generic action on non-OTH scale") "pitches")
+  (array 49 50 51 60)
+  "generic cyclic action is not a stack classifier")
+
+(bind
+  pc-copy
+  (take-ok (decode-pc-chord "{\"pcs\":[9,0,7,2]}") "PcChord normalizing wire"))
+
+(require
+  (pc-chord-equal? pc-copy cgda)
+  "PcChord decoder normalizes accepted unsorted PCs")
+
+(bind
+  scale
+  (take-ok (make-chord-scale (array 9 0 7 2)) "programmatic cyclic scale"))
+
+(assert-array scale:pcs (array 0 2 7 9) "scale PCs")
+
+(assert-array scale:steps (array 2 5 2 3) "FOUR scalar gaps, sum12")
+
+(bind scale-wire (encode-chord-scale scale))
+
+(require
+  (= scale-wire "{\"pcs\":[0,2,7,9],\"steps\":[2,5,2,3]}")
+  "canonical scale wire")
+
+(bind
+  sequence-scale
+  (take-ok (decode-chord-scale "[[0,2,7,9],[2,5,2,3]]") "source struct sequence"))
+
+(require (chord-scale-equal? scale sequence-scale) "both accepted scale forms")
+
+(bind
+  strict-error
+  (take-error
+    (decode-chord-scale "{\"pcs\":[9,0,7,2],\"steps\":[2,5,2,3]}")
+    "strict unsorted scale wire"))
+
+(require
+  (and (= strict-error:tag "InvalidWire") (= strict-error:target "ChordScale"))
+  "ChordScale wire does not normalize raw canonical caches")
+
+(bind
+  lexeme-error
+  (take-error
+    (decode-chord-scale "{\"pcs\":[0,2,7,9],\"steps\":[2.0,5,2,3]}")
+    "integer lexeme"))
+
+(require
+  (and (= lexeme-error:tag "InvalidWire") (= lexeme-error:target "ChordScale"))
+  "an integral Number is not an accepted integer wire lexeme")
+
+(bind scale-keys (new Map))
+
+(scale-keys:set scale-wire "same scalar value")
+
+(require
+  (= (scale-keys:get (encode-chord-scale sequence-scale)) "same scalar value")
+  "canonical keys work WITHIN the scale model")
+
+(bind wide-wire "{\"WrongCardinality\":18446744073709551615}")
+
+(bind
+  passive
+  (take-ok (decode-oth-error "Quintal" wide-wire) "u64 passive cardinality"))
+
+(require
+  (and
+    (= passive:tag "WrongCardinality")
+    (= passive:family "Quintal")
+    (= (js:typeof passive:cardinality) "bigint")
+    (= passive:cardinality 18446744073709551615n))
+  "every usize digit is exact")
+
+(require
+  (= (encode-oth-error passive) wide-wire)
+  "large integer remains unquoted")
+
+(require
+  (=
+    (format-oth-error passive)
+    "wrong cardinality: expected 4, got 18446744073709551615")
+  "exact passive diagnostic Display")
+
+(bind
+  recipe-error
+  (take-error
+    (pc-stack-from-intervals "Quintal" 0 (array 19 7 7))
+    "raw step before modulo"))
+
+(require
+  (and
+    (= recipe-error:tag "IllegalStep")
+    (= recipe-error:family "Stack")
+    (= recipe-error:kind "Quintal")
+    (= recipe-error:index 0)
+    (= recipe-error:semitones 19))
+  "raw19 is not normalized to a legal7")
+
+(bind wrapped (stack-error-to-quartal recipe-error))
+
+(require
+  (and
+    (= wrapped:tag "StackValidation")
+    (= wrapped:family "Quartal")
+    (Object:is (oth-error-cause wrapped) recipe-error))
+  "documented exact Stack cause identity exception")
+
+(require
+  (oth-error-equal?
+    wrapped
+    (take-ok
+      (decode-oth-error "Quartal" (encode-oth-error wrapped))
+      "nested source error"))
+  "nested full known error transport")
+
+(assert-array
+  STACK-KINDS
+  (array "Quintal" "Quartal")
+  "source enum declaration rank")
+
+(assert-array FIBER-CLASSES (array "ClassA" "ClassB") "passive classes")
+
+(for-of
+  class-value
+  FIBER-CLASSES
+  (bind wire (encode-oth-vocabulary "FiberClass" class-value))
+  (require
+    (=
+      (take-ok (decode-oth-vocabulary "FiberClass" wire) "passive vocabulary")
+      class-value)
+    "passive class wire")
+  (bind native-map (new Map))
+  (native-map:set class-value "native primitive")
+  (require
+    (= (native-map:get class-value) "native primitive")
+    "native string key")
+  (require
+    (not (native-map:has wire))
+    "quoted JSON text is a different native key"))
+
+(console:log
+  (obj
+    :written-cb
+    (encode-note cb4)
+    :same-sound
+    (absolute-semitones b3)
+    :set
+    (encode-pc-chord asymmetric)
+    :selected-q5
+    q5-root:pitches
+    :paired-q4
+    q4-root:pitches
+    :cycle-costs
+    costs
+    :cyclic-scale
+    scale-wire
+    :finite-error
+    finite-wire
+    :passive-wide
+    wide-wire))
